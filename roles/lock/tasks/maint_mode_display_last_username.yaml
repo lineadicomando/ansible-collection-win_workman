@@ -69,6 +69,7 @@
     - win_workman_mode_state == 'absent'
     - win_workman_last_username_restore_exists | bool
     - win_workman_last_username_restore_value != 0
+  register: win_workman_last_username_restored
 
 - name: Remove DontDisplayLastUserName
   ansible.windows.win_regedit:
@@ -79,6 +80,7 @@
     - win_workman_mode_state == 'absent'
     - win_workman_last_username_restore_exists | bool
     - win_workman_last_username_restore_value == 0
+  register: win_workman_last_username_removed
 
 - name: Remove recovery value
   ansible.windows.win_regedit:

@@ -19,3 +19,7 @@
     tasks_from: maint_mode_se_logon
   vars:
     win_workman_mode_state: absent
+
+- name: Restart the logon screen if it hid the user list
+  ansible.builtin.include_tasks: restart_logon_screen.yaml
+  when: win_workman_last_username_restored is changed or win_workman_last_username_removed is changed

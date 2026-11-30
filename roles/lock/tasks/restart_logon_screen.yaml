@@ -1,0 +1,40 @@
+---
+# LogonUI reads DontDisplayLastUserName only when it starts: one started while the host
+# was locked keeps asking for user name and password, without the list of users, after
+# the value is back. Ending it is enough, Winlogon starts another at once. Only in the
+# sessions with no user: the lock screen of a logged-on user is not touched.
+- name: List the user sessions
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: user_sessions
+
+- name: Restart the logon screen of the sessions with no user
+  ansible.windows.win_powershell:
+    script: |
+      param([int[]]$UserSessions = @(), [int]$TimeoutSec)
+      $Ansible.Changed = $false
+      $old = @(Get-Process -Name LogonUI -ErrorAction SilentlyContinue |
+        Where-Object { $_.SessionId -gt 0 -and $UserSessions -notcontains $_.SessionId })
+      $sessions = @($old | ForEach-Object { $_.SessionId } | Sort-Object -Unique)
+      $missing = $sessions
+      if ($old) {
+        # One may end by itself meanwhile: a logon under way
+        $old | Stop-Process -Force -ErrorAction SilentlyContinue
+        $Ansible.Changed = $true
+        $oldIds = @($old | ForEach-Object { $_.Id })
+        $deadline = (Get-Date).AddSeconds($TimeoutSec)
+        do {
+          Start-Sleep -Milliseconds 500
+          # A session that got its user, or is gone, needs no logon screen
+          $alive = @(Get-Process -Name winlogon -ErrorAction SilentlyContinue | ForEach-Object { $_.SessionId })
+          $ready = @(Get-Process -Name LogonUI, explorer -ErrorAction SilentlyContinue |
+            Where-Object { $oldIds -notcontains $_.Id } | ForEach-Object { $_.SessionId })
+          $missing = @($sessions | Where-Object { $alive -contains $_ -and $ready -notcontains $_ })
+        } while ($missing -and (Get-Date) -lt $deadline)
+      }
+      $Ansible.Result = @{ sessions = $sessions; missing = $missing }
+      if ($missing) { throw "no new LogonUI after $TimeoutSec s in session $($missing -join ', '): restart the host" }
+    parameters:
+      UserSessions: "{{ win_workman_user_sessions | map(attribute='SessionId') | list }}"
+      TimeoutSec: 30
+    error_action: stop

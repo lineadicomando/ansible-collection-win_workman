@@ -26,6 +26,7 @@
     path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
     name: DontDisplayLastUserName
     state: absent
+  register: win_workman_last_username_removed
 
 - name: Set SeInteractiveLogonRight to the fallback users
   ansible.windows.win_user_right:
@@ -46,3 +47,7 @@
     - LegalNoticeText
     - DontDisplayLastUserName
     - SeInteractiveLogonRight
+
+- name: Restart the logon screen if it hid the user list # noqa: no-handler
+  ansible.builtin.include_tasks: restart_logon_screen.yaml
+  when: win_workman_last_username_removed is changed

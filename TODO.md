@@ -16,7 +16,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 |---|---|---|---|
 | P1 | Kill declared processes before install | [package-workflow](docs/todo/package-workflow.md) | `kill_processes:` schema field in `pkg_utils`, then fold the role-local kills into it |
 | P1 | `wu`: a feature update that does not apply is reported as installed | [wu-feature-update](docs/todo/wu-feature-update.md) | Compare build before/after each round; stop retrying and report it as failed |
-| P1 | `lock-off` leaves the logon screen without the user list until a restart | [lock-off](docs/todo/lock-off.md) | In `act_off`/`act_reset`, restart the logon screen of sessions with no user when `DontDisplayLastUserName` changed (candidates in the entry) |
 | P1 | `sfc`: repairs are reported as "no integrity violation" | [sfc](docs/todo/sfc.md) | Parse repaired / pending-reboot lines of CBS.log; report them and `RestartRequired` |
 | P1/P3 | AutoCAD: end-to-end validation on a real host (P1 only before a rollout) | [autocad](docs/todo/autocad.md) | `autocadlt2026-on`, `autocadlt2023-off-full`, `autocadlt2026-off-full` on a real host |
 | P2 | Verify the upgrade path of the `uninstall_before_upgrade` roles | [package-workflow](docs/todo/package-workflow.md) | Upgrade from the previous release on a VM: postman, winscp, inkscape (putty, mysql_server, veyon done) |

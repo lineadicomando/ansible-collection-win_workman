@@ -9,7 +9,7 @@ logged off. Saves what the host had and gives it back on `off`.
 | Action | Does |
 |---|---|
 | `on` (default) | Save the current state, set the banner, `DontDisplayLastUserName=1`, `SeInteractiveLogonRight` = allowed users; then log off every session (Active or Disconnected) and wait, if `win_workman_mode_force_logoff` |
-| `off` | Restore the three settings from the saved state and drop it; changes nothing on a host that is not locked; logs nobody back on |
+| `off` | Restore the three settings from the saved state and drop it, then restart the logon screen of the sessions with no user if the last username was hidden (below); changes nothing on a host that is not locked; logs nobody back on |
 | `reset` | Unlock without the saved state: each setting to its Windows default, saved state dropped (below) |
 
 ## Variables
@@ -62,8 +62,10 @@ not the role's to remove.
   logon). Autologon: an account outside the allowed users cannot log on while
   locked, and the legal notice holds any autologon at the logon screen until
   confirmed.
-- Known bug (P1): after `off` or `reset`, idle hosts show the user name/password prompt
-  instead of the user list until a restart: the LogonUI started by the logoff read
-  `DontDisplayLastUserName=1` and reads it only at start. Workaround: `restart`. See
-  [lock-off](../../todo/lock-off.md).
+- LogonUI reads `DontDisplayLastUserName` only when it starts, so one started by the
+  logoff of `on`, or at a boot while locked, would keep the user name/password prompt
+  after `off`. When `off` or `reset` changes the value, they end the LogonUI of the
+  sessions with no user and Winlogon starts a new one, with the list, in about half a
+  second; they fail (with everything else already restored) if none is back in 30 s.
+  Sessions with a user are left alone.
 - Regression test: `tests/lock.yaml` in the project repository.
