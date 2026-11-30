@@ -28,6 +28,7 @@ section; when you touch one, update its **Status** line with the date.
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump `zed` and run `tests/usr_zed.yaml` over an older install |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
 | P2 | Defects found reading the code: wrong results with no error (`start_process` wait switch, `wu-run` report, `display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time, starting from `start_process` (one-line fix) |
+| P2 | `galene`: the access tokens end up in the run logs | [galene](docs/todo/galene.md) | `no_log` on the two shortcut tasks; mask the token in `client_info` |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | veyon `config`: a crashing `veyon-cli` export reads as a missing key | [package-workflow](docs/todo/package-workflow.md) | Check the exported file, not `$LASTEXITCODE`, in `import_keys.yaml`; only if a 4.10.x lab needs it |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed |
