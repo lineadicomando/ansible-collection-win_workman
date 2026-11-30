@@ -12,6 +12,4 @@ defaults:
 notes: >-
   'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned:
   every 'on' runs the current GoogleDriveSetup.exe again and accepts exit code 1638
-  (already installed); Drive updates itself. The installer in storage has no checksum
-  and is never re-downloaded once present: delete it to deploy a newer build. 'off'
-  leaves the AutoStartOnLogin value in place.
+  (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.

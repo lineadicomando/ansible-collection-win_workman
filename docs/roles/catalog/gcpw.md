@@ -28,6 +28,4 @@ domains. `on` installs Chrome first and may restart the host.
   validated.
 - With no version pinned, `on` runs the MSI on every run, which rewrites the registry
   value; `win_package` reports no change for the same MSI, so there is no restart.
-  The installer kept in storage is the one downloaded first: delete it to fetch a newer
-  release.
 - GCPW needs network access to Google's authentication servers at sign-in.

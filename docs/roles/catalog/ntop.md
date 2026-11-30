@@ -7,7 +7,6 @@ provider: one `NTop.exe` into `C:\PortableApps\NTop`, added to the system `PATH`
 ## Notes
 
 - No checksum is pinned, so the portable marker records the URL: a bump of the URL
-  reinstalls. But the stored filename `NTop.exe` carries no version and `download`
-  does not overwrite an existing file without a checksum, so the controller's storage
-  keeps serving the old binary until `NTop.exe` is deleted from
+  reinstalls. `download` fetches the file again only when the remote one is newer than
+  the stored copy: going back to an older release means deleting `NTop.exe` from
   `win_workman_storage_path`.

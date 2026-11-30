@@ -41,5 +41,5 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | Proposed role, design in the entry |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | At the next `minor` release, with the variable fallbacks |
-| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | Correct the five role pages on `get_url`; a versioned source for `nircmd`; then the rest |
+| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Pass `timeout` to `start_run` (project repo `mcp/`) |

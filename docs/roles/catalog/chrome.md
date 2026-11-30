@@ -33,9 +33,8 @@ and `%ProgramFiles(x86)%`. Adds a lockdown policy set and per-host profile remov
 - `chrome.exe` is force-killed before uninstall only (the install hook is commented
   out in `vars/main.yaml`).
 - No `version` and no checksum: the MSI is Google's current one from its CDN. With no
-  version `on` treats an installed Chrome as older and runs the MSI again; the
-  `download` step keeps the file already in storage, so delete it there to fetch a
-  newer release.
+  version `on` treats an installed Chrome as older; `version_file` (below) then skips
+  an MSI that is not newer. `download` refreshes the stored MSI when Google's is newer.
 - Google Updater moves Chrome past the MSI Google serves, sometimes leaving no
   uninstall entry: `version_file` is `chrome.exe`, so `on` skips the MSI when the
   executable is the same or newer instead of failing with rc 1603 ("a newer version

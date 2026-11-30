@@ -51,13 +51,14 @@ schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `package.path_dirs` | directories under **`win_workman_portable_path`** added to the machine `PATH` by `on`, removed by `off` |
 | `package.bundle_parts`, `bundle_parts_last`, `bundle_cleanup_keys`, `bundle_cache_version_like` | Burn bundle registered per user: see below |
 | `package.before_install_ps_script`, `after_install_ps_script`, `before_uninstall_ps_script`, `after_uninstall_ps_script`, `after_copy_ps_script` | inline PowerShell run at that point (install/uninstall ones only when there is something to do) |
-| `files[]` | `filename`, `url`, `checksum` (`sha256:…`; without it `download` prints the sha256), `validate_certs`, `extract: 7z` (extracted with 7-Zip into `dest_dir`), `dest_dir` |
+| `files[]` | `filename`, `url`, `checksum` (`sha256:…`; without it `download` prints the sha256, and a stored file is fetched again only when the remote one is newer, by `If-Modified-Since`), `validate_certs`, `extract: 7z` (extracted with 7-Zip into `dest_dir`), `dest_dir` |
 | `shortcuts[]` | `description`, `src`, `dest`, `icon`, `directory`, `arguments`: `icon` and `directory` are required by the task; created by `on` and `shortcuts`, removed by `off` |
 | `services[]` | `name`, `start_mode`, `state`: stopped before install so locked files get replaced, set to the declared state after `on` |
 | `usr` | per-user deferred install: [below](#per-user-deferred-install-usr) |
 
-Hooks: a role whose `defaults/` sets `win_workman_schema_hooks: {before_install: true,
-…}` (keys `before_install`, `after_install`, `before_uninstall`, `after_uninstall`) gets
+Hooks: a role that passes `win_workman_schema_hooks: {before_install: true, …}` in the
+`vars:` of its `pkg_workflow` include (not in `defaults/`, where it would reach the
+dependency roles too; keys `before_install`, `after_install`, `before_uninstall`, `after_uninstall`) gets
 `roles/<role>/tasks/<hook>.yaml` included at that point (`include_tasks.yaml`), only when
 there is something to install or uninstall. Only `gcpw` uses them.
 

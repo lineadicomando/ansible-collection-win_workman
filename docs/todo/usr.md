@@ -7,8 +7,7 @@ users; `zed` is the only `usr` role. Before opening any file, load what already
 maps it:
 
 - **Skills** (project repo, `.claude/skills/`): `win-workman-pkg-utils` (section
-  *Per-user deferred install — file map*: every file, fact, var, host path),
-  `win-workman-schema` (*The `usr` block*), `win-workman-task-syntax`,
+  *Per-user install: file map*), `win-workman-schema`, `win-workman-task-syntax`,
   `win-workman-pkg-test` (*Testing a per-user role*).
 - **Design and rationale**: `docs/roles/core/pkg_utils.md`, section
   *Per-user deferred install*.

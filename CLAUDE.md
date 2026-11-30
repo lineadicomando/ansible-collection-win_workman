@@ -86,5 +86,5 @@ Both fail **silently**.
 - **`Start-Process -Wait` waits on the job object**, i.e. every descendant: a task
   hangs after an installer that left a helper running. NSIS uninstallers that
   re-spawn into temp depend on it, so do not change it globally; wait for the process
-  alone with `-PassThru` + `WaitForExit()` and a timeout. (`pkg_utils/start_process`
-  has a `win_workman_exec_wait_tree` switch for this, broken: see `TODO.md`.)
+  alone with `-PassThru` + `WaitForExit()` and a timeout. In
+  `pkg_utils/start_process`: `win_workman_exec_wait_tree: false`.

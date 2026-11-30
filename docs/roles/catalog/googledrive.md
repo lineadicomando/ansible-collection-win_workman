@@ -22,8 +22,6 @@ Installs Google Drive for desktop (`GoogleDriveSetup.exe --silent --skip_launch_
   checksum. With no target version every `on` counts as an upgrade and runs the
   installer again; it then returns 1638 (another version already installed), which
   the schema accepts as success. Drive updates itself.
-- The stored installer is never refreshed: `get_url` without a checksum skips a file
-  already in `win_workman_storage_path`. Delete it there to deploy a newer build.
 - `off` does not remove the `AutoStartOnLogin` value.
 - The defaults file is `defaults/maint.yaml`, which Ansible never loads; the
   `default(true)` in the templates gives the same values, and inventory overrides
