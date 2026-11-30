@@ -90,7 +90,7 @@
               win_workman_exec_args is not string
             ) else ( win_workman_exec_args | default('') | string )
         }}
-      WaitTree: "{{ (win_workman_exec_wait_tree | default(true, true) | bool) | ternary(1, 0) }}"
+      WaitTree: "{{ (win_workman_exec_wait_tree | default(true) | bool) | ternary(1, 0) }}"
       TimeoutSec: "{{ win_workman_exec_timeout | default(0, true) | int }}"
       SuccessExitCodesJson: >-
         {{

@@ -9,9 +9,6 @@ current behaviour. Fix one, test it, delete its line.
 
 ## P2: wrong result with no error
 
-- **`start_process`: `win_workman_exec_wait_tree: false` has no effect.**
-  `roles/pkg_utils/tasks/start_process.yaml:93` uses `default(true, true)`, which also
-  replaces `false`. Use `default(true)`. No caller sets it today.
 - **`wu-run` reports the pause state after the run as "before".**
   `roles/wu/tasks/act_run.yaml:80`: the second `build_info` overwrites the first, read by
   `run_report.yaml:63-66`.
