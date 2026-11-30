@@ -21,3 +21,6 @@ win_workman_wu_category_aliases:
   tools: Tools
   updates: Updates
   upgrades: Upgrades
+
+# Where Windows Setup leaves $WINDOWS.~BT with its logs (feature_update_error.yaml).
+win_workman_wu_setup_root: 'C:\'

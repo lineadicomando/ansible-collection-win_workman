@@ -1,6 +1,8 @@
 ---
 # Reads the Windows version and revision (UBR) into win_workman_wu_build,
 # e.g. "25H2 26200.9550": the revision is what a cumulative update moves.
+# win_workman_wu_os_state adds the install date, which a feature update or a repair
+# install moves even when the build stays the same.
 # Also reads the pause state, which explains updates Windows installed on its
 # own: PausedQualityStatus 2 means a pause expired and updates auto-resumed.
 - name: Read Windows build and pause state
@@ -15,6 +17,8 @@
       if ($ux -and $ux.PauseUpdatesExpiryTime) { $expiry = [string]$ux.PauseUpdatesExpiryTime }
       $Ansible.Result = @{
         build        = '{0} {1}.{2}' -f $cv.DisplayVersion, $cv.CurrentBuild, $cv.UBR
+        os_state     = '{0}.{1} {2}' -f $cv.CurrentBuild, $cv.UBR, $cv.InstallDate
+        now          = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
         pause_status = $status
         pause_expiry = $expiry
       }
@@ -24,5 +28,6 @@
 - name: Set Windows build and pause facts
   ansible.builtin.set_fact:
     win_workman_wu_build: "{{ win_workman_wu_build_raw.result.build }}"
+    win_workman_wu_os_state: "{{ win_workman_wu_build_raw.result.os_state }}"
     win_workman_wu_pause_status: "{{ win_workman_wu_build_raw.result.pause_status | int }}"
     win_workman_wu_pause_expiry: "{{ win_workman_wu_build_raw.result.pause_expiry }}"

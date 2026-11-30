@@ -6,7 +6,8 @@
 # evaluates its own condition for every item before any round runs.
 #
 # Inputs: win_workman_wu_round_number, win_workman_wu_rounds,
-# win_workman_wu_reboots, win_workman_wu_done.
+# win_workman_wu_reboots, win_workman_wu_done, win_workman_wu_os_state,
+# win_workman_wu_unchanged, win_workman_wu_not_applied.
 - name: "Install round {{ win_workman_wu_round_number }}"
   when: not (win_workman_wu_done | bool)
   block:
@@ -33,6 +34,29 @@
           ansible.builtin.set_fact:
             win_workman_wu_rounds: "{{ win_workman_wu_rounds + [win_workman_wu_round] }}"
 
+    # WUA can call an update installed, restart needed, although its install was
+    # refused, and do so again at every round (a feature update blocked by Windows
+    # Setup). A round that only repeats the one before, with the restart between them
+    # having left Windows as it was, ends the run without another restart. Definitions
+    # are offered again at every search and do not count.
+    - name: Find the updates the restart did not apply
+      ansible.builtin.set_fact:
+        win_workman_wu_not_applied: "{{ win_workman_wu_installed_now }}"
+      vars:
+        win_workman_wu_installed_now: >-
+          {{ (win_workman_wu_round.updates | default({})).items() | selectattr('1.installed', 'defined')
+             | selectattr('1.installed') | rejectattr('1.categories', 'contains', 'Definition Updates')
+             | map(attribute='0') | list }}
+        win_workman_wu_installed_before: >-
+          {{ (win_workman_wu_rounds[-2].updates | default({}) if win_workman_wu_rounds | length > 1 else {}).items()
+             | selectattr('1.installed', 'defined') | selectattr('1.installed') | map(attribute='0') | list }}
+      when:
+        - win_workman_restart | bool
+        - win_workman_wu_unchanged | bool
+        - win_workman_wu_round.reboot_required | default(false) | bool
+        - win_workman_wu_installed_now | length > 0
+        - win_workman_wu_installed_now | difference(win_workman_wu_installed_before) | length == 0
+
     - name: Restart to complete the install
       ansible.builtin.include_role:
         name: lineadicomando.win_workman.pkg_utils
@@ -42,6 +66,7 @@
       when:
         - win_workman_restart | bool
         - win_workman_wu_round.reboot_required | default(false) | bool
+        - win_workman_wu_not_applied | length == 0
 
     - name: Count the restart
       ansible.builtin.set_fact:
@@ -49,6 +74,39 @@
       when:
         - win_workman_restart | bool
         - win_workman_wu_round.reboot_required | default(false) | bool
+        - win_workman_wu_not_applied | length == 0
+
+    # A feature update always moves the build or the install date: no need to wait for
+    # a second round.
+    - name: Compare Windows before and after the restart
+      when:
+        - win_workman_restart | bool
+        - win_workman_wu_round.reboot_required | default(false) | bool
+        - win_workman_wu_not_applied | length == 0
+      block:
+        - name: Keep the state before the restart
+          ansible.builtin.set_fact:
+            win_workman_wu_os_state_before: "{{ win_workman_wu_os_state }}"
+
+        - name: Read Windows build after the restart
+          ansible.builtin.include_role:
+            name: lineadicomando.win_workman.wu
+            tasks_from: build_info
+
+        - name: Find the feature updates the restart did not apply
+          ansible.builtin.set_fact:
+            win_workman_wu_unchanged: "{{ win_workman_wu_os_state == win_workman_wu_os_state_before }}"
+            win_workman_wu_not_applied: >-
+              {{ ((win_workman_wu_round.updates | default({})).items() | selectattr('1.installed', 'defined')
+                  | selectattr('1.installed') | selectattr('1.categories', 'contains', 'Upgrades')
+                  | map(attribute='0') | list)
+                 if win_workman_wu_os_state == win_workman_wu_os_state_before else [] }}
+
+    - name: Read why a feature update was not applied
+      ansible.builtin.include_tasks: feature_update_error.yaml
+      when: >-
+        win_workman_wu_not_applied | map('extract', win_workman_wu_round.updates | default({}))
+        | selectattr('categories', 'contains', 'Upgrades') | list | length > 0
 
     # Set last: the tasks above share the block condition on this fact.
     # Another round follows a restart only, since an update may show up once
@@ -62,4 +120,5 @@
           {{
             not (win_workman_restart | bool)
             or not (win_workman_wu_round.reboot_required | default(false) | bool)
+            or win_workman_wu_not_applied | length > 0
           }}

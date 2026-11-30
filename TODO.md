@@ -15,7 +15,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P | Entry | File | Next step |
 |---|---|---|---|
 | P1 | Kill declared processes before install | [package-workflow](docs/todo/package-workflow.md) | `kill_processes:` schema field in `pkg_utils`, then fold the role-local kills into it |
-| P1 | `wu`: a feature update that does not apply is reported as installed | [wu-feature-update](docs/todo/wu-feature-update.md) | Compare build before/after each round; stop retrying and report it as failed |
 | P1/P3 | AutoCAD: end-to-end validation on a real host (P1 only before a rollout) | [autocad](docs/todo/autocad.md) | `autocadlt2026-on`, `autocadlt2023-off-full`, `autocadlt2026-off-full` on a real host |
 | P2 | Verify the upgrade path of the `uninstall_before_upgrade` roles | [package-workflow](docs/todo/package-workflow.md) | Upgrade from the previous release on a VM: postman, winscp, inkscape (putty, mysql_server, veyon done) |
 | P2 | `ansible_user` read without a default: warning in `ping` under cockpit-fleet (`--user`), possible failure in `openssh`, `win_iso` | [ansible-user](docs/todo/ansible-user.md) | Default in `ping`'s task name; `AllowUsers` from the connected user or a clear failure; assert in `win_iso` |
@@ -24,7 +23,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | At the next Win32-OpenSSH release: VM, one PC, then the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Install an older zed, then the current one, and check the agent upgrades it |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
-| P2 | Defects found reading the code: wrong results with no error (`wu-run` report, `display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time |
+| P2 | Defects found reading the code: wrong results with no error (`display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | veyon `config`: a crashing `veyon-cli` export reads as a missing key | [package-workflow](docs/todo/package-workflow.md) | Check the exported file, not `$LASTEXITCODE`, in `import_keys.yaml`; only if a 4.10.x lab needs it |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed |

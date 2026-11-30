@@ -9,9 +9,12 @@
     name: lineadicomando.win_workman.wu
     tasks_from: build_info
 
-- name: Keep the build read before updating
+- name: Keep the build and the pause state read before updating
   ansible.builtin.set_fact:
     win_workman_wu_build_before: "{{ win_workman_wu_build }}"
+    win_workman_wu_pause_status_before: "{{ win_workman_wu_pause_status }}"
+    win_workman_wu_pause_expiry_before: "{{ win_workman_wu_pause_expiry }}"
+    win_workman_wu_started: "{{ win_workman_wu_build_raw.result.now }}"
 
 - name: Windows Update Unpaused
   ansible.builtin.include_role:
@@ -32,11 +35,23 @@
   when:
     - win_workman_restart | bool
 
+# That restart may have moved the build: the rounds compare with what it left.
+- name: Read Windows build after the pending reboot
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.wu
+    tasks_from: build_info
+  when:
+    - win_workman_restart | bool
+    - win_workman_pending_restart.result.pending | default(false) | bool
+
 - name: Start with no install round done
   ansible.builtin.set_fact:
     win_workman_wu_rounds: []
     win_workman_wu_reboots: 0
     win_workman_wu_done: false
+    win_workman_wu_unchanged: false
+    win_workman_wu_not_applied: []
+    win_workman_wu_setup_error: {}
 
 # Updates install in rounds, with a pkg_utils restart between them, so updates
 # unlocked by a reboot (servicing stack, then cumulative) go in the same run.
@@ -60,7 +75,19 @@
     - name: Merge the install rounds
       ansible.builtin.set_fact:
         win_workman_wu_install: >-
-          {%- set updates = win_workman_wu_rounds | map(attribute='updates', default={}) | combine -%}
+          {%- set ns = namespace(updates=win_workman_wu_rounds | map(attribute='updates', default={}) | combine) -%}
+          {%- for id in win_workman_wu_not_applied -%}
+            {%- set feature = 'Upgrades' in (ns.updates[id].categories | default([])) -%}
+            {%- set blocks = win_workman_wu_setup_error.blocks | default([]) if feature else [] -%}
+            {%- set failure = {
+              'installed': false,
+              'failure_hresult_code': win_workman_wu_setup_error.hresult | default(0) | int if feature else 0,
+              'failure_msg': 'reported installed, not applied'
+                ~ (' (hard block: ' ~ blocks | join(', ') ~ ')' if blocks else ''),
+            } -%}
+            {%- set ns.updates = ns.updates | combine({id: ns.updates[id] | combine(failure)}) -%}
+          {%- endfor -%}
+          {%- set updates = ns.updates -%}
           {%- set last = win_workman_wu_rounds | last | default({}) -%}
           {{
             {

@@ -57,6 +57,20 @@ already searching, and the host drops as unreachable with the report lost. The
 `win_workman_wu_reboot_timeout`. With `win_workman_restart: false` nothing reboots, one
 round runs, and the report says whether a reboot is still required.
 
+**Updates not applied.** WUA can report an update as installed, restart needed, although
+its install was refused. After each restart `run` compares build and install date with
+those before it, and when nothing moved:
+
+- a feature update of that round is marked as failed at once;
+- any other update is marked when the next round only installs the same ones again and
+  asks for another restart (definitions, offered at every search, do not count).
+
+The run then stops without restarting again, the updates appear as `[failed …] reported
+installed, not applied` and the host fails. For a feature update the HRESULT and the hard
+blocks come from Windows Setup's logs (`C:\$WINDOWS.~BT\Sources\Panther`: `setuperr.log`,
+`CompatData_*.xml`), e.g. `Setup_HostIsNewer` when the host was moved to a release newer
+than the image. Not checked with `win_workman_restart: false`.
+
 **Report.** `win_updates` reports `ok` both when nothing was found and when a reboot
 finished installing updates Windows had staged, so each host prints:
 
@@ -201,6 +215,6 @@ for its full length.
 
 ## Notes
 
-- The report lines "Paused before the run" / "Pause had expired before the run" read
-  the pause state as of after the run (`build_info` runs again at the end and overwrites
-  it): after `win_workman_wu_unpause` they do not show.
+- "Windows Update offers the release the host already runs" in the report of a run that
+  found nothing: the filtered feature update is a repair install, which Windows Update
+  proposes when the component store is corrupted. Run `wim-scan`.

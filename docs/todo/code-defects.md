@@ -9,9 +9,6 @@ current behaviour. Fix one, test it, delete its line.
 
 ## P2: wrong result with no error
 
-- **`wu-run` reports the pause state after the run as "before".**
-  `roles/wu/tasks/act_run.yaml:80`: the second `build_info` overwrites the first, read by
-  `run_report.yaml:63-66`.
 - **`display_scale-set-100` may not give 100 %.** `roles/display_scale/vars/main.yaml:51`
   writes `Win8DpiScaling=0`, which means "recommended": on a panel recommending more
   than 100 % the scale stays above it.

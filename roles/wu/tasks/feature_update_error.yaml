@@ -1,0 +1,49 @@
+---
+# Why a feature update did not apply: Windows Update gets no failure back from Setup,
+# the reason is only in Setup's own logs. Reads the last failing HRESULT and the hard
+# blocks of the newest compatibility report, from files written since the run began
+# (an older attempt leaves its own). Sets win_workman_wu_setup_error (hresult as an
+# integer, 0 when not found, and blocks).
+#
+# Input: win_workman_wu_started (host clock).
+- name: Read the Windows Setup logs
+  ansible.windows.win_powershell:
+    script: |
+      param([string]$Since, [string]$Root)
+      $Ansible.Changed = $false
+      $start = [datetime]::ParseExact($Since, 'yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+      $sources = Join-Path $Root '$WINDOWS.~BT\Sources'
+      $fresh = { $_.LastWriteTime -ge $start }
+
+      $hresult = [int64]0
+      $logs = @('Panther', 'Rollback' | ForEach-Object { Join-Path $sources "$_\setuperr.log"; Join-Path $sources "$_\setupact.log" } |
+        Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Item -LiteralPath $_ -Force } | Where-Object $fresh)
+      foreach ($log in $logs) {
+        $last = Select-String -LiteralPath $log.FullName -Pattern 'Result = (0x[89A-F][0-9A-F]{7})' | Select-Object -Last 1
+        if ($last) { $hresult = [Convert]::ToInt64($last.Matches[0].Groups[1].Value, 16); break }
+      }
+
+      $blocks = @()
+      $compat = Get-ChildItem -Path (Join-Path $sources 'Panther\CompatData_*.xml') -Force -ErrorAction SilentlyContinue |
+        Where-Object $fresh | Sort-Object LastWriteTime | Select-Object -Last 1
+      if ($compat) {
+        $xml = New-Object System.Xml.XmlDocument
+        $xml.Load($compat.FullName)
+        foreach ($info in $xml.SelectNodes("//*[@BlockingType='Hard']")) {
+          $name = @($info, $info.ParentNode | ForEach-Object { $_.GetAttribute('HardwareType'); $_.GetAttribute('Name') } |
+            Where-Object { $_ }) | Select-Object -First 1
+          if ($name) { $blocks += $name }
+        }
+      }
+      $Ansible.Result = @{ hresult = $hresult; blocks = @($blocks | Sort-Object -Unique) }
+    parameters:
+      Since: "{{ win_workman_wu_started }}"
+      Root: "{{ win_workman_wu_setup_root }}"
+    error_action: stop
+  register: win_workman_wu_setup_error_raw
+  # The update is reported as not applied all the same, without the reason
+  failed_when: false
+
+- name: Keep the Windows Setup error
+  ansible.builtin.set_fact:
+    win_workman_wu_setup_error: "{{ win_workman_wu_setup_error_raw.result | default({}, true) }}"
