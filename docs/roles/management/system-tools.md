@@ -94,14 +94,17 @@ code page, not the OEM one.
 
 | Action | Does |
 |---|---|
-| `on` *(default)* | reboot first if one is pending (`pkg_utils` `pending_restart`, whoever is logged on; skipped with `win_workman_restart: false`), then `sfc /scannow` |
+| `on` *(default)* | reboot first if one is pending (`pkg_utils` `pending_restart`, whoever is logged on), then `sfc /scannow`, then reboot again if the repair needs it. `win_workman_restart: false` skips both reboots |
 
 The outcome comes from the `[SR]` lines of this run in `CBS.log` (and in any
 `CbsPersist_*.log` it rolled over into), copied to `C:\Windows\Logs\sfc_log_file.log`:
-`changed` when files were repaired; failed on "Cannot repair" or "Repair failed", and
+`changed` when files were repaired, with their number and the first 20 paths; failed on
+"Cannot repair" or "Repair failed" (the files are in the result, `UnrepairedFiles`), and
 when no `[SR]` line was written, meaning sfc did not scan (e.g. a pending repair that
-needs a restart). Repairs may need a restart to complete. For severe corruption run
-`wim-repair` first.
+needs a restart). A repair of boot critical components is only staged until the next
+boot and DISM refuses to work meanwhile (0x80070bc9): the result then has
+`RestartRequired: true` and the message says so, also when the role may not restart.
+For severe corruption run `wim-repair` first.
 
 ## logoff
 

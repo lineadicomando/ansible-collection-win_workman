@@ -198,8 +198,8 @@ Notes: Deprecated alias of the openssh role, to be removed in a later release. T
 
 - `sfc-on`: Run sfc /scannow to scan and repair protected system files
 Variables:
-- `win_workman_restart` bool (default `True`): Restart the host first when Windows has a reboot pending, whoever is logged on; false skips the check
-Notes: Does not install software. Consider running 'wim-repair' first for severe corruption. Fails when sfc cannot repair a file and when it did not scan at all, e.g. with a repair pending that needs a restart.
+- `win_workman_restart` bool (default `True`): Restart the host, whoever is logged on: before the scan when Windows has a reboot pending, after it when the repair completes at the next boot. false skips both
+Notes: Reports how many files were repaired and their paths. Does not install software. Consider running 'wim-repair' first for severe corruption. Fails when sfc cannot repair a file and when it did not scan at all, e.g. with a repair pending that needs a restart.
 
 ### shutdown: System Shutdown
 

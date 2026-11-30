@@ -16,7 +16,23 @@
       $Ansible.Failed  = $false
       $Ansible.Result  = @{}
 
+      $maxFiles = 20
+
+      function Test-RepairPending {
+        (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+          (Test-Path (Join-Path $env:windir 'WinSxS\pending.xml'))
+      }
+
+      # What a pattern names, once each: one file is logged in more than one
+      # transaction
+      function Get-Named([string[]]$Lines, [string]$Pattern) {
+        @(foreach ($line in $Lines) {
+            if ($line -match $Pattern) { $Matches['name'].Replace('\??\', '').Replace('\\', '\').Trim() }
+          }) | Sort-Object -Unique
+      }
+
       Remove-Item -Path $logFile -ErrorAction SilentlyContinue
+      $pendingBefore = Test-RepairPending
 
       try {
         $startTime = Get-Date
@@ -64,12 +80,19 @@
 
         # None of them means sfc never scanned
         $scanRan      = $sr.Count -gt 0
-        $repaired     = @($sr -match 'Repaired file|Repairing corrupted file').Count
-        $cannotRepair = @($sr -match 'Cannot repair').Count
-        $repairFailed = @($sr -match 'Repair failed').Count
+        # "Repairing file <path> from store" on 26100 and 26200, the others on older builds
+        $repaired     = @(Get-Named $sr '(Repairing file|Repairing corrupted file|Repaired file) (?<name>.+?)( from store.*)?$')
+        # "Cannot repair member file [l:10]'x.exe' of <component>, version ..., hash
+        # mismatch"; the length in brackets is left out
+        $cannotRepair = @(Get-Named $sr 'Cannot repair (member file )?(\[[^\]]*\])?(?<name>.+)$')
+        $repairFailed = @(Get-Named $sr '(?<name>Repair failed.*)$')
+        # Boot critical files are replaced at the next boot; until then servicing
+        # refuses to work (0x80070bc9)
+        $restartRequired = [bool]($sr -match 'Cannot commit interactively') -or
+          ((Test-RepairPending) -and -not $pendingBefore)
 
-        $Ansible.Changed = $repaired -gt 0
-        $Ansible.Failed  = ($cannotRepair -gt 0) -or ($repairFailed -gt 0) -or -not $scanRan
+        $Ansible.Changed = ($repaired.Count -gt 0) -or $restartRequired
+        $Ansible.Failed  = ($cannotRepair.Count -gt 0) -or ($repairFailed.Count -gt 0) -or -not $scanRan
 
         $lines = ($stdOut -replace "`0","") -split "(`r`n|`n)" |
           ForEach-Object { $_.Trim() } |
@@ -80,12 +103,15 @@
         if (-not $scanRan) {
           $message = "sfc did not scan (exit code $exitCode): no [SR] entry was written to CBS.log."
         } elseif ($Ansible.Failed) {
-          $message = "sfc could not repair everything: $cannotRepair 'Cannot repair', $repairFailed 'Repair failed', $repaired repair entries. See $logFile on the host."
-        } elseif ($repaired -gt 0) {
-          $message = "sfc repaired system files: $repaired repair entries. See $logFile on the host."
+          $message = "sfc could not repair everything: $($repaired.Count) file(s) repaired, $($cannotRepair.Count + $repairFailed.Count) not repairable. See $logFile on the host."
+        } elseif ($repaired.Count -gt 0) {
+          $message = "sfc repaired $($repaired.Count) file(s). See $logFile on the host."
+        } elseif ($restartRequired) {
+          $message = 'sfc left a repair to complete.'
         } else {
           $message = 'sfc found no integrity violation.'
         }
+        if ($restartRequired) { $message += ' The repair completes at the next restart (boot critical components).' }
 
         $Ansible.Result = @{
           ExitCode      = $exitCode
@@ -94,9 +120,14 @@
           StdErr        = $stdErr
           LogFile       = $logFile
           ScanRan       = $scanRan
-          Repaired      = $repaired -gt 0
-          CannotRepair  = $cannotRepair -gt 0
-          RepairFailed  = $repairFailed -gt 0
+          Repaired      = $repaired.Count -gt 0
+          CannotRepair  = $cannotRepair.Count -gt 0
+          RepairFailed  = $repairFailed.Count -gt 0
+          RestartRequired = $restartRequired
+          RepairedCount   = $repaired.Count
+          RepairedFiles   = @($repaired | Select-Object -First $maxFiles)
+          UnrepairedCount = $cannotRepair.Count + $repairFailed.Count
+          UnrepairedFiles = @(@($cannotRepair) + @($repairFailed) | Select-Object -First $maxFiles)
         }
       }
       catch {
@@ -112,4 +143,19 @@
 
 - name: Show sfc result
   ansible.builtin.debug:
-    msg: "{{ win_workman_sfc.result.Message | default('no result') }}"
+    msg: >-
+      {{
+        [win_workman_sfc.result.Message | default('no result')]
+        + win_workman_sfc.result.RepairedFiles | default([])
+        + (['... ' ~ (win_workman_sfc.result.RepairedCount - win_workman_sfc.result.RepairedFiles | length) ~ ' more']
+            if win_workman_sfc.result.RepairedCount | default(0) > win_workman_sfc.result.RepairedFiles | default([]) | length
+            else [])
+      }}
+
+- name: Restart to complete the repair
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: restart
+  when:
+    - win_workman_restart | default(true) | bool
+    - win_workman_sfc.result.RestartRequired | default(false) | bool
