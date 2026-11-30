@@ -5,7 +5,7 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## Kill declared processes before install
 
 **Priority:** P1 — the root cause of the Veyon outage: stopping services alone did not prevent it  
-**Status:** proposed — still unimplemented, verified 2026-10-31
+**Status:** proposed — still unimplemented, verified 2026-11-30
 
 `pkg_utils` stops the services listed under `services:` before installing, but
 user-facing processes still lock their own files. On the teacher station of a
@@ -26,7 +26,7 @@ Other roles kill from the schema hooks with an inline `Stop-Process`, the
 nearest thing to the proposed field today: `edge` (`before_install_ps_script`),
 `seb` (`before_install_ps_script` and `before_uninstall_ps_script`), `chrome`,
 `opera` and `vivaldi` (`before_uninstall_ps_script`; chrome's install hook is
-commented out), `foxit_pdf_reader` (inside its uninstall script), and
+commented out), `foxit_pdf_reader` (inside its uninstall script, as `opera` now does too), and
 `autocadlt2026`, which stops `db-bootstrap` in `tasks/act_on.yaml`. `firefox`
 defines `win_workman_firefox_before_act_ps_script`, which nothing uses. The
 field should replace these too.
@@ -41,8 +41,8 @@ read-only files included, whenever nothing is locked.
 
 ## Verify the upgrade path of the `uninstall_before_upgrade` roles
 
-**Priority:** P2 — merged code on a production path, but no failure observed; veyon is covered by the P1 entries  
-**Status:** follow-up to a change already merged — rewritten 2026-09-28
+**Priority:** P2 — merged code on a production path, but no failure observed  
+**Status:** follow-up to a change already merged — rewritten 2026-09-28, updated 2026-11-30
 
 The preliminary uninstall of an upgrade goes through `pkg_act_off` instead of
 calling `win_package` directly, so `uninstall_via_helper`, the
@@ -65,7 +65,10 @@ and restore around the uninstall leaves the install step running.
 
 `veyon` has run this path once in production: the upgrade 4.11.3 → 4.11.4
 (`1bd8558`, 2026-10-17) on the teacher station of a production lab went through
-cleanly. The other five have never run it.
+cleanly. `putty` (0.83 to 0.85, `c65802c`) and `mysql_server` (9.7.0 to 9.7.2,
+`33b824f`) ran it on a VM on 2026-11-25. Left: winscp (its bump was tested on a clean
+host only), inkscape and postman; postman is portable with a "latest" URL, so it
+reinstalls at every run (`54c044b`) and has no previous release to start from.
 
 ## `pkg_act_off` does not stop declared services
 
@@ -84,7 +87,7 @@ upgrade path then gets it for free and the call in `pkg_act_on` can go.
 ## Wait mode for the helper uninstall in `pkg_act_off`
 
 **Priority:** P3 — do it when a hang is actually observed; the current default is the right one  
-**Status:** proposed — role list updated 2026-10-31
+**Status:** proposed — role list updated 2026-11-30
 
 `Start-Process -Wait` does not simply `WaitForExit()` on the process it
 launched: it waits for the whole job object, every descendant included. That is
@@ -96,11 +99,11 @@ a stray helper running.
 defaults to `true` (the job-object wait) and can be set to `false` to wait on
 the launched process alone, with an optional `win_workman_exec_timeout`. The
 helper uninstall inside `pkg_act_off` still hardcodes `-Wait`
-(`pkg_act_off.yaml:296` and `:298`).
+(`pkg_act_off.yaml:309` and `:311`).
 
-Thirteen roles declare `uninstall_via_helper: true`: dbeaver, driver_reviver,
-embarcadero_devcpp, filezilla, firefox, goldendict, orwell_devcpp, puredata,
-redpanda_cpp, veyon, vivaldi, vlc, winrar. A fourteenth caller sits outside
+Fourteen roles declare `uninstall_via_helper: true`: dbeaver, driver_reviver,
+embarcadero_devcpp, filezilla, firefox, goldendict, orwell_devcpp, powertoys, puredata,
+redpanda_cpp, veyon, vivaldi, vlc, winrar. A fifteenth caller sits outside
 the schema: `audacity/tasks/remove_superseded.yaml` sets it to run the old
 release's Inno uninstaller. For most of them the job-object wait is
 load-bearing: NSIS uninstallers copy themselves to `%TEMP%` and the launched

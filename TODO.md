@@ -4,10 +4,9 @@ Backlog of the `lineadicomando.win_workman` collection. This file is the index: 
 row per entry, with what to do next. The full entry (cause, evidence, what to change,
 how to test) is in the linked file under `docs/todo/`; open only the one you work on.
 
-Every entry was re-checked against the tree on 2026-11-15 at `22ec497`; on 2026-11-28 the
-docs were audited role by role against the code (all pages checked, the drafts rewritten)
-and the defects found on the way filed in [code-defects](docs/todo/code-defects.md). When an entry is done, delete its row and its
-section; when you touch one, update its **Status** line with the date.
+Every entry was re-checked against the tree on 2026-11-30 at `ef5658f` (code read; what
+only a host or an upstream can tell was not repeated). When an entry is done, delete its
+row and its section; when you touch one, update its **Status** line with the date.
 
 - **P1** — affects the labs in production or is a correctness bug; do next.
 - **P2** — merged or written code that has never been exercised; do before relying on it.
@@ -20,12 +19,12 @@ section; when you touch one, update its **Status** line with the date.
 | P1 | `lock-off` leaves the logon screen without the user list until a restart | [lock-off](docs/todo/lock-off.md) | In `act_off`/`act_reset`, restart the logon screen of sessions with no user when `DontDisplayLastUserName` changed (candidates in the entry) |
 | P1 | `sfc`: repairs are reported as "no integrity violation" | [sfc](docs/todo/sfc.md) | Parse repaired / pending-reboot lines of CBS.log; report them and `RestartRequired` |
 | P1/P3 | AutoCAD: end-to-end validation on a real host (P1 only before a rollout) | [autocad](docs/todo/autocad.md) | `autocadlt2026-on`, `autocadlt2023-off-full`, `autocadlt2026-off-full` on a real host |
-| P2 | Verify the upgrade path of the `uninstall_before_upgrade` roles | [package-workflow](docs/todo/package-workflow.md) | Upgrade from the previous release on a VM: postman, winscp, inkscape, putty, mysql_server (veyon done) |
+| P2 | Verify the upgrade path of the `uninstall_before_upgrade` roles | [package-workflow](docs/todo/package-workflow.md) | Upgrade from the previous release on a VM: postman, winscp, inkscape (putty, mysql_server, veyon done) |
 | P2 | `ansible_user` read without a default: warning in `ping` under cockpit-fleet (`--user`), possible failure in `openssh`, `win_iso` | [ansible-user](docs/todo/ansible-user.md) | Default in `ping`'s task name; `AllowUsers` from the connected user or a clear failure; assert in `win_iso` |
 | P2 | `pkg_act_off` does not stop declared services | [package-workflow](docs/todo/package-workflow.md) | Call `services_stop` in `pkg_act_off` as `pkg_act_on` does |
 | P2 | Remote tmp ACL: exercise the paths not run yet | [package-workflow](docs/todo/package-workflow.md) | One `wu` optional-update run, one `win_iso` build |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | At the next Win32-OpenSSH release: VM, one PC, then the lab |
-| P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump `zed` and run `tests/usr_zed.yaml` over an older install |
+| P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Install an older zed, then the current one, and check the agent upgrades it |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
 | P2 | Defects found reading the code: wrong results with no error (`start_process` wait switch, `wu-run` report, `display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time, starting from `start_process` (one-line fix) |
 | P2 | `galene`: the access tokens end up in the run logs | [galene](docs/todo/galene.md) | `no_log` on the two shortcut tasks; mask the token in `client_info` |
@@ -46,5 +45,5 @@ section; when you touch one, update its **Status** line with the date.
 | P3 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | Proposed role, design in the entry |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | At the next `minor` release, with the variable fallbacks |
-| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | Checksums for `ntop`, `nircmd`, `googledrive`, `winrar`; then the rest |
+| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | Correct the five role pages on `get_url`; a versioned source for `nircmd`; then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Pass `timeout` to `start_run` (project repo `mcp/`) |

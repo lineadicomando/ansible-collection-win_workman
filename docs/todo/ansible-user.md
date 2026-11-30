@@ -7,7 +7,7 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 **Priority:** P2 — cosmetic in `ping`; in `openssh` and `win_iso` it may break a run
 under cockpit-fleet, not exercised yet  
 **Status:** found 2026-11-27 in a cockpit-fleet run of `win_edulab` (`win_wm.yaml`,
-`todo: [ping]`); only `ping` observed, the others read in the tree at `2177542`
+`todo: [ping]`); only `ping` observed, the others read in the tree at `2177542`, unchanged 2026-11-30
 
 cockpit-fleet runs a template on its managed inventory and passes the
 template's SSH user as `--user`. Ansible connects as that user, but `--user`

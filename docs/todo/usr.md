@@ -46,8 +46,9 @@ idempotency check is running `zed-usr-on` twice and expecting `changed=0`.
 
 ## Test a version upgrade
 
-**Priority:** P2 — the first zed release bump runs this path in production untested  
-**Status:** proposed — upgrade path written, never exercised on a host
+**Priority:** P2 — the first bump is out (1.19.2 to 1.29.3, `022adee`) and hosts with the old one run it untested  
+**Status:** upgrade path written, never exercised on a host; `022adee` tested a clean
+install only (checked 2026-11-30)
 
 Expected: bumping `usr.version` and running `usr-on` stages
 `payload\<schema>\<new>`, deletes the old version directory ("Remove staged
@@ -55,7 +56,7 @@ installers of other versions"), and the agent upgrades each user at logon
 because `Compare-PkgVersion installed policy < 0` (`files/usr_agent.ps1`).
 
 **Steps:** temporarily point `roles/zed/vars/main.yaml` at an older release,
-`usr-on` + logon (or `usr-apply`), restore 1.19.2, `usr-on` + `usr-apply`;
+`usr-on` + logon (or `usr-apply`), restore the current one (1.29.3), `usr-on` + `usr-apply`;
 assert the receipt `Message` is `installed (exit 0)` with the new `Version`
 and only one directory under `payload\zed\`. Older asset digest without
 downloading:

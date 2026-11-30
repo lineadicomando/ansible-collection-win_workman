@@ -26,7 +26,7 @@ builds one with `test_vm_openssh_msi`), then one lab PC, then the lab.
 ## Remove the `secure_ssh` alias
 
 **Priority:** P3 — at the next `minor` release (a removal changes behaviour)  
-**Status:** alias in place since `70adfb1` (2026-11-15, released in v0.7.0); still there at v0.9.2 (checked 2026-11-28)
+**Status:** alias in place since `70adfb1` (2026-11-15, released in v0.7.0); still there at v0.9.3 (checked 2026-11-30)
 
 `roles/secure_ssh/` prints a deprecation notice and runs `openssh-harden` or
 `openssh-unharden`; `roles/openssh/defaults/main.yaml` falls back on the
