@@ -79,6 +79,13 @@ The token file on the master lists the clients known to the inventory: **after a
 client, run `galene-on-master` again**. `info` reports a token count that does not
 match the inventory. Galène reloads the token and group files without restarting.
 
+The tokens are kept out of the run logs (`info` shows `token=***`), but they are in the
+shortcuts on the Public Desktop, readable by any user of the PC. They do not expire
+before `win_workman_galene_token_expires`. **To change them**, delete
+`win_workman_galene_secret_file` on the controller, then run `galene-on-master` and
+`galene-on` on the clients. Do it once where runs of a version up to 0.9.3 wrote them
+to the logs.
+
 On the client the *Connect* button is still there: that click is the user gesture that
 lets the browser play the audio.
 
@@ -128,8 +135,9 @@ On the master, one result with an `issues` list (empty when all is well):
 - number of tokens against the clients in the inventory;
 - link speed against the bandwidth the clients need.
 
-On a client: the shortcut exists and points to the expected URL, and the master
-answers on its TCP port within 3 s.
+On a client: the shortcut exists and points to the expected URL (a shortcut that
+differs only in the token is reported as `token differs`), and the master answers on
+its TCP port within 3 s.
 
 ### Bandwidth
 

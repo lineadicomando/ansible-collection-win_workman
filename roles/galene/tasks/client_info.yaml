@@ -1,4 +1,6 @@
 ---
+# The URL carries the token: the check compares the real one and returns it masked,
+# and no_log keeps its parameters out of the logs.
 - name: Check the Galène client
   ansible.windows.win_powershell:
     depth: 5
@@ -11,13 +13,18 @@
       param([string]$Shortcut, [string]$Expected, [string]$Master, [int]$Port)
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
+      $mask = { param($s) if ($s) { $s -replace 'token=[^&\s]+', 'token=***' } else { $s } }
       $issues = [System.Collections.Generic.List[string]]::new()
 
       $lnk = [Environment]::ExpandEnvironmentVariables($Shortcut)
       $arguments = $null
       if (Test-Path -LiteralPath $lnk) {
           $arguments = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).Arguments
-          if ($arguments -ne $Expected) { $issues.Add("shortcut points elsewhere: $arguments") }
+          # Masked, a wrong token reads like the right one: say which of the two it is.
+          if ($arguments -ne $Expected) {
+              if ((& $mask $arguments) -eq (& $mask $Expected)) { $issues.Add("token differs: run galene-on again") }
+              else { $issues.Add("shortcut points elsewhere: $(& $mask $arguments)") }
+          }
       } else { $issues.Add("shortcut missing: $lnk") }
 
       $reachable = $false
@@ -35,9 +42,10 @@
           master = "${Master}:$Port"
           master_reachable = $reachable
           shortcut = $lnk
-          shortcut_arguments = $arguments
+          shortcut_arguments = & $mask $arguments
       }
   register: win_workman_galene_client_check
+  no_log: true
 
 - name: Show the Galène client state
   ansible.builtin.debug:

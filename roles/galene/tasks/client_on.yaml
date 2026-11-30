@@ -10,6 +10,7 @@
       or run galene-on-master if this host is the master.
     quiet: true
 
+# win_shortcut returns the arguments, and the URL carries the token.
 - name: Client shortcut on the public desktop
   community.windows.win_shortcut:
     src: "{{ win_workman_galene_browser }}"
@@ -18,3 +19,4 @@
     icon: "{{ win_workman_galene_browser }},0"
     description: "{{ win_workman_galene_client_shortcut_description }}"
     state: present
+  no_log: true

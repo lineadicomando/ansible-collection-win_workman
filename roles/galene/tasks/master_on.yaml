@@ -116,6 +116,7 @@
   vars:
     win_workman_galene_fw_state: present
 
+# win_shortcut returns the arguments, and the URL carries the token.
 - name: Master shortcut on the public desktop
   community.windows.win_shortcut:
     src: "{{ win_workman_galene_browser }}"
@@ -124,6 +125,7 @@
     icon: "{{ win_workman_galene_browser }},0"
     description: "{{ win_workman_galene_master_shortcut_description }}"
     state: present
+  no_log: true
 
 - name: Wait for Galène to answer
   ansible.windows.win_wait_for:
