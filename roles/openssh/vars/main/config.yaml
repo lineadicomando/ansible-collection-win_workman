@@ -20,7 +20,8 @@ win_workman_openssh_directives:
     value: !!str no
     enabled: "{{ win_workman_openssh_disable_password_auth }}"
   - name: AllowUsers
-    value: "{{ ansible_user }}"
+    # Set by harden_handler: ansible_user is not defined in a loop under --user
+    value: "{{ win_workman_openssh_allow_user }}"
     enabled: "{{ win_workman_openssh_manage_allow_users }}"
 
 # Working directory and scheduled task of update on the host. The Windows Installer

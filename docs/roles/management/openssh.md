@@ -66,7 +66,7 @@ too, so ISO and `update` install the same version.
 | `win_workman_openssh_manage_authorized_keys` | `true` | deploy the key of `ansible_ssh_pub_key_path` |
 | `win_workman_openssh_enable_pubkey_auth` | `true` | `PubkeyAuthentication yes` |
 | `win_workman_openssh_disable_password_auth` | `true` | `PasswordAuthentication no`, `KbdInteractiveAuthentication no` |
-| `win_workman_openssh_manage_allow_users` | `true` | `AllowUsers <ansible_user>`: every other account is refused |
+| `win_workman_openssh_manage_allow_users` | `true` | `AllowUsers` with the account Ansible connects as (`ansible_user` or `--user`; without either `harden` fails before changing anything): every other account is refused |
 | `win_workman_openssh_update_up_timeout` | `600` | `update`: seconds to wait for `sshd` and the outcome |
 
 The four flags fall back on the `win_workman_secure_ssh_*` variable of the same name.

@@ -111,7 +111,7 @@ run.
 | `win_workman_win_iso_setup_language` | `""` | Setup and UI language; empty: the ISO's |
 | `win_workman_win_iso_locale` / `_input_locale` / `_timezone` | `it-IT` / `0410:00000410` / `W. Europe Standard Time` | locale, keyboard, time zone |
 | `win_workman_win_iso_organization` | `win_workman` | registered organisation |
-| `win_workman_win_iso_user` / `_password` | `{{ ansible_user }}` / `{{ ansible_password }}` | local administrator created by Setup |
+| `win_workman_win_iso_user` / `_password` | `{{ ansible_user }}` / `{{ ansible_password }}`, empty if undefined | local administrator created by Setup; `build` fails if one is empty |
 | `win_workman_win_iso_authorized_key_file` | `{{ ansible_ssh_pub_key_path \| default('') }}` | public key installed when the file exists |
 
 ## Notes

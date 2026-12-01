@@ -54,7 +54,7 @@ win_workman_win_iso_timezone: W. Europe Standard Time
 win_workman_win_iso_organization: win_workman
 # The local administrator created by Setup: by default the account Ansible uses
 # for the target host, so the ISO carries the credentials of its lab.
-win_workman_win_iso_user: "{{ ansible_user }}"
-win_workman_win_iso_password: "{{ ansible_password }}"
+win_workman_win_iso_user: "{{ ansible_user | default('', true) }}"
+win_workman_win_iso_password: "{{ ansible_password | default('', true) }}"
 # Public key added to administrators_authorized_keys when the file exists.
 win_workman_win_iso_authorized_key_file: "{{ ansible_ssh_pub_key_path | default('') }}"

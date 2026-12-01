@@ -18,7 +18,8 @@
       ssh one of msi, dism, none ({{ win_workman_win_iso_ssh_mode }});
       win_workman_win_iso_source naming an ISO in {{ win_workman_win_iso_root }} or an absolute path
       ({{ win_workman_win_iso_source_path }});
-      an output other than the source; ansible_user and ansible_password for the host (vault);
+      an output other than the source; win_workman_win_iso_user and
+      win_workman_win_iso_password, by default ansible_user and ansible_password of the host (vault);
       win_workman_win_iso_editions as a list; win_workman_win_iso_work_dir absolute
       ({{ win_workman_win_iso_work_path }}).
     quiet: true

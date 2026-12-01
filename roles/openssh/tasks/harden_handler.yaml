@@ -3,6 +3,22 @@
 # its setting, set to false removes it. sshd reads sshd_config only when it starts, so
 # the service is restarted whenever something changed; the session the play runs on
 # survives the restart.
+# ansible-playbook --user (cockpit-fleet) sets ansible_user in the arguments of a task,
+# not in its loop: the value is read here, before anything on the host changes.
+- name: Read the account Ansible connects as
+  ansible.builtin.set_fact:
+    win_workman_openssh_allow_user: "{{ ansible_user | default('', true) }}"
+
+- name: Check the account for AllowUsers
+  ansible.builtin.assert:
+    that: win_workman_openssh_allow_user | length > 0
+    fail_msg: >-
+      openssh-harden writes AllowUsers with the account Ansible connects as, and none is
+      known: set ansible_user in the inventory or run with --user, or set
+      win_workman_openssh_manage_allow_users to false.
+    quiet: true
+  when: win_workman_openssh_manage_allow_users | bool
+
 - name: Check auth_keys_path
   ansible.builtin.assert:
     that:
