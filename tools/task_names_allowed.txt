@@ -1,0 +1,10 @@
+# Expressions allowed in task names (tools/check_task_names.py). Only what the code that
+# includes the file always sets and what is the same on every host of the run.
+_wm_item.task
+win_workman_action or win_workman_*schema.default_action
+win_workman_schema.name
+win_workman_schema_tasks
+win_workman_usr_verb
+win_workman_scoobe_mode
+win_workman_wu_round_number
+win_workman_find_label

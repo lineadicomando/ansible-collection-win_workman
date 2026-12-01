@@ -61,11 +61,15 @@ expensive way to answer what a doc answers.
 4. **`on`/`off` everywhere**: every schema has a `default_action`; where a role's
    verbs differ (`set`/`reset`), wire `on`/`off` as aliases.
 5. **Lint is the gate**: CI runs `ansible-lint --profile production` (ansible-core
-   2.20.4) and `python3 tools/fleet_skills.py --check`, in
+   2.20.4), `python3 tools/fleet_skills.py --check` and
+   `python3 tools/check_task_names.py roles playbooks`, in
    `.gitea/workflows/lint.yml` (git.cmdln.it, where it is pushed) and
    `.github/workflows/lint.yml` (GitHub mirror): keep the two in step. Run lint on what
    you touched, and `python3 tools/fleet_skills.py` after changing any
-   `meta/mcp.yaml`.
+   `meta/mcp.yaml`. The last one keeps templates out of the names of blocks and plays
+   (undefined there, the tasks fail) and limits those of tasks to
+   `tools/task_names_allowed.txt`: a name is templated once, with the variables of the
+   first host and without `--user`. Put host values in a `debug` or `msg` instead.
 6. **Release often** with `tools/release.sh patch|minor [--pin FILE] [--dry-run]`:
    projects pin a tag. `patch` after a package bump or a fix, `minor` after a new
    role, action or default behaviour; same-day commits can share one. It bumps

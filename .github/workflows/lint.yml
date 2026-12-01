@@ -60,3 +60,6 @@ jobs:
 
       - name: Check the catalog of the skill of cockpit-fleet
         run: python3 tools/fleet_skills.py --check
+
+      - name: Check the templates in task names
+        run: python3 tools/check_task_names.py roles playbooks
