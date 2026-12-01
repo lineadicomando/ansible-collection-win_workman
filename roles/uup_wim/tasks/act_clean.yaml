@@ -1,0 +1,3 @@
+---
+- name: Stop what runs and remove the working folder
+  ansible.builtin.include_tasks: clean.yaml

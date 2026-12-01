@@ -22,7 +22,7 @@ read it as an action boundary (`display_scale`).
 
 ## Read these instead of exploring
 
-`roles/` has 92 roles plus `dispatcher` and `pkg_utils`: grepping it is the
+`roles/` has 93 roles plus `dispatcher` and `pkg_utils`: grepping it is the
 expensive way to answer what a doc answers.
 
 | To find out | Read |

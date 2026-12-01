@@ -1,0 +1,53 @@
+---
+# Removes only a folder the role made (the marker). The converter mounts and expands
+# in two folders at the root of the drive: an image mounted there goes first.
+- name: Remove {{ win_workman_uup_wim_dir }}
+  ansible.windows.win_powershell:
+    parameters:
+      Path: "{{ win_workman_uup_wim_dir }}"
+      Task: "{{ win_workman_uup_wim_task }}"
+    script: |
+      param([string]$Path, [string]$Task)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $Ansible.Result = @{ error = '' }
+      $mine = Test-Path -LiteralPath $Path
+      if ($mine) {
+        $item = Get-Item -LiteralPath $Path -Force
+        $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $owner -notin 'S-1-5-18', 'S-1-5-32-544' -or
+            -not (Test-Path -LiteralPath "$Path\.win_workman_uup_wim" -PathType Leaf)) {
+          $Ansible.Result = @{ error = "$Path was not made by this role: left as it is" }
+          return
+        }
+      }
+      $job = Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
+      if ($job) {
+        if ($job.State -eq 'Running') { Stop-ScheduledTask -TaskName $Task }
+        Unregister-ScheduledTask -TaskName $Task -Confirm:$false
+        $Ansible.Changed = $true
+      }
+      if (-not $mine) { return }
+      # Stopping the task leaves its children (cmd, dism, wimlib) at work
+      Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*$Path\*" -and $_.ProcessId -ne $PID } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+      $drive = Split-Path -Qualifier $Path
+      foreach ($image in @(Get-WindowsImage -Mounted -ErrorAction SilentlyContinue)) {
+        if ($image.MountPath -like "$drive\MountUUP*" -or $image.MountPath -like "$Path\*") {
+          Dismount-WindowsImage -Path $image.MountPath -Discard -ErrorAction SilentlyContinue | Out-Null
+        }
+      }
+      & dism.exe /English /Cleanup-Wim | Out-Null
+      foreach ($p in "$drive\MountUUP", "$drive\W10UIuup", $Path) {
+        if (Test-Path -LiteralPath $p) {
+          & cmd.exe /c rd /s /q "$p"
+          if (Test-Path -LiteralPath $p) { $Ansible.Result = @{ error = "$p could not be removed: is something still using it?" }; return }
+          $Ansible.Changed = $true
+        }
+      }
+  register: win_workman_uup_wim_clean
+
+- name: Stop if it was not removed
+  ansible.builtin.fail:
+    msg: "{{ inventory_hostname }}: {{ win_workman_uup_wim_clean.result.error }}"
+  when: win_workman_uup_wim_clean.result.error | length > 0

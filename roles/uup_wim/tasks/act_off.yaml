@@ -1,0 +1,3 @@
+---
+- name: Remove the working folder
+  ansible.builtin.include_tasks: act_clean.yaml

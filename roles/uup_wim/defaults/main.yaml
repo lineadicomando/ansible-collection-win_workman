@@ -1,0 +1,22 @@
+---
+# The build to make, as Windows names it: 26200.10075. Required by build; search
+# lists the builds that start with it.
+win_workman_uup_wim_build: ""
+# Language and edition, as UUP dump names them.
+win_workman_uup_wim_lang: it-it
+win_workman_uup_wim_edition: professional
+# The update at UUP dump, when several have the same build (search shows them).
+win_workman_uup_wim_uuid: ""
+# Where install.wim goes on the controller: install-<build>-<lang>-<edition>.wim.
+# fetch: false leaves it on the host alone.
+win_workman_uup_wim_root: "{{ win_workman_storage_path }}/uup_wim"
+win_workman_uup_wim_fetch: true
+# Working folder on the host, made by the role with rights for SYSTEM and
+# Administrators alone. A local path without spaces, not the root of a drive.
+win_workman_uup_wim_dir: C:\uup_wim
+win_workman_uup_wim_min_free_gib: 60
+# Keep the downloads and the image on the host (clean removes them); otherwise
+# the working folder is removed at the end of a build that succeeded.
+win_workman_uup_wim_keep: false
+# Seconds allowed to the whole build, downloads included.
+win_workman_uup_wim_timeout: 21600

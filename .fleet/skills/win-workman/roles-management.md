@@ -224,6 +224,26 @@ Variables:
 - `win_workman_sysinfo_dest` str (default `/tmp/win_workman_sysinfo.json`): Controller-side path for the JSON report written by the 'save' action. Must be absolute: a relative path resolves against the collection playbook directory, not the project directory
 Notes: Read-only: never changes state on the target. Collects everything in a single PowerShell round-trip and does not rely on gathered facts. Results are exposed as the win_workman_sysinfo fact, so other roles can branch on OS build or hardware. Sections can be narrowed per task, e.g. 'sysinfo-on-os' for a fast Windows version check across a lab, or 'sysinfo-on-os-security-wu' to see why a feature update is not being offered. The security section needs an elevated session for Get-Tpm and Confirm-SecureBootUEFI; without it the section degrades to an error entry instead of failing the run. Beware that the appraiser indicators and the compatibility report are stored values, not recomputed on read: after a BIOS change they keep reporting the old reason until the Microsoft Compatibility Appraiser task runs again.
 
+### uup_wim: Windows image from UUP dump
+
+- `uup_wim-build`: On one Windows host, download the UUP set of a build from Microsoft by the list of UUP dump, make install.wim with the updates integrated, and bring it to win_workman_uup_wim_root on the controller (default action)
+- `uup_wim-search`: List the builds at UUP dump that start with win_workman_uup_wim_build, and the build of the host. Changes nothing.
+- `uup_wim-clean`: Stop a build running and remove the working folder of the host
+- `uup_wim-on`: Alias for build
+- `uup_wim-off`: Alias for clean
+Variables:
+- `win_workman_uup_wim_build` str: The build, like 26200.10075. Required by build; search takes 26200 too.
+- `win_workman_uup_wim_lang` str (default `it-it`): Language
+- `win_workman_uup_wim_edition` str (default `professional`): Edition, as UUP dump names it
+- `win_workman_uup_wim_uuid` str: The update at UUP dump, when several have the same build
+- `win_workman_uup_wim_root` str (default `{{ win_workman_storage_path }}/uup_wim`): Controller folder of the images
+- `win_workman_uup_wim_fetch` bool (default `True`): Bring the image to the controller. false leaves it on the host.
+- `win_workman_uup_wim_dir` str (default `C:\uup_wim`): Working folder on the host, without spaces, made and removed by the role
+- `win_workman_uup_wim_min_free_gib` int (default `60`): Free space needed on the drive of the working folder
+- `win_workman_uup_wim_keep` bool (default `False`): Keep downloads and image on the host after the build
+- `win_workman_uup_wim_timeout` int (default `21600`): Seconds allowed to the whole build
+Notes: For wim-repair (DISM) when Windows Update and the Microsoft ISO do not do: the image is of the very build asked, so take the build of the PC to repair (sysinfo, or search). UUP dump is a community site, not Microsoft's: the files come from Microsoft's servers with the sha256 of its list, and its converter (pinned by digest) runs as SYSTEM. Use a Windows 10 or 11 host set apart for it, never a PC in use; about 60 GB free, two to three hours, with no restart pending. Long: start it with background=true. A build whose run lost the connection is followed by a new run of the same build.
+
 ### visual_effects: Visual Effects
 
 - `visual_effects-set`: Apply a preset to every profile (default action). The preset can be passed as task argument, e.g. visual_effects-set-balanced. Presets: minimal (every effect off except font smoothing), balanced (animations, fades, shadows and Peek off; font smoothing, thumbnails, window contents while dragging, translucent selection and icon label shadows kept), full (best appearance), default (a fresh Windows 11 profile)

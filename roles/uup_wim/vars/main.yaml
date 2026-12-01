@@ -1,0 +1,18 @@
+---
+win_workman_uup_wim_schema:
+  name: Windows image from UUP dump
+  role: lineadicomando.win_workman.uup_wim
+  default_action: !!str build
+
+win_workman_uup_wim_api: https://api.uupdump.net
+# Run as SYSTEM on the host: pinned by digest. A new version is tried on a test VM
+# before it is put here (ConvertConfig.ini, what it leaves on the drive).
+win_workman_uup_wim_converter:
+  url: https://uupdump.net/misc/uup-converter-wimlib-v128m.7z
+  sha256: 1597f39d614529843dcadf630ed6dd4543c955ea703b6b0d1fdbe65aa078a5f1
+
+win_workman_uup_wim_task: win_workman-uup_wim
+win_workman_uup_wim_image: "{{ win_workman_uup_wim_dir }}\\conv\\install.wim"
+win_workman_uup_wim_output: >-
+  {{ win_workman_uup_wim_root }}/install-{{ win_workman_uup_wim_build }}-{{ win_workman_uup_wim_lang
+  }}-{{ win_workman_uup_wim_edition }}.wim

@@ -1,0 +1,35 @@
+---
+# Reads the list of builds from the host: changes nothing.
+- name: Check the build
+  ansible.builtin.assert:
+    that: win_workman_uup_wim_build is match('^\d{5}(\.\d{1,6})?$')
+    fail_msg: "win_workman_uup_wim_build must be like 26200 or 26200.10075, not '{{ win_workman_uup_wim_build }}'"
+    quiet: true
+
+- name: List the builds at UUP dump
+  ansible.windows.win_powershell:
+    parameters:
+      Api: "{{ win_workman_uup_wim_api }}"
+      Build: "{{ win_workman_uup_wim_build }}"
+    script: |
+      param([string]$Api, [string]$Build)
+      $ErrorActionPreference = 'Stop'
+      $ProgressPreference = 'SilentlyContinue'
+      $Ansible.Changed = $false
+      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+      $r = Invoke-RestMethod -UseBasicParsing -TimeoutSec 120 "$Api/listid.php?search=$Build&sortByDate=1"
+      $found = @($r.response.builds.PSObject.Properties | ForEach-Object { $_.Value } |
+        Where-Object { $_.arch -eq 'amd64' -and $_.title -match '^Windows 1[01], version ' } | Select-Object -First 20)
+      $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+      $Ansible.Result = @{
+        host_build = "$($cv.CurrentBuildNumber).$($cv.UBR)"
+        builds = @($found | ForEach-Object { "$($_.build) | $($_.title) | $($_.uuid)" })
+      }
+  register: win_workman_uup_wim_search
+  until: win_workman_uup_wim_search is succeeded
+  retries: 3
+  delay: 20
+
+- name: Show the builds
+  ansible.builtin.debug:
+    msg: "{{ win_workman_uup_wim_search.result }}"

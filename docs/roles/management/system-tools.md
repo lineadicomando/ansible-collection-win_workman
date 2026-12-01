@@ -49,7 +49,8 @@ DISM cmdlets).
 host (no UNC), checked to exist: `wim:C:\Temp\install.wim:1` (or `esd:`, with the
 edition index) or a folder with the components (a Windows directory or its WinSxS).
 DISM repairs a component only from a copy of the very same version: an image of the
-base build lacks what later cumulatives installed.
+base build lacks what later cumulatives installed. [`uup_wim`](uup_wim.md) makes an
+image of the build of the PC.
 
 ## ms_account
 

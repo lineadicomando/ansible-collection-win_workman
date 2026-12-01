@@ -1,0 +1,235 @@
+---
+- name: Check the request
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | length == 1
+      - inventory_hostname != 'localhost'
+      - win_workman_uup_wim_build is match('^\d{5}\.\d{1,6}$')
+      - win_workman_uup_wim_lang is match('^[a-z]{2,3}(-[a-z]{2,4})+$')
+      - win_workman_uup_wim_edition is match('^[a-z]+$')
+      - win_workman_uup_wim_uuid == '' or win_workman_uup_wim_uuid is match('^[0-9a-f-]{36}$')
+      - win_workman_uup_wim_dir is match('^[A-Za-z]:([\\\\][A-Za-z0-9_][A-Za-z0-9_.-]*)+$')
+      - win_workman_uup_wim_dir is not search('\.\.')
+    fail_msg: >-
+      uup_wim build needs: a single Windows host in the run ({{ ansible_play_hosts_all | length }} given);
+      win_workman_uup_wim_build like 26200.10075 ({{ win_workman_uup_wim_build }});
+      a language like it-it ({{ win_workman_uup_wim_lang }}); an edition like professional
+      ({{ win_workman_uup_wim_edition }}); win_workman_uup_wim_dir a local folder without spaces,
+      not the root of a drive ({{ win_workman_uup_wim_dir }}).
+    quiet: true
+
+# An update completes with two restarts, and the build number changes before the
+# second: a host just up may still go down.
+- name: Wait until the host has settled
+  ansible.windows.win_powershell:
+    parameters:
+      Task: "{{ win_workman_uup_wim_task }}"
+    script: |
+      param([string]$Task)
+      $Ansible.Changed = $false
+      $job = Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
+      $Ansible.Result = @{
+        running = [bool]($job -and $job.State -eq 'Running')
+        uptime  = [int]((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds
+        pending = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+          (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+      }
+  register: win_workman_uup_wim_host
+  until: >-
+    win_workman_uup_wim_host.result.running
+    or win_workman_uup_wim_host.result.pending
+    or win_workman_uup_wim_host.result.uptime >= 300
+  retries: 12
+  delay: 30
+
+- name: Stop if a restart is pending
+  ansible.builtin.fail:
+    msg: "{{ inventory_hostname }} has a restart pending: restart it first (restart-on), then build."
+  when:
+    - win_workman_uup_wim_host.result.pending
+    - not win_workman_uup_wim_host.result.running
+
+# A build already running (a run that lost the connection) is followed, not
+# started again, if it is the one asked.
+- name: Prepare the working folder
+  ansible.windows.win_powershell:
+    parameters:
+      Path: "{{ win_workman_uup_wim_dir }}"
+      MinFree: "{{ win_workman_uup_wim_min_free_gib | int }}"
+      Running: "{{ win_workman_uup_wim_host.result.running }}"
+      Job: "{{ win_workman_uup_wim_job | to_json }}"
+    script: |
+      param([string]$Path, [int]$MinFree, [bool]$Running, [string]$Job)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $Ansible.Result = @{ error = '' }
+      try {
+        $marker = "$Path\.win_workman_uup_wim"
+        if ($Running) {
+          $now = if (Test-Path -LiteralPath "$Path\job.json") { (Get-Content -Raw -LiteralPath "$Path\job.json").Trim() }
+          if ($now -ne $Job) { throw "another build is running: wait for it, or uup_wim-clean" }
+          return
+        }
+        if (Test-Path -LiteralPath $Path) {
+          $item = Get-Item -LiteralPath $Path -Force
+          $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+          if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $owner -notin 'S-1-5-18', 'S-1-5-32-544' -or
+              -not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw "$Path exists and was not made by this role: choose another win_workman_uup_wim_dir"
+          }
+        } else {
+          New-Item -ItemType Directory -Path $Path | Out-Null
+          $null = icacls $Path /setowner '*S-1-5-32-544'
+          if ($LASTEXITCODE) { throw "icacls /setowner exited with $LASTEXITCODE" }
+          $null = icacls $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+          if ($LASTEXITCODE) { throw "icacls exited with $LASTEXITCODE" }
+          New-Item -ItemType File -Path $marker | Out-Null
+        }
+        $drive = Split-Path -Qualifier $Path
+        foreach ($p in "$drive\MountUUP", "$drive\W10UIuup") {
+          if (Test-Path -LiteralPath $p) { throw "$p is left by another build: uup_wim-clean" }
+        }
+        $free = (Get-PSDrive -Name $drive.TrimEnd(':')).Free
+        if ($free -lt $MinFree * 1GB) { throw "$([math]::Round($free / 1GB, 1)) GiB free on $drive, $MinFree needed (win_workman_uup_wim_min_free_gib)" }
+        Remove-Item -Path "$Path\status.json", "$Path\image.json", "$Path\build.log", "$Path\convert.log" -ErrorAction SilentlyContinue
+        [IO.File]::WriteAllText("$Path\job.json", $Job)
+        $Ansible.Changed = $true
+      } catch { $Ansible.Result = @{ error = $_.Exception.Message } }
+  vars:
+    win_workman_uup_wim_job:
+      api: "{{ win_workman_uup_wim_api }}"
+      build: "{{ win_workman_uup_wim_build }}"
+      lang: "{{ win_workman_uup_wim_lang }}"
+      edition: "{{ win_workman_uup_wim_edition }}"
+      uuid: "{{ win_workman_uup_wim_uuid }}"
+      converter_url: "{{ win_workman_uup_wim_converter.url }}"
+      converter_sha256: "{{ win_workman_uup_wim_converter.sha256 }}"
+  register: win_workman_uup_wim_prepare
+
+- name: Stop if the working folder is not ready
+  ansible.builtin.fail:
+    msg: "{{ inventory_hostname }}: {{ win_workman_uup_wim_prepare.result.error }}"
+  when: win_workman_uup_wim_prepare.result.error | length > 0
+
+- name: Start the build
+  when: not win_workman_uup_wim_host.result.running
+  block:
+    - name: Copy the script
+      ansible.windows.win_copy:
+        src: build.ps1
+        dest: "{{ win_workman_uup_wim_dir }}\\build.ps1"
+
+    - name: Start the task
+      ansible.windows.win_powershell:
+        parameters:
+          Path: "{{ win_workman_uup_wim_dir }}"
+          Task: "{{ win_workman_uup_wim_task }}"
+        script: |
+          param([string]$Path, [string]$Task)
+          $ErrorActionPreference = 'Stop'
+          $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+          $action = New-ScheduledTaskAction -Execute $exe -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File $Path\build.ps1 -Root $Path"
+          $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+          $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 12)
+          Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+          Start-ScheduledTask -TaskName $Task
+          Start-Sleep -Seconds 5
+
+# The task is read too: a restart of the host ends it and leaves the status at
+# "running". ended is read before status.json, so a build that ends between the two
+# is not taken for dead.
+- name: Wait for the image
+  ansible.windows.win_powershell:
+    parameters:
+      Path: "{{ win_workman_uup_wim_dir }}"
+      Task: "{{ win_workman_uup_wim_task }}"
+    script: |
+      param([string]$Path, [string]$Task)
+      $Ansible.Changed = $false
+      $job = Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
+      $ended = -not ($job -and $job.State -eq 'Running')
+      $status = @{ state = 'running'; message = 'starting' }
+      if (Test-Path -LiteralPath "$Path\status.json") {
+        $read = Get-Content -Raw -LiteralPath "$Path\status.json" | ConvertFrom-Json
+        $status = @{ state = [string]$read.state; message = [string]$read.message }
+      }
+      if ($ended -and $status.state -eq 'running') {
+        $status = @{ state = 'failed'; message = "ended while at '$($status.message)': did the host restart?" }
+      }
+      $status.log = @(Get-Content -LiteralPath "$Path\build.log" -Tail 15 -ErrorAction SilentlyContinue | ForEach-Object { [string]$_ })
+      $Ansible.Result = $status
+  register: win_workman_uup_wim_run
+  until: win_workman_uup_wim_run.result.state | default('') in ['done', 'failed']
+  retries: "{{ (win_workman_uup_wim_timeout | int / 60) | int }}"
+  delay: 60
+
+- name: Show the log of the build
+  ansible.builtin.debug:
+    msg: "{{ win_workman_uup_wim_run.result.log }}"
+
+- name: Stop if the build failed
+  ansible.builtin.fail:
+    msg: >-
+      {{ win_workman_uup_wim_run.result.message }}. What was downloaded stays in {{ win_workman_uup_wim_dir }}
+      (a new build goes on from there; uup_wim-clean removes it).
+  when: win_workman_uup_wim_run.result.state != 'done'
+
+- name: Read the image made
+  ansible.windows.win_powershell:
+    parameters:
+      Path: "{{ win_workman_uup_wim_dir }}"
+      Task: "{{ win_workman_uup_wim_task }}"
+    script: |
+      param([string]$Path, [string]$Task)
+      $Ansible.Changed = $false
+      Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
+      $image = Get-Content -Raw -LiteralPath "$Path\image.json" | ConvertFrom-Json
+      $Ansible.Result = @{
+        name = $image.name; edition = $image.edition; version = $image.version
+        sha256 = $image.sha256; size = $image.size; uuid = $image.uuid
+      }
+  register: win_workman_uup_wim_made
+
+- name: Bring the image to the controller
+  when: win_workman_uup_wim_fetch | bool
+  block:
+    - name: Create the folder of the images
+      ansible.builtin.file:
+        path: "{{ win_workman_uup_wim_root }}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+
+    - name: Fetch install.wim
+      ansible.builtin.fetch:
+        src: "{{ win_workman_uup_wim_image }}"
+        dest: "{{ win_workman_uup_wim_output }}"
+        flat: true
+
+    - name: Read its digest on the controller
+      ansible.builtin.stat:
+        path: "{{ win_workman_uup_wim_output }}"
+        checksum_algorithm: sha256
+      register: win_workman_uup_wim_fetched
+      delegate_to: localhost
+
+    - name: Stop if it is not the image made
+      ansible.builtin.assert:
+        that: win_workman_uup_wim_fetched.stat.checksum == win_workman_uup_wim_made.result.sha256
+        fail_msg: "{{ win_workman_uup_wim_output }} differs from the image on {{ inventory_hostname }}."
+        quiet: true
+
+- name: Remove the working folder
+  ansible.builtin.include_tasks: clean.yaml
+  when:
+    - win_workman_uup_wim_fetch | bool
+    - not (win_workman_uup_wim_keep | bool)
+
+- name: Show the image
+  ansible.builtin.debug:
+    msg:
+      image: "{{ win_workman_uup_wim_made.result }}"
+      controller: "{{ win_workman_uup_wim_output if win_workman_uup_wim_fetch | bool else '-' }}"
+      host: >-
+        {{ '-' if (win_workman_uup_wim_fetch | bool and not (win_workman_uup_wim_keep | bool))
+           else win_workman_uup_wim_image }}

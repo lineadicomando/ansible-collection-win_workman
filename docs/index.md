@@ -100,6 +100,7 @@ also what `get_role_info` returns.
 | [`chkdsk`](roles/management/system-tools.md#chkdsk) | Check Disk | `on` |
 | [`sfc`](roles/management/system-tools.md#sfc) | System File Checker | `on` |
 | [`wim`](roles/management/system-tools.md#wim) | DISM component store: CheckHealth, ScanHealth, RestoreHealth | `check`, `scan`, `repair` |
+| [`uup_wim`](roles/management/uup_wim.md) | `install.wim` of a build for DISM repairs, made from UUP dump on a Windows host | `build`, `search`, `clean`, `on`, `off` |
 | [`win_iso`](roles/management/win_iso.md) | unattended Windows ISO with OpenSSH, built on the controller | `build[-msi\|dism\|none]`, `info`, `on` |
 | [`ps_policy`](roles/management/ps_policy.md) | machine-wide PowerShell 5.1 execution policy | `set`, `reset`, `on`, `off`, `info` |
 | [`oobe`](roles/management/system-tools.md#oobe) | show (`on`) or skip (`off`) the OOBE privacy and first-logon screens | `on`, `off` |
