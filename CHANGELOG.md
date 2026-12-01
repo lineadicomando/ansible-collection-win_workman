@@ -5,6 +5,10 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.10.1** — an `openssh-harden` or `openssh-unharden` that failed with
+  "'ansible_user' is undefined" (`--user` with an inventory that does not define it) had
+  already taken the managed directives out of the `Match` blocks: run it again on those
+  hosts. `AllowUsers` now names the account of `--user`.
 - **v0.9.4** — `galene` no longer writes its access tokens to the run logs. Those already
   logged stay valid: change them once (`docs/roles/catalog/galene.md`, *Access tokens*).
   `sfc` may restart the host after the scan too, and `wu-run` fails a host when an update
