@@ -50,7 +50,7 @@
     - not win_workman_uup_wim_host.result.running
 
 # A build already running (a run that lost the connection) is followed, not
-# started again, if it is the one asked.
+# started again, if it is the one asked; one already made is brought away.
 - name: Prepare the working folder
   ansible.windows.win_powershell:
     parameters:
@@ -62,7 +62,7 @@
       param([string]$Path, [int]$MinFree, [bool]$Running, [string]$Job)
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
-      $Ansible.Result = @{ error = '' }
+      $Ansible.Result = @{ error = ''; made = $false }
       try {
         $marker = "$Path\.win_workman_uup_wim"
         if ($Running) {
@@ -85,6 +85,15 @@
           if ($LASTEXITCODE) { throw "icacls exited with $LASTEXITCODE" }
           New-Item -ItemType File -Path $marker | Out-Null
         }
+        # Made by a run that ended before the image was brought away
+        if ((Test-Path -LiteralPath "$Path\job.json") -and (Test-Path -LiteralPath "$Path\image.json") -and
+            (Test-Path -LiteralPath "$Path\conv\install.wim") -and (Get-Content -Raw -LiteralPath "$Path\job.json").Trim() -eq $Job) {
+          $image = Get-Content -Raw -LiteralPath "$Path\image.json" | ConvertFrom-Json
+          if ((Get-FileHash -LiteralPath "$Path\conv\install.wim").Hash -eq $image.sha256) {
+            $Ansible.Result = @{ error = ''; made = $true }
+            return
+          }
+        }
         $drive = Split-Path -Qualifier $Path
         foreach ($p in "$drive\MountUUP", "$drive\W10UIuup") {
           if (Test-Path -LiteralPath $p) { throw "$p is left by another build: uup_wim-clean" }
@@ -94,7 +103,7 @@
         Remove-Item -Path "$Path\status.json", "$Path\image.json", "$Path\build.log", "$Path\convert.log" -ErrorAction SilentlyContinue
         [IO.File]::WriteAllText("$Path\job.json", $Job)
         $Ansible.Changed = $true
-      } catch { $Ansible.Result = @{ error = $_.Exception.Message } }
+      } catch { $Ansible.Result = @{ error = $_.Exception.Message; made = $false } }
   vars:
     win_workman_uup_wim_job:
       api: "{{ win_workman_uup_wim_api }}"
@@ -112,7 +121,9 @@
   when: win_workman_uup_wim_prepare.result.error | length > 0
 
 - name: Start the build
-  when: not win_workman_uup_wim_host.result.running
+  when:
+    - not win_workman_uup_wim_host.result.running
+    - not win_workman_uup_wim_prepare.result.made
   block:
     - name: Copy the script
       ansible.windows.win_copy:
