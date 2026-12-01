@@ -29,7 +29,7 @@
     src: "{{ win_workman_storage_path }}/7zr.exe"
     dest: "{{ win_workman_remote_tmp }}\\7zr.exe"
 
-- name: "Copy extra archive to Windows temporary directory: {{ win_workman_7z_extra_filename }}"
+- name: Copy extra archive to Windows temporary directory
   ansible.windows.win_copy:
     src: "{{ win_workman_storage_path }}/{{ win_workman_7z_extra_filename }}"
     dest: "{{ win_workman_remote_tmp }}\\{{ win_workman_7z_extra_filename }}"

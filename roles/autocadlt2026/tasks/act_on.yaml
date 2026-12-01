@@ -74,7 +74,7 @@
   when:
     - win_workman_needs_action | bool
 
-- name: Install "{{ win_workman_autodesk_bundle_display_name }}"
+- name: Install AutoCAD LT 2026
   ansible.windows.win_powershell:
     script: |
       param(

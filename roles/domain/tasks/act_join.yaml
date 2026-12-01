@@ -18,7 +18,7 @@
     dns_servers: "{{ win_workman_domain_dns_servers }}"
   when: win_workman_domain_dns_servers | default([], true) | length > 0
 
-- name: Join domain {{ win_workman_domain_name }}
+- name: Join the domain
   microsoft.ad.membership:
     dns_domain_name: "{{ win_workman_domain_name }}"
     domain_admin_user: "{{ win_workman_domain_admin_user }}@{{ win_workman_domain_name }}"

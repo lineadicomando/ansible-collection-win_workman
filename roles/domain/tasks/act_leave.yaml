@@ -14,7 +14,7 @@
 
 # With the domain account, Windows disables the computer account in the
 # directory (it does not delete it); a later join reuses it.
-- name: Leave the domain for workgroup {{ win_workman_domain_workgroup }}
+- name: Leave the domain for a workgroup
   microsoft.ad.membership:
     dns_domain_name: "{{ win_workman_domain_name }}"
     domain_admin_user: "{{ win_workman_domain_admin_user }}@{{ win_workman_domain_name }}"

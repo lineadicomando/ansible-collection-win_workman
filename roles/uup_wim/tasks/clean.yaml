@@ -1,7 +1,7 @@
 ---
 # Removes only a folder the role made (the marker). The converter mounts and expands
 # in two folders at the root of the drive: an image mounted there goes first.
-- name: Remove {{ win_workman_uup_wim_dir }}
+- name: Remove the build folder
   ansible.windows.win_powershell:
     parameters:
       Path: "{{ win_workman_uup_wim_dir }}"

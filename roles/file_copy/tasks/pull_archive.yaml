@@ -1,6 +1,6 @@
 ---
 # One directory, zipped on the host and fetched as <name>.zip
-- name: Zip {{ win_workman_file_copy_pull_target.Path }}
+- name: Zip the directory on the host
   ansible.windows.win_powershell:
     parameters:
       Source: "{{ win_workman_file_copy_pull_target.Path }}"
@@ -38,7 +38,7 @@
 
 - name: Fetch the zip
   block:
-    - name: Fetch the zip of {{ win_workman_file_copy_pull_target.Name }}
+    - name: Fetch the zip of the directory
       ansible.builtin.fetch:
         src: "{{ win_workman_remote_tmp }}\\file_copy_pull_{{ win_workman_file_copy_pull_index }}.zip"
         dest: >-

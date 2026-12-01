@@ -6,7 +6,7 @@
 # launched: it waits for the whole job object, every descendant included. The
 # task therefore hangs for as long as the stray helper lives, long after the
 # uninstall itself has finished. Wait on the uninstaller process alone instead.
-- name: Run the ODIS uninstaller for {{ win_workman_odis_label }}
+- name: Run the ODIS uninstaller
   ansible.windows.win_powershell:
     script: |
       param(

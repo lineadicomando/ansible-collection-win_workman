@@ -98,7 +98,7 @@
 
 # A host that drops off (a restart, an update) would leave the play, and with it
 # the cleanup on the controller: unreachable here becomes an ordinary failure.
-- name: Integrate OpenSSH Server on {{ inventory_hostname }}
+- name: Integrate OpenSSH Server on the host
   run_once: true
   ignore_unreachable: true
   block:

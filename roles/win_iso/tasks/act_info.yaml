@@ -6,7 +6,7 @@
   delegate_to: localhost
   run_once: true
   block:
-    - name: List the ISOs in {{ win_workman_win_iso_root }}
+    - name: List the ISOs in the root
       ansible.builtin.find:
         paths: "{{ win_workman_win_iso_root }}"
         patterns: ["*.iso", "*.ISO"]

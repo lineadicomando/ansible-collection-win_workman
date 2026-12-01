@@ -19,7 +19,7 @@
       replacing it with the MSI over SSH would remove the server the play runs on.
     quiet: true
 
-- name: Upgrade OpenSSH to {{ win_workman_openssh_version }}
+- name: Upgrade OpenSSH to the release of the role
   when: win_workman_openssh_info.result.version is version(win_workman_openssh_version, '<')
   block:
     - name: Download the MSI into the storage
