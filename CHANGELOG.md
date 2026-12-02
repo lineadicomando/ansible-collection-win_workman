@@ -5,6 +5,11 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.11.1** — over SSH, set `ServerAliveInterval` in `ansible_ssh_common_args` (e.g.
+  `-o ServerAliveInterval=15 -o ServerAliveCountMax=4`): without it a reboot could leave
+  `restart`, `wu-run` or `sfc` waiting forever on a connection the host had dropped.
+  `restart` now gives up on such a hang after twice `win_workman_restart_timeout` plus
+  two minutes and checks the host again on a new connection.
 - **v0.10.1** — an `openssh-harden` or `openssh-unharden` that failed with
   "'ansible_user' is undefined" (`--user` with an inventory that does not define it) had
   already taken the managed directives out of the `Match` blocks: run it again on those

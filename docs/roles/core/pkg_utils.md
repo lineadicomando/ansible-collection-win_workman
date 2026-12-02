@@ -153,7 +153,7 @@ Files meant for roles to include. Inputs go in `vars:` of the `include_role`; th
 | `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single`, `_include_default` → `win_workman_profiles` |
 | `logoff` | log off every user session (any WTS state, not session 0 or system accounts) and wait for them to end; fails on timeout | `win_workman_logoff_timeout_seconds` |
 | `user_sessions` | list user sessions (any state); fails rather than return a partial list | → `win_workman_user_sessions` (`SessionId`, `UserName`, `State`) |
-| `restart` | `win_reboot`, back when sshd runs, uptime ≥ 60 s and TrustedInstaller/TiWorker idle for 20 s | `win_workman_restart_timeout` |
+| `restart` | `win_reboot`, back when sshd runs, uptime ≥ 60 s and TrustedInstaller/TiWorker idle for 20 s; a `win_reboot` hung past twice the timeout is cut and the host checked again on a new connection, against the boot time read before | `win_workman_restart_timeout` |
 | `pending_restart` | reboot (through `restart`) only when CBS `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations` or `WinSxS\pending.xml` is set, logging why and the first 20 file operations | → `win_workman_pending_restart` |
 | `kill` | stop processes by name | `win_workman_kill_process_name` or `_image_name` (string or list), `_user_name`, `_force` (default `true`) |
 | `services_stop` | stop the services of `win_workman_schema.services` that exist | `win_workman_schema` |

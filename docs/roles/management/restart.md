@@ -22,6 +22,13 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
   finishes installing at boot and may reboot again on its own once the logon screen is
   up, and the next task would run into that reboot. A connection lost meanwhile only
   makes `win_reboot` test again, until the timeout.
+- A command sent on an SSH connection that the host drops while shutting down (no FIN,
+  no RST) waits forever unless the client probes it: set
+  `ansible_ssh_common_args: "-o ServerAliveInterval=15 -o ServerAliveCountMax=4"` (next
+  to any other `-o`) in the inventory. Without it, a `win_reboot` still running after
+  twice `win_workman_restart_timeout` plus two minutes is stopped, the connection reset,
+  and the host counts as back only if its boot time is newer than before the reboot and
+  the test above passes on a new connection within the timeout.
 - `win_workman_restart: false` does not stop this role; it only stops the roles that
   reboot on their own (`wu`, `sfc`).
 - Before rebooting, `if-pending` prints the flags set and, for
