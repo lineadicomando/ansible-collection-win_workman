@@ -43,11 +43,18 @@ DISM cmdlets).
 | `win_workman_wim_check_fail_on_repairable` | `true` | `check` fails on `Repairable`; `false` only reports |
 | `win_workman_wim_scan_fail_on_repairable` | `true` | the same for `scan` |
 | `win_workman_wim_repair_source` | `""` | local source of `repair`; empty: Windows Update |
+| `win_workman_wim_repair_edition` | `""` | with an `iso:` source, the edition: index, name (`Windows 11 Pro`) or edition ID (`Professional`); empty: the host's own |
 | `win_workman_wim_repair_limit_access` | `true` | with a source, `/LimitAccess`: no fallback on Windows Update, so the outcome says whether the source works |
 
 `NonRecoverable` and errors fail whatever the variables say. A source is a path on the
 host (no UNC), checked to exist: `wim:C:\Temp\install.wim:1` (or `esd:`, with the
-edition index) or a folder with the components (a Windows directory or its WinSxS).
+edition index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder with the
+components (a Windows directory or its WinSxS). An ISO is mounted only when the store is
+`Repairable`, and dismounted at the end whatever happens: its `sources\install.wim` (or
+`install.esd`) is the source, at the index of the edition asked, by default the host's
+`EditionID`; no edition of that name fails, listing those the ISO has. The result
+(`Image`) says which image was used and its build beside the host's; a repair that fails
+with an image of another build says so in its message.
 DISM repairs a component only from a copy of the very same version: an image of the
 base build lacks what later cumulatives installed. [`uup_wim`](uup_wim.md) makes an
 image of the build of the PC.

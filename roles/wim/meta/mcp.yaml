@@ -19,7 +19,15 @@ defaults:
   - var: win_workman_wim_repair_source
     type: str
     default: ""
-    description: "Local source for 'repair': an image and its index (wim:C:\\Temp\\install.wim:1, or esd:) or a folder with the components (a Windows directory or its WinSxS). Empty: Windows Update."
+    description: >-
+      Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index,
+      iso:C:\Temp\Win11.iso (mounted for the repair; edition from
+      win_workman_wim_repair_edition) or a folder of components (a Windows directory or
+      its WinSxS). Empty: Windows Update.
+  - var: win_workman_wim_repair_edition
+    type: str
+    default: ""
+    description: "With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own."
   - var: win_workman_wim_repair_limit_access
     type: bool
     default: true

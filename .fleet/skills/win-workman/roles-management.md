@@ -291,7 +291,8 @@ Notes: Does not install software; manages policy/registry only.
 Variables:
 - `win_workman_wim_check_fail_on_repairable` bool (default `True`): 'check' fails on a Repairable store. false reports the state without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_scan_fail_on_repairable` bool (default `True`): 'scan' fails on a Repairable store. false reports state and counts without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
-- `win_workman_wim_repair_source` str: Local source for 'repair': an image and its index (wim:C:\Temp\install.wim:1, or esd:) or a folder with the components (a Windows directory or its WinSxS). Empty: Windows Update.
+- `win_workman_wim_repair_source` str: Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index, iso:C:\Temp\Win11.iso (mounted for the repair; edition from win_workman_wim_repair_edition) or a folder of components (a Windows directory or its WinSxS). Empty: Windows Update.
+- `win_workman_wim_repair_edition` str: With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
 - `win_workman_wim_repair_limit_access` bool (default `True`): With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
 Notes: Does not install software. Typical sequence: check → scan → repair. The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version.
 

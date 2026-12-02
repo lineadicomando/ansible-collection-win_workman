@@ -7,23 +7,41 @@
         [string]$Source = '',
 
         [Parameter(Mandatory = $false)]
-        [bool]$LimitAccess = $true
+        [bool]$LimitAccess = $true,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Edition = ''
       )
 
       $Ansible.Changed = $false
       $Ansible.Failed  = $false
       $Ansible.Result  = @{}
 
-      # Either an image file with its index (wim:C:\Temp\install.wim:1) or a
-      # folder holding the components: a Windows directory or its WinSxS
+      # An image file with its index (wim:C:\Temp\install.wim:1), an ISO whose
+      # sources\install.wim (or .esd) is used, mounted only for the repair
+      # (iso:C:\Temp\Win11.iso, the edition from $Edition), or a folder holding
+      # the components: a Windows directory or its WinSxS
       $Source = $Source.Trim()
+      $isoPath = $null
+      $mounted = $false
+      $image = $null
+      $note = ''
       if ($Source) {
         $sourceMatch = [regex]::Match(
           $Source,
           '^(?:wim|esd):(?<path>[A-Za-z]:\\.+):(?<index>\d+)$'
         )
+        $isoMatch = [regex]::Match(
+          $Source,
+          '^iso:(?<path>[A-Za-z]:\\.+[.]iso)$',
+          'IgnoreCase'
+        )
 
-        if ($sourceMatch.Success) {
+        if ($isoMatch.Success) {
+          $sourcePath = $isoMatch.Groups['path'].Value
+          $sourceType = 'Leaf'
+          $isoPath = $sourcePath
+        } elseif ($sourceMatch.Success) {
           $sourcePath = $sourceMatch.Groups['path'].Value
           $sourceType = 'Leaf'
         } elseif ($Source -match '^[A-Za-z]:\\') {
@@ -33,7 +51,7 @@
           $Ansible.Failed = $true
           $Ansible.Result = @{
             Status  = 'InvalidSource'
-            Message = "Invalid -Source format. Expected wim:C:\Temp\install.wim:1 or a local folder such as C:\Temp\Windows (got: $Source)"
+            Message = "Invalid -Source format. Expected wim:C:\Temp\install.wim:1, iso:C:\Temp\Win11.iso or a local folder such as C:\Temp\Windows (got: $Source)"
             Source  = $Source
           }
           return
@@ -47,6 +65,57 @@
             Source  = $Source
           }
           return
+        }
+      }
+
+      # Mounts the ISO and picks the image of the edition: an index, an image
+      # name or an edition ID, by default the host's own (EditionID)
+      function Resolve-IsoSource {
+        $disk = Get-DiskImage -ImagePath $isoPath -ErrorAction Stop
+        if (-not $disk.Attached) {
+          Mount-DiskImage -ImagePath $isoPath -StorageType ISO -ErrorAction Stop | Out-Null
+        }
+        $letter = (Get-DiskImage -ImagePath $isoPath | Get-Volume).DriveLetter
+        if (-not $letter) {
+          throw "The ISO was mounted without a drive letter: $isoPath"
+        }
+
+        $file = $null
+        foreach ($name in 'install.wim', 'install.esd') {
+          $candidate = "${letter}:\sources\$name"
+          if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $file = $candidate
+            break
+          }
+        }
+        if (-not $file) {
+          throw "No sources\install.wim or sources\install.esd in $isoPath"
+        }
+
+        $wanted = $Edition.Trim()
+        if (-not $wanted) {
+          $wanted = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+        }
+
+        $images = foreach ($entry in @(Get-WindowsImage -ImagePath $file -ErrorAction Stop)) {
+          Get-WindowsImage -ImagePath $file -Index $entry.ImageIndex -ErrorAction Stop
+        }
+        $chosen = @($images | Where-Object {
+          ($wanted -match '^\d+$' -and $_.ImageIndex -eq [int]$wanted) -or
+          $_.ImageName -eq $wanted -or $_.EditionId -eq $wanted
+        }) | Select-Object -First 1
+        if (-not $chosen) {
+          $found = ($images | ForEach-Object { "$($_.ImageIndex) $($_.ImageName) ($($_.EditionId))" }) -join '; '
+          throw "No edition '$wanted' in $isoPath. It has: $found"
+        }
+
+        $kind = if ($file -like '*.esd') { 'esd' } else { 'wim' }
+        return @{
+          Source    = "${kind}:${file}:$($chosen.ImageIndex)"
+          Index     = $chosen.ImageIndex
+          Name      = $chosen.ImageName
+          EditionId = $chosen.EditionId
+          Version   = "$($chosen.Build).$($chosen.SPBuild)"
         }
       }
 
@@ -75,6 +144,18 @@
               ErrorAction   = 'Stop'
             }
 
+            if ($isoPath) {
+              # Dismounted in finally, also when mounting fails half way
+              $mounted = $true
+              $image = Resolve-IsoSource
+              $Source = $image.Source
+              $current = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+              $image['HostBuild'] = "$($current.CurrentBuildNumber).$($current.UBR)"
+              if ($image.Version -ne $image.HostBuild) {
+                $note = " The image is $($image.Version), the host $($image.HostBuild): DISM repairs a component only from the very same version."
+              }
+            }
+
             if ($Source) {
               $restoreParams['Source'] = $Source
               # Without it DISM still goes to Windows Update for what the
@@ -97,6 +178,7 @@
                 Status       = 'Repaired'
                 Message      = 'Image health: Repairable. RestoreHealth succeeded.'
                 Source       = $Source
+                Image        = $image
                 ScanState    = $healthState
                 RestoreState = $restoreState
                 ScanRaw      = $scan
@@ -106,8 +188,9 @@
               $Ansible.Failed = $true
               $Ansible.Result = @{
                 Status       = 'RepairFailed'
-                Message      = "Image health: Repairable. RestoreHealth did not reach Healthy (state: $restoreState)."
+                Message      = "Image health: Repairable. RestoreHealth did not reach Healthy (state: $restoreState).$note"
                 Source       = $Source
+                Image        = $image
                 ScanState    = $healthState
                 RestoreState = $restoreState
                 ScanRaw      = $scan
@@ -146,12 +229,19 @@
         $Ansible.Failed = $true
         $Ansible.Result = @{
           Status  = 'Error'
-          Message = "Repair-WindowsImage failed: $($_.Exception.Message)"
+          Message = "Repair-WindowsImage failed: $($_.Exception.Message)$note"
+          Source  = $Source
+          Image   = $image
+        }
+      } finally {
+        if ($mounted) {
+          Dismount-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue | Out-Null
         }
       }
     parameters:
       Source: "{{ win_workman_wim_repair_source }}"
       LimitAccess: "{{ win_workman_wim_repair_limit_access | bool }}"
+      Edition: "{{ win_workman_wim_repair_edition | string }}"
   register: win_workman_wim_repair
 
 - name: Show repair result

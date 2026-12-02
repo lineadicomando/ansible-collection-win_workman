@@ -9,3 +9,6 @@ win_workman_wim_scan_fail_on_repairable: true
 win_workman_wim_repair_source: ""
 # repair: with a source, keep DISM from falling back on Windows Update.
 win_workman_wim_repair_limit_access: true
+# repair: with an iso: source, the edition whose image is used: its index, its
+# name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
+win_workman_wim_repair_edition: ""
