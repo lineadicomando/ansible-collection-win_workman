@@ -4,8 +4,9 @@ Backlog of the `lineadicomando.win_workman` collection. This file is the index: 
 row per entry, with what to do next. The full entry (cause, evidence, what to change,
 how to test) is in the linked file under `docs/todo/`; open only the one you work on.
 
-Every entry was re-checked against the tree on 2026-11-30 at `ef5658f` (code read; what
-only a host or an upstream can tell was not repeated). When an entry is done, delete its
+Every entry was re-checked against the tree on 2026-12-03 at `7380c45` (v0.11.1; code
+read, upstreams checked where an entry waits on one; what only a host can tell was not
+repeated). When an entry is done, delete its
 row and its section; when you touch one, update its **Status** line with the date.
 
 - **P1** — affects the labs in production or is a correctness bug; do next.
@@ -36,9 +37,9 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `optimize`: an analysis alone, without defragmenting HDDs | [management](docs/todo/management.md) | An action `optimize-analyze` (`Optimize-Volume -Analyze`), then the skills of win_edulab |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
-| P3 | `wim-repair`: the folder form of the source, only partly exercised | [management](docs/todo/management.md) | Document it as the way to repair cumulative payloads |
+| P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` and `esd:` on a VM; decide whether the folder form is still worth documenting now that `uup_wim` exists |
 | P3 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | Proposed role, design in the entry |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
-| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | At the next `minor` release, with the variable fallbacks |
+| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue: v0.10.0 and v0.11.0 shipped with it; remove it in v0.12.0, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Pass `timeout` to `start_run` (project repo `mcp/`) |

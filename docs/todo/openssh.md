@@ -6,7 +6,9 @@ the reasoning behind `update` are in `docs/roles/management/openssh.md`.
 ## `openssh-update`: first run on a production host
 
 **Priority:** P2 — written and tested on a VM only; it touches the one service every run depends on  
-**Status:** tested 2026-11-15 (`22ec497`) on a Windows 11 VM, MSI 10.0.0.0 → 10.4.0.0
+**Status:** tested 2026-11-15 (`22ec497`) on a Windows 11 VM, MSI 10.0.0.0 → 10.4.0.0;
+waiting on upstream: `10.4.0.0p1-Preview` (2026-10-20) is still the latest release and
+the pinned one (checked 2026-12-03)
 
 What was tested: upgrade through the dispatcher with the old remote tmp ACL to start
 with; a second run is a no-op; `sshd_config`, `administrators_authorized_keys` and
@@ -25,8 +27,10 @@ builds one with `test_vm_openssh_msi`), then one lab PC, then the lab.
 
 ## Remove the `secure_ssh` alias
 
-**Priority:** P3 — at the next `minor` release (a removal changes behaviour)  
-**Status:** alias in place since `70adfb1` (2026-11-15, released in v0.7.0); still there at v0.9.3 (checked 2026-11-30)
+**Priority:** P3 — at a `minor` release (a removal changes behaviour); overdue  
+**Status:** alias in place since `70adfb1` (2026-11-15, released in v0.7.0); still there at v0.11.1
+(checked 2026-12-03). The minor releases v0.10.0 and v0.11.0 went out without the
+removal: do it in v0.12.0.
 
 `roles/secure_ssh/` prints a deprecation notice and runs `openssh-harden` or
 `openssh-unharden`; `roles/openssh/defaults/main.yaml` falls back on the

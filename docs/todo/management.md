@@ -30,15 +30,19 @@ Test on the model of `tests/shutdown_if_nouser.yaml` in the project repo:
 Active, Disconnected and no session, asserting the host stays on in the first
 two and goes offline in the third.
 
-## `wim-repair`: the folder form of the source, only partly exercised
+## `wim-repair`: the `esd:`, `iso:` and folder forms of the source
 
-**Priority:** P3 — the common case (`wim:`) is tested; the folder form has worked once  
-**Status:** known gap of `996f5d4` (2026-10-06); folder form first used 2026-11-05
+**Priority:** P3 — the common case (`wim:`) is tested; the other forms are not or barely  
+**Status:** known gap of `996f5d4` (2026-10-06); folder form first used 2026-11-05;
+`iso:` added in `72d039e` (v0.11.0) with no host test in its commit; checked 2026-12-03
 
-`win_workman_wim_repair_source` takes `wim:<path>:<index>`, `esd:<path>:<index>`
-or a local folder holding the components (a mounted Windows directory or its
-`WinSxS`). The commit tested invalid and missing sources and full and partial
-repairs from `wim:`; `esd:` has still never run.
+`win_workman_wim_repair_source` takes `wim:<path>:<index>`, `esd:<path>:<index>`,
+`iso:<path>` (a Microsoft ISO, mounted only when the store is Repairable, its
+`sources\install.wim` or `install.esd` used at the edition of
+`win_workman_wim_repair_edition`) or a local folder holding the components (a mounted
+Windows directory or its `WinSxS`). `996f5d4` tested invalid and missing sources and
+full and partial repairs from `wim:`; `esd:` has still never run, and neither has `iso:`
+on a host, so an ISO carrying `install.esd` exercises both untested paths.
 
 The folder form ran once, on a production host, on 2026-11-05. A repair from
 a `wim:` image of the base build had fixed all but three payloads, which
@@ -49,8 +53,15 @@ same versions, plus their three `.manifest` files under `WinSxS\Manifests\`;
 `win_workman_wim_repair_source: '<dir>\Windows'`. `RestoreHealth` succeeded
 and the following `scan` was `Healthy`, 0 corruptions. Not tested: whether
 the manifests are needed, and pointing the source at `WinSxS` instead of
-`Windows`. Document the form in the role notes as the way to repair payloads
-of cumulative versions, after a run on a test VM.
+`Windows`.
+
+Since `cb8d02e` (v0.10.0) the `uup_wim` role builds an image of the host's exact build
+from UUP dump, cumulative included, which is the documented source when Windows Update
+and the Microsoft ISO fail (`roles/uup_wim/meta/mcp.yaml`). That covers the case the
+folder form was improvised for. To do: run `iso:` (with an ISO holding `install.esd`)
+on a test VM; then decide whether the folder form is still worth a note in
+`docs/roles/management/system-tools.md` as a last resort, or whether `uup_wim` makes it
+unnecessary.
 
 ---
 

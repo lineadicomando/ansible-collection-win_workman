@@ -5,7 +5,7 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## Kill declared processes before install
 
 **Priority:** P1 — the root cause of the Veyon outage: stopping services alone did not prevent it  
-**Status:** proposed — still unimplemented, verified 2026-11-30
+**Status:** proposed — still unimplemented, verified 2026-12-03
 
 `pkg_utils` stops the services listed under `services:` before installing, but
 user-facing processes still lock their own files. On the teacher station of a
@@ -147,7 +147,8 @@ the gap is visible before anyone relies on `off`.
 ## Remote tmp ACL: exercise the paths not run yet
 
 **Priority:** P2 — merged in `22ec497`, two consumers not run since  
-**Status:** proposed 2026-11-15
+**Status:** proposed 2026-11-15; neither path run as of 2026-12-03 (`7345a51` ran a plain
+`wu-run`, not the optional updates)
 
 `pkg_utils/tasks/remote_tmp.yaml`, run by the dispatcher, gives
 `win_workman_remote_tmp` (and `ansible_remote_tmp`) SYSTEM and Administrators full

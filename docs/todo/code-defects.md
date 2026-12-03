@@ -3,7 +3,7 @@
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
 **Status:** found 2026-11-28 by reading the code while every role page was checked
-against its role; none reproduced on a host yet. Re-checked 2026-11-30. The role pages
+against its role; none reproduced on a host yet. Re-checked 2026-12-03 (every line still holds). The role pages
 already describe the current behaviour. Fix one, test it, delete its line.
 
 ## P2: wrong result with no error
@@ -34,7 +34,7 @@ already describe the current behaviour. Fix one, test it, delete its line.
 - **`seb` kills a process named `seb`** (`vars/main.yaml:21`); the program is
   `SafeExamBrowser.exe`.
 - **`edge-on-32bit` on 64-bit Windows**: shortcuts and `version_file` point to
-  `%ProgramFiles%`, not `(x86)` (`vars/main.yaml:50`).
+  `%ProgramFiles%`, not `(x86)` (`vars/main.yaml:52`).
 - **`wol` waits on port 22 unless `ansible_port` is set** (`tasks/act_on.yaml:22`),
   ignoring WinRM; `shutdown` gets it right.
 - **`pkg_utils/info.yaml`** passes a provider detected as `appx` to `win_package`,
@@ -52,4 +52,4 @@ already describe the current behaviour. Fix one, test it, delete its line.
   `roles/ntop/vars/main.yaml` says "Postman"; `user_sessions.yaml:3` comment "Unlike
   logoff" is no longer true; `roles/winrar/meta/main.yaml` has another licence and author,
   and it, `putty`, `winscp`, `notepadpp` and `powertoys` lack the `pkg_utils` dependency
-  and `allow_duplicates` of the other roles (60 of which have `false`, 29 `true`).
+  and `allow_duplicates` of the other roles (60 of which have `false`, 30 `true`).
