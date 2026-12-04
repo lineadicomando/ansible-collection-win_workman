@@ -116,4 +116,10 @@ win_workman_web_lock_inbound:
   restored at the console with a script running what `off` does.
 - Lists of allowed or blocked sites (whitelist/blacklist) are not done yet: see
   `TODO.md`.
+- Tried on a lab of Windows 11 26H2 notebooks on Wi-Fi (Italian, location services
+  off, a second known network in range), 2026-12-04: with the pin the host stayed on
+  the lab network, showed no other network and kept Veyon; `off` removed rules and
+  filters and the other networks came back. `off` also clears a lock made before
+  the pin existed. Event 8001's field names are not localised, and `netsh wlan add
+  filter` works without location services.
 - Regression test: `tests/web_lock.yaml` in the project repository.
