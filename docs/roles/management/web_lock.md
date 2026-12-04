@@ -71,12 +71,20 @@ win_workman_web_lock_inbound:
   connectivity test (NCSI) fails, the network is marked *No Internet* and WLAN
   AutoConfig moves to another known network that seems better: another address,
   out of Ansible's reach. Seen on a lab of notebooks with a second known network.
-  When the interface the SSH session came in on is Wi-Fi, `on` reads its SSID and
-  adds two WLAN filters, which only an administrator can change: allow that SSID,
-  then deny all the others (in that order, or the current network would go). The
-  SSID is saved (`WifiSsid`) before the filters, and `off` removes both. Allowing
-  the NCSI probe instead would mean allowing CDN addresses, a way out for Tor. The
-  filters also keep the host off a phone's hotspot.
+  When the interface the SSH session came in on is Wi-Fi, `on` adds two WLAN
+  filters, which only an administrator can change: allow its SSID, then deny all the
+  others (in that order, or the current network would go). This comes first, before
+  any other change: if it fails, the filters are taken back and nothing is locked.
+  If the interface loses the network within 15 s of the filters (a wrong SSID), the
+  same. The SSID is saved (`WifiSsid`) before the filters, and `off` removes both.
+  Allowing the NCSI probe instead would mean allowing CDN addresses, a way out for
+  Tor. The filters also keep the host off a phone's hotspot.
+- **The SSID from the event log.** `netsh wlan show interfaces` and the WLAN API
+  give no SSID on Windows 11 with location services off, even to an administrator
+  ("Network shell commands need location permission"). The role takes it from the
+  last event 8001 (connected) of the interface's GUID in
+  `Microsoft-Windows-WLAN-AutoConfig/Operational`. The network profile's name
+  (`Get-NetConnectionProfile`) is usually the SSID but not always (`Network 2`).
 
 ## Notes
 

@@ -20,7 +20,8 @@
 # network is marked "No Internet" and WLAN AutoConfig moves to another known
 # network: another address, out of Ansible's reach. With $PinWifi, while locked the
 # host may only join the network it is on (netsh wlan filters: one allow for its
-# SSID, then denyall). The SSID is saved first, so 'off' can remove the filters.
+# SSID, then denyall). The SSID is saved first, so 'off' can remove the filters; a
+# pin that fails takes itself back before anything else has changed.
 #
 # Run by win_powershell (parameters, $Ansible) with the action as a parameter:
 # on, off, status. The state saved by 'on' is under $StateKey: the Enabled setting of
@@ -300,6 +301,61 @@ if ($ifIndex) {
     $dnsCut = @($dns | Where-Object { Test-InRanges $_ $blockedRanges })
 }
 
+# Pin the Wi-Fi network before anything else changes, so that a failure here leaves
+# the host as it was. Allow first: denyall alone would drop the network the host is on.
+#
+# The SSID comes from the last 'connected' event (8001) of the interface in the
+# WLAN-AutoConfig log, whose fields are named. netsh wlan show interfaces and the
+# WLAN API do not give it on Windows 11 with location services off, even to an
+# administrator; the network profile's name is usually the SSID but not always
+# ("Network 2"), and a wrong one followed by denyall would cut the host off.
+$wifiSsid = $null
+$adapter = if ($ifIndex) { Get-NetAdapter -InterfaceIndex $ifIndex -ErrorAction SilentlyContinue }
+if ($PinWifi -and $adapter -and $adapter.NdisPhysicalMedium -eq 9) {   # Native 802.11
+    $guid = ([string]$adapter.InterfaceGuid).Trim('{}').ToLower()
+    $events = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; Id = 8001 } `
+        -MaxEvents 200 -ErrorAction SilentlyContinue
+    foreach ($e in $events) {   # newest first
+        $data = @{}
+        foreach ($d in ([xml]$e.ToXml()).Event.EventData.Data) { $data[$d.Name] = [string]$d.'#text' }
+        if (([string]$data.InterfaceGuid).Trim('{}').ToLower() -eq $guid) { $wifiSsid = $data.SSID; break }
+    }
+    if (-not $wifiSsid) {
+        throw ("Cannot tell the Wi-Fi network of $($adapter.Name): no 'connected' event (8001) for it " +
+               'in the WLAN-AutoConfig log. Nothing changed. Reconnect it to the lab network, or set ' +
+               'win_workman_web_lock_wifi_pin false (and remove the other known networks by hand).')
+    }
+    $saved = Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue
+    if ($saved.WifiSsid -and [string]$saved.WifiSsid -ne $wifiSsid) { Remove-WifiPin $saved }
+    if (-not (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue).WifiSsid) {
+        $newKey = -not (Test-Path $StateKey)
+        if ($newKey) { New-Item -Path $StateKey -Force | Out-Null }
+        Set-ItemProperty -Path $StateKey -Name WifiSsid -Value $wifiSsid
+        $Ansible.Changed = $true
+        try {
+            $q = $wifiSsid -replace '"', '\"'
+            Invoke-Netsh "wlan add filter permission=allow ssid=`"$q`" networktype=infrastructure" | Out-Null
+            Invoke-Netsh 'wlan add filter permission=denyall networktype=infrastructure' | Out-Null
+            # A wrong SSID drops the network at once. The SSH session outlives that by
+            # far, so there is time to take the filters back.
+            $deadline = (Get-Date).AddSeconds(15)
+            do {
+                Start-Sleep -Seconds 1
+                $up = (Get-NetAdapter -InterfaceIndex $ifIndex).Status -eq 'Up' -and
+                      [bool](Get-NetIPAddress -IPAddress $local -ErrorAction SilentlyContinue)
+                if (-not $up) { throw "the interface lost the network after the filters for '$wifiSsid'" }
+            } while ((Get-Date) -lt $deadline)
+        } catch {
+            Remove-WifiPin (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue)
+            if ($newKey) { Remove-Item -Path $StateKey -Recurse -ErrorAction SilentlyContinue }
+            throw ("Cannot pin the Wi-Fi network, filters taken back, nothing locked: $($_.Exception.Message). " +
+                   'Set win_workman_web_lock_wifi_pin false (and remove the other known networks by hand).')
+        }
+    }
+} elseif (-not $PinWifi) {
+    Remove-WifiPin (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue)
+}
+
 # Save the profiles' local setting once: a second 'on' keeps what the host had first
 $saved = Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue
 if (-not ($saved -and $saved.Saved -eq 1)) {
@@ -309,32 +365,6 @@ if (-not ($saved -and $saved.Saved -eq 1)) {
     }
     New-ItemProperty -Path $StateKey -Name Saved -Value 1 -PropertyType DWord -Force | Out-Null
     $Ansible.Changed = $true
-}
-
-# Pin the Wi-Fi network before the Internet goes. The SSID of the lab interface from
-# 'netsh wlan show interfaces', matched by GUID: the labels are localised, 'GUID' and
-# 'SSID' are not. Allow first: denyall alone would drop the network the host is on.
-$wifiSsid = $null
-$adapter = if ($ifIndex) { Get-NetAdapter -InterfaceIndex $ifIndex -ErrorAction SilentlyContinue }
-if ($PinWifi -and $adapter -and $adapter.NdisPhysicalMedium -eq 9) {   # Native 802.11
-    $guid = ([string]$adapter.InterfaceGuid).Trim('{}').ToLower()
-    $current = $null
-    foreach ($line in (Invoke-Netsh 'wlan show interfaces') -split "`r?`n") {
-        if ($line -match '^\s*GUID\s*:\s*(\S+)') { $current = $Matches[1].Trim('{}').ToLower() }
-        elseif ($line -match '^\s*SSID\s*:\s(.*)$' -and $current -eq $guid) { $wifiSsid = $Matches[1].TrimEnd(); break }
-    }
-    if (-not $wifiSsid) { throw "Cannot read the SSID of Wi-Fi interface $($adapter.Name): not locking." }
-    $saved = Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue
-    if ($saved.WifiSsid -and [string]$saved.WifiSsid -ne $wifiSsid) { Remove-WifiPin $saved }
-    if (-not (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue).WifiSsid) {
-        Set-ItemProperty -Path $StateKey -Name WifiSsid -Value $wifiSsid
-        $q = $wifiSsid -replace '"', '\"'
-        Invoke-Netsh "wlan add filter permission=allow ssid=`"$q`" networktype=infrastructure" | Out-Null
-        Invoke-Netsh 'wlan add filter permission=denyall networktype=infrastructure' | Out-Null
-        $Ansible.Changed = $true
-    }
-} elseif (-not $PinWifi) {
-    Remove-WifiPin (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue)
 }
 
 # Inbound first, before any profile is turned on. SSH from anywhere, the others from
