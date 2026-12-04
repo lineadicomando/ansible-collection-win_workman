@@ -277,6 +277,18 @@ Variables:
 - `win_workman_wallpaper_default_style` str (default `10`): Style restored by reset
 - `win_workman_wallpaper_default_tile` str (default `0`): Tiling restored by reset
 
+### web_lock: Web lock (outbound firewall block)
+
+- `web_lock-on`: Block every outbound connection outside the lab network and the allowed addresses: one Block rule in Windows Firewall, firewall enabled on every profile, SSH (from anywhere) and win_workman_web_lock_inbound allowed in; saves the profiles' setting. Run again to update the addresses
+- `web_lock-off`: Remove the role's rules and give back the profiles' setting saved by 'on'; on a host not locked changes nothing
+- `web_lock-status`: Report whether the lock is in force (rule active, profiles enabled) and the blocked ranges
+Variables:
+- `win_workman_web_lock_allow` list (default `[]`): Addresses still reachable besides the lab network (address, a.b.c.d/n or a-b, IPv4/IPv6, no names), e.g. a DC or DNS server on another network
+- `win_workman_web_lock_deny` list (default `[]`): Addresses blocked even inside the allowed ones, e.g. an HTTP proxy in the lab network
+- `win_workman_web_lock_auto_subnet` bool (default `True`): Allow the network (address/prefix) of the interface Ansible reaches the host on
+- `win_workman_web_lock_inbound` list (default `[{'name': 'veyon', 'port': 11100}]`): Inbound ports kept open while locked besides SSH: {name, port, protocol TCP|UDP, from lab|any|addresses}, e.g. {name: rdp, port: 3389}
+Notes: Blocks all traffic out, not only the web: a DC, DNS, file or licence server on another network must be in win_workman_web_lock_allow. Holds against portable programs such as Tor Browser only if the students are not administrators. Apply to student PCs, never to the teacher's. Veyon's demo mode connects out to the teacher's PC: it must be in the lab network or allowed.
+
 ### widgets: Windows Widgets
 
 - `widgets-on`: Enable Windows 11 Widgets panel

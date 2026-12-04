@@ -1,0 +1,5 @@
+---
+- name: Run web_lock off
+  ansible.builtin.include_tasks: web_lock.yaml
+  vars:
+    win_workman_web_lock_action: "off"

@@ -1,0 +1,60 @@
+---
+# The work is in files/web_lock.ps1, header included
+- name: Validate the address lists
+  ansible.builtin.assert:
+    that:
+      - win_workman_web_lock_allow is not string
+      - win_workman_web_lock_deny is not string
+      - win_workman_web_lock_inbound is not string
+      - win_workman_web_lock_inbound is not mapping
+    fail_msg: "win_workman_web_lock_allow, _deny and _inbound must be lists"
+    quiet: true
+
+- name: Validate the inbound ports
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.name | default('') | string is match('^[a-z0-9_]+$')
+      - item.name != 'ssh'
+      - item.port | default('') | string is match('^[0-9]+(-[0-9]+)?$')
+      - item.protocol | default('TCP') | upper in ['TCP', 'UDP']
+      - item.from | default('lab') is not mapping
+    fail_msg: >-
+      Bad entry in win_workman_web_lock_inbound: {{ item }}. Each needs a name (a-z,
+      0-9, _; not ssh), a port or range, optionally protocol TCP/UDP and from
+      (lab, any, or a list of addresses).
+    quiet: true
+  loop: "{{ win_workman_web_lock_inbound }}"
+  loop_control:
+    label: "{{ item.name | default(item) }}"
+  when: win_workman_web_lock_action == 'on'
+
+- name: Apply the web lock
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'web_lock.ps1') }}"
+    parameters:
+      Action: "{{ win_workman_web_lock_action }}"
+      Allow: "{{ win_workman_web_lock_allow | map('string') | list }}"
+      Deny: "{{ win_workman_web_lock_deny | map('string') | list }}"
+      AutoSubnet: "{{ win_workman_web_lock_auto_subnet | bool }}"
+      HostAddress: "{{ ansible_host | default(inventory_hostname) | string }}"
+      Inbound: "{{ win_workman_web_lock_inbound }}"
+    error_action: stop
+  register: win_workman_web_lock_result
+
+- name: Report the web lock
+  vars:
+    _wl: "{{ win_workman_web_lock_result.result }}"
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'locked' if _wl.active else 'not locked' }}; firewall
+      {% for p in _wl.profiles %}{{ p.name }}={{ p.enabled }}{{ ', ' if not loop.last }}{% endfor %}
+      {%- if _wl.subnet | default('') %}; lab network {{ _wl.subnet }}{% endif %}
+
+- name: Warn that the DNS servers are blocked
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: the DNS servers {{ win_workman_web_lock_result.result.dns_blocked | join(', ') }}
+      are outside the allowed addresses: name resolution, and a domain logon with it, stop
+      while locked. Add them to win_workman_web_lock_allow.
+  when: win_workman_web_lock_result.result.dns_blocked | default([]) | length > 0

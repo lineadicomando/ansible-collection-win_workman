@@ -1,0 +1,36 @@
+---
+display_name: Web lock (outbound firewall block)
+custom_actions:
+  - name: "on"
+    description: >-
+      Block every outbound connection outside the lab network and the allowed
+      addresses: one Block rule in Windows Firewall, firewall enabled on every
+      profile, SSH (from anywhere) and win_workman_web_lock_inbound allowed in; saves the profiles' setting. Run again to
+      update the addresses
+  - name: "off"
+    description: Remove the role's rules and give back the profiles' setting saved by 'on'; on a host not locked changes nothing
+  - name: status
+    description: Report whether the lock is in force (rule active, profiles enabled) and the blocked ranges
+defaults:
+  - var: win_workman_web_lock_allow
+    type: list
+    default: []
+    description: Addresses still reachable besides the lab network (address, a.b.c.d/n or a-b, IPv4/IPv6, no names), e.g. a DC or DNS server on another network
+  - var: win_workman_web_lock_deny
+    type: list
+    default: []
+    description: Addresses blocked even inside the allowed ones, e.g. an HTTP proxy in the lab network
+  - var: win_workman_web_lock_auto_subnet
+    type: bool
+    default: true
+    description: Allow the network (address/prefix) of the interface Ansible reaches the host on
+  - var: win_workman_web_lock_inbound
+    type: list
+    default: [{ name: veyon, port: 11100 }]
+    description: "Inbound ports kept open while locked besides SSH: {name, port, protocol TCP|UDP, from lab|any|addresses}, e.g. {name: rdp, port: 3389}"
+notes: >
+  Blocks all traffic out, not only the web: a DC, DNS, file or licence server on
+  another network must be in win_workman_web_lock_allow. Holds against portable
+  programs such as Tor Browser only if the students are not administrators. Apply to
+  student PCs, never to the teacher's. Veyon's demo mode connects out to the
+  teacher's PC: it must be in the lab network or allowed.

@@ -1,0 +1,5 @@
+---
+win_workman_web_lock_schema:
+  name: Block or allow outbound connections outside the lab network
+  role: lineadicomando.win_workman.web_lock
+  default_action: !!str on

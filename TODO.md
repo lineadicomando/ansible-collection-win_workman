@@ -39,6 +39,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
 | P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` and `esd:` on a VM; decide whether the folder form is still worth documenting now that `uup_wim` exists |
 | P3 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | Proposed role, design in the entry |
+| P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue: v0.10.0 and v0.11.0 shipped with it; remove it in v0.12.0, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; then the rest |

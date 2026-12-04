@@ -205,3 +205,31 @@ the skill (`tools/fleet_skills.py`) and, in ansible-win_edulab, the row of
 Test: on an HDD (or a VM disk read as one), `optimize-analyze` leaves the
 fragmentation as it was and reports it; on an SSD it reports the retrim not
 needed; `optimize-on` as before.
+
+## `web_lock`: allow or block lists of sites
+
+**Priority:** P3 — second step of `web_lock`, asked for when the role was written  
+**Status:** proposed 2026-12-04
+
+`web_lock-on` blocks everything outside the lab network. The next step is a lock by
+lists: only some sites (the school's platform, a reference site), or everything but
+some.
+
+Allowing sites by IP address in the firewall rule does not work: most sites sit on
+shared CDN addresses, and an allowed CDN address lets Tor's meek bridge (domain
+fronting) and any other site on that CDN through; the addresses also change. A
+blocklist by address is just as weak (snowflake, webtunnel). What holds:
+
+- The firewall lock stays as it is, with one more allowed address: a filtering proxy
+  (in the lab, or on the controller) that decides by host name and checks the TLS SNI
+  against the CONNECT target, so a fronted request is refused.
+- The browsers get the proxy by policy (Edge/Chrome `ProxySettings`, Firefox
+  `policies.json`), and `URLAllowlist`/`URLBlocklist` as a second layer for the
+  in-browser view.
+- A blocklist mode (everything but some sites) cannot stop Tor through the proxy
+  unless the proxy refuses CONNECT to bare addresses and to non-443 ports; to be
+  decided whether that mode is worth having.
+
+To decide: where the proxy runs (a container on the controller, a service on the
+teacher's PC), which software (Squid with `ssl_bump peek` for the SNI, or something
+smaller), and whether the role installs it or only points the hosts to it.

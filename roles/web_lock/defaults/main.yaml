@@ -1,0 +1,21 @@
+---
+# Addresses still reachable while locked, besides the lab network: IPv4 or IPv6
+# addresses, networks (a.b.c.d/n) or ranges (a-b); no names. A DC, DNS server or
+# file server on another network goes here.
+win_workman_web_lock_allow: []
+# Addresses blocked even inside the allowed ones: an HTTP proxy or a router that
+# relays traffic would be a way out (Tor can go through a proxy).
+win_workman_web_lock_deny: []
+# Allow the network of the address Ansible reaches the host at (its prefix, not
+# Windows' LocalSubnet, which would also cover a tethered phone).
+win_workman_web_lock_auto_subnet: true
+# Inbound ports kept open while locked, besides SSH (always open, from anywhere: it
+# is the way to unlock). Each entry becomes the rule win_workman-web_lock-in-<name>;
+# an entry taken out of the list loses its rule at the next web_lock-on.
+#   name:     a-z, 0-9, _ (not ssh)
+#   port:     a port or a range, e.g. 3389 or 5900-5910
+#   protocol: TCP (default) or UDP
+#   from:     lab (default: the lab network and win_workman_web_lock_allow), any, or
+#             a list of addresses, networks or ranges
+win_workman_web_lock_inbound:
+  - { name: veyon, port: 11100 }

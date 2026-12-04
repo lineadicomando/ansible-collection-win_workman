@@ -1,0 +1,5 @@
+---
+- name: Run web_lock status
+  ansible.builtin.include_tasks: web_lock.yaml
+  vars:
+    win_workman_web_lock_action: "status"

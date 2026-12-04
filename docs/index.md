@@ -120,6 +120,7 @@ also what `get_role_info` returns.
 | [`domain`](roles/management/domain.md) | Active Directory join, leave, status | `status`, `join`, `leave`, `on`, `off` |
 | [`openssh`](roles/management/openssh.md) | OpenSSH Server: info, MSI upgrade, hardening (`secure_ssh`: deprecated alias) | `info`, `update`, `harden`, `unharden`, `on`, `off` |
 | [`file_copy`](roles/management/file_copy.md) | copy files to and from hosts, per-user folders too | `push`, `pull`, `status`, `remove`, `on`, `off` |
+| [`web_lock`](roles/management/web_lock.md) | block outbound connections outside the lab network (Tor included) | `on`, `off`, `status` |
 | **Appearance, every profile** | | |
 | [`wallpaper`](roles/management/wallpaper.md) | set and lock the desktop wallpaper | `on`, `off`, `set`, `reset`, `lock`, `unlock`, `clear_history` |
 | [`display_scale`](roles/management/display_scale.md) | display scaling | `set`, `reset`, `on`, `off`, `info` |
