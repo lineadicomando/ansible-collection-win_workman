@@ -37,6 +37,7 @@
       Allow: "{{ win_workman_web_lock_allow | map('string') | list }}"
       Deny: "{{ win_workman_web_lock_deny | map('string') | list }}"
       AutoSubnet: "{{ win_workman_web_lock_auto_subnet | bool }}"
+      PinWifi: "{{ win_workman_web_lock_wifi_pin | bool }}"
       HostAddress: "{{ ansible_host | default(inventory_hostname) | string }}"
       Inbound: "{{ win_workman_web_lock_inbound }}"
     error_action: stop
@@ -50,6 +51,7 @@
       {{ 'locked' if _wl.active else 'not locked' }}; firewall
       {% for p in _wl.profiles %}{{ p.name }}={{ p.enabled }}{{ ', ' if not loop.last }}{% endfor %}
       {%- if _wl.subnet | default('') %}; lab network {{ _wl.subnet }}{% endif %}
+      {%- if _wl.wifi_ssid | default('') %}; Wi-Fi pinned to {{ _wl.wifi_ssid }}{% endif %}
 
 - name: Warn that the DNS servers are blocked
   ansible.builtin.debug:

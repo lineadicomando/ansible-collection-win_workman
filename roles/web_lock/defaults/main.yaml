@@ -9,6 +9,9 @@ win_workman_web_lock_deny: []
 # Allow the network of the address Ansible reaches the host at (its prefix, not
 # Windows' LocalSubnet, which would also cover a tethered phone).
 win_workman_web_lock_auto_subnet: true
+# On Wi-Fi, keep the host on the network it is on while locked (netsh wlan filters):
+# Windows finds no Internet there and would otherwise move to another known network.
+win_workman_web_lock_wifi_pin: true
 # Inbound ports kept open while locked, besides SSH (always open, from anywhere: it
 # is the way to unlock). Each entry becomes the rule win_workman-web_lock-in-<name>;
 # an entry taken out of the list loses its rule at the next web_lock-on.

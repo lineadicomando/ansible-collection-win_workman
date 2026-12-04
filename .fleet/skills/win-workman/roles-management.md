@@ -286,6 +286,7 @@ Variables:
 - `win_workman_web_lock_allow` list (default `[]`): Addresses still reachable besides the lab network (address, a.b.c.d/n or a-b, IPv4/IPv6, no names), e.g. a DC or DNS server on another network
 - `win_workman_web_lock_deny` list (default `[]`): Addresses blocked even inside the allowed ones, e.g. an HTTP proxy in the lab network
 - `win_workman_web_lock_auto_subnet` bool (default `True`): Allow the network (address/prefix) of the interface Ansible reaches the host on
+- `win_workman_web_lock_wifi_pin` bool (default `True`): On Wi-Fi, keep the host on its network while locked (netsh wlan filters), or Windows moves to another known network
 - `win_workman_web_lock_inbound` list (default `[{'name': 'veyon', 'port': 11100}]`): Inbound ports kept open while locked besides SSH: {name, port, protocol TCP|UDP, from lab|any|addresses}, e.g. {name: rdp, port: 3389}
 Notes: Blocks all traffic out, not only the web: a DC, DNS, file or licence server on another network must be in win_workman_web_lock_allow. Holds against portable programs such as Tor Browser only if the students are not administrators. Apply to student PCs, never to the teacher's. Veyon's demo mode connects out to the teacher's PC: it must be in the lab network or allowed.
 

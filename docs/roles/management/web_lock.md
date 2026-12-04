@@ -20,6 +20,7 @@ teacher's.
 | `win_workman_web_lock_allow` | `[]` | Reachable besides the lab network: address, `a.b.c.d/n` or `a-b`, IPv4 or IPv6; no names |
 | `win_workman_web_lock_deny` | `[]` | Blocked even inside the allowed addresses: an HTTP proxy, a router that relays |
 | `win_workman_web_lock_auto_subnet` | `true` | Allow the network of the address Ansible reaches the host at |
+| `win_workman_web_lock_wifi_pin` | `true` | On Wi-Fi, keep the host on the network it is on while locked (below) |
 | `win_workman_web_lock_inbound` | `[{name: veyon, port: 11100}]` | Inbound ports kept open while locked, besides SSH (below) |
 
 Each entry of `win_workman_web_lock_inbound` becomes the rule
@@ -66,6 +67,16 @@ win_workman_web_lock_inbound:
   either: replies to an accepted connection are not new outbound connections, so
   Ansible reaches a locked host from any address (the regression test denies the
   controller and connects again).
+- **Wi-Fi stays on the lab network.** Once the Internet is cut, Windows'
+  connectivity test (NCSI) fails, the network is marked *No Internet* and WLAN
+  AutoConfig moves to another known network that seems better: another address,
+  out of Ansible's reach. Seen on a lab of notebooks with a second known network.
+  When the interface the SSH session came in on is Wi-Fi, `on` reads its SSID and
+  adds two WLAN filters, which only an administrator can change: allow that SSID,
+  then deny all the others (in that order, or the current network would go). The
+  SSID is saved (`WifiSsid`) before the filters, and `off` removes both. Allowing
+  the NCSI probe instead would mean allowing CDN addresses, a way out for Tor. The
+  filters also keep the host off a phone's hotspot.
 
 ## Notes
 
@@ -91,6 +102,10 @@ win_workman_web_lock_inbound:
 - Rules: `win_workman-web_lock-out`, `win_workman-web_lock-in-ssh`,
   `win_workman-web_lock-in-<name>`, group `win_workman web_lock`, visible in
   *Windows Defender Firewall with Advanced Security*. `off` removes the whole group.
+- The Wi-Fi filters are system-wide: a site that had its own `denyall` filter
+  loses it at `off`. With `win_workman_web_lock_wifi_pin: false`, `on` removes the
+  filters a previous `on` added. A host left unreachable on another network is
+  restored at the console with a script running what `off` does.
 - Lists of allowed or blocked sites (whitelist/blacklist) are not done yet: see
   `TODO.md`.
 - Regression test: `tests/web_lock.yaml` in the project repository.

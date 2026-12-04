@@ -24,6 +24,10 @@ defaults:
     type: bool
     default: true
     description: Allow the network (address/prefix) of the interface Ansible reaches the host on
+  - var: win_workman_web_lock_wifi_pin
+    type: bool
+    default: true
+    description: On Wi-Fi, keep the host on its network while locked (netsh wlan filters), or Windows moves to another known network
   - var: win_workman_web_lock_inbound
     type: list
     default: [{ name: veyon, port: 11100 }]

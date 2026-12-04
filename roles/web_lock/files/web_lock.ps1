@@ -16,6 +16,12 @@
 # is turned on. Replies to an accepted inbound connection are not new outbound
 # connections: the Block rule does not touch them, wherever the controller is.
 #
+# On Wi-Fi, Windows' connectivity test (NCSI) fails once the Internet is cut, the
+# network is marked "No Internet" and WLAN AutoConfig moves to another known
+# network: another address, out of Ansible's reach. With $PinWifi, while locked the
+# host may only join the network it is on (netsh wlan filters: one allow for its
+# SSID, then denyall). The SSID is saved first, so 'off' can remove the filters.
+#
 # Run by win_powershell (parameters, $Ansible) with the action as a parameter:
 # on, off, status. The state saved by 'on' is under $StateKey: the Enabled setting of
 # each profile in the local store, and Saved=1, written last.
@@ -24,6 +30,7 @@ param(
     [string[]]$Allow = @(),
     [string[]]$Deny = @(),
     [bool]$AutoSubnet = $true,
+    [bool]$PinWifi = $true,
     [string]$HostAddress = '',
     # @{name; port; protocol = TCP; from = lab}, from 'lab', 'any' or addresses (checked by the role)
     [object[]]$Inbound = @(),
@@ -136,6 +143,7 @@ function Get-State {
         active    = [bool]($active -and $active.Enabled -eq 'True')
         blocked   = if ($rule) { @(($rule | Get-NetFirewallAddressFilter).RemoteAddress) } else { @() }
         saved     = [bool]($saved -and $saved.Saved -eq 1)
+        wifi_ssid = if ($saved -and $saved.WifiSsid) { [string]$saved.WifiSsid } else { $null }
         inbound   = @(Get-NetFirewallRule -Group $RuleGroup -Direction Inbound -ErrorAction SilentlyContinue |
                         ForEach-Object {
                             $pf = $_ | Get-NetFirewallPortFilter
@@ -144,6 +152,31 @@ function Get-State {
         profiles  = @(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object {
                         @{ name = $_.Name; enabled = [string]$_.Enabled; outbound = [string]$_.DefaultOutboundAction } })
     }
+}
+
+# netsh with a raw command line (an SSID may hold spaces and quotes); fails on error
+function Invoke-Netsh([string]$Arguments) {
+    $psi = [System.Diagnostics.ProcessStartInfo]::new("$env:SystemRoot\System32\netsh.exe", $Arguments)
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $out = $proc.StandardOutput.ReadToEnd() + $proc.StandardError.ReadToEnd()
+    $proc.WaitForExit()
+    if ($proc.ExitCode -ne 0) { throw "netsh $Arguments failed ($($proc.ExitCode)): $out" }
+    $out
+}
+
+# The filters 'on' added, by the SSID saved; a filter already gone is not an error
+function Remove-WifiPin($Saved) {
+    if (-not ($Saved -and $Saved.WifiSsid)) { return }
+    $ssid = ([string]$Saved.WifiSsid) -replace '"', '\"'
+    foreach ($a in 'wlan delete filter permission=denyall networktype=infrastructure',
+                   "wlan delete filter permission=allow ssid=`"$ssid`" networktype=infrastructure") {
+        try { Invoke-Netsh $a | Out-Null } catch { }
+    }
+    Remove-ItemProperty -Path $StateKey -Name WifiSsid -ErrorAction SilentlyContinue
+    $Ansible.Changed = $true
 }
 
 # Create the rule, or replace it when it differs; $Ansible.Changed when it does
@@ -184,6 +217,7 @@ if ($Action -eq 'off') {
         $Ansible.Changed = $true
     }
     $saved = Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue
+    Remove-WifiPin $saved
     if ($saved -and $saved.Saved -eq 1) {
         foreach ($p in $profiles) {
             $want = $saved."${p}Enabled"
@@ -239,6 +273,9 @@ if ($AutoSubnet) {
     $subnet = '{0}/{1}' -f $addr.IPAddress, $addr.PrefixLength
     $allowed.Add((ConvertTo-Range $subnet))
 }
+$ifIndex = if ($local) {
+    (Get-NetIPAddress -IPAddress $local -ErrorAction SilentlyContinue | Select-Object -First 1).InterfaceIndex
+}
 foreach ($a in $Allow) { $allowed.Add((ConvertTo-Range $a)) }
 if (-not $AutoSubnet -and $Allow.Count -eq 0) {
     throw 'Nothing allowed: set win_workman_web_lock_allow or leave win_workman_web_lock_auto_subnet on.'
@@ -258,12 +295,9 @@ foreach ($f in 4, 6) {
 # Name resolution goes to the DNS servers of the lab interface: warn if they are cut off
 $blockedRanges = @($blocked | ForEach-Object { ConvertTo-Range $_ })
 $dnsCut = @()
-if ($local) {
-    $ifIndex = (Get-NetIPAddress -IPAddress $local -ErrorAction SilentlyContinue | Select-Object -First 1).InterfaceIndex
-    if ($ifIndex) {
-        $dns = @((Get-DnsClientServerAddress -InterfaceIndex $ifIndex).ServerAddresses)
-        $dnsCut = @($dns | Where-Object { Test-InRanges $_ $blockedRanges })
-    }
+if ($ifIndex) {
+    $dns = @((Get-DnsClientServerAddress -InterfaceIndex $ifIndex).ServerAddresses)
+    $dnsCut = @($dns | Where-Object { Test-InRanges $_ $blockedRanges })
 }
 
 # Save the profiles' local setting once: a second 'on' keeps what the host had first
@@ -275,6 +309,32 @@ if (-not ($saved -and $saved.Saved -eq 1)) {
     }
     New-ItemProperty -Path $StateKey -Name Saved -Value 1 -PropertyType DWord -Force | Out-Null
     $Ansible.Changed = $true
+}
+
+# Pin the Wi-Fi network before the Internet goes. The SSID of the lab interface from
+# 'netsh wlan show interfaces', matched by GUID: the labels are localised, 'GUID' and
+# 'SSID' are not. Allow first: denyall alone would drop the network the host is on.
+$wifiSsid = $null
+$adapter = if ($ifIndex) { Get-NetAdapter -InterfaceIndex $ifIndex -ErrorAction SilentlyContinue }
+if ($PinWifi -and $adapter -and $adapter.NdisPhysicalMedium -eq 9) {   # Native 802.11
+    $guid = ([string]$adapter.InterfaceGuid).Trim('{}').ToLower()
+    $current = $null
+    foreach ($line in (Invoke-Netsh 'wlan show interfaces') -split "`r?`n") {
+        if ($line -match '^\s*GUID\s*:\s*(\S+)') { $current = $Matches[1].Trim('{}').ToLower() }
+        elseif ($line -match '^\s*SSID\s*:\s(.*)$' -and $current -eq $guid) { $wifiSsid = $Matches[1].TrimEnd(); break }
+    }
+    if (-not $wifiSsid) { throw "Cannot read the SSID of Wi-Fi interface $($adapter.Name): not locking." }
+    $saved = Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue
+    if ($saved.WifiSsid -and [string]$saved.WifiSsid -ne $wifiSsid) { Remove-WifiPin $saved }
+    if (-not (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue).WifiSsid) {
+        Set-ItemProperty -Path $StateKey -Name WifiSsid -Value $wifiSsid
+        $q = $wifiSsid -replace '"', '\"'
+        Invoke-Netsh "wlan add filter permission=allow ssid=`"$q`" networktype=infrastructure" | Out-Null
+        Invoke-Netsh 'wlan add filter permission=denyall networktype=infrastructure' | Out-Null
+        $Ansible.Changed = $true
+    }
+} elseif (-not $PinWifi) {
+    Remove-WifiPin (Get-ItemProperty -Path $StateKey -ErrorAction SilentlyContinue)
 }
 
 # Inbound first, before any profile is turned on. SSH from anywhere, the others from
@@ -323,4 +383,5 @@ $state.subnet = $subnet
 $state.controller = $controller
 $state.ssh_port = $sshPort
 $state.dns_blocked = $dnsCut
+$state.interface = if ($adapter) { '{0} ({1})' -f $adapter.Name, $adapter.InterfaceDescription } else { $null }
 $Ansible.Result = $state
