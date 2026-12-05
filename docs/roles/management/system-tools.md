@@ -52,12 +52,22 @@ edition index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder with the
 components (a Windows directory or its WinSxS). An ISO is mounted only when the store is
 `Repairable`, and dismounted at the end whatever happens: its `sources\install.wim` (or
 `install.esd`) is the source, at the index of the edition asked, by default the host's
-`EditionID`; no edition of that name fails, listing those the ISO has. The result
-(`Image`) says which image was used and its build beside the host's; a repair that fails
-with an image of another build says so in its message.
+`EditionID`; no edition of that name fails, listing those the ISO has. With a `wim:`,
+`esd:` or `iso:` source the result (`Image`) says which image was used and its build
+beside the host's; a repair that fails with an image of another build says so in its
+message.
 DISM repairs a component only from a copy of the very same version: an image of the
 base build lacks what later cumulatives installed. [`uup_wim`](uup_wim.md) makes an
-image of the build of the PC.
+image of the build of the PC. The same holds for a damaged component of a superseded
+version still in the store (a lower build than the PC's): no source of the current build
+has it, and `Missing replacement payload` is the expected outcome; removing superseded
+components (`DISM /Online /Cleanup-Image /StartComponentCleanup`) is the remedy to try.
+
+`repair` runs as SYSTEM (become `runas`): the Windows Update Agent refuses downloads to a
+network logon, so from the SSH user, even an administrator, every repair download fails
+with `0x80070005` and the repair with `0x800f0915`. A failed repair reports the HRESULT
+in its message and, in `Cbs`, the CBS.log lines of the attempt (`download results`,
+`Missing replacement payload`).
 
 ## ms_account
 

@@ -22,6 +22,7 @@
       # (iso:C:\Temp\Win11.iso, the edition from $Edition), or a folder holding
       # the components: a Windows directory or its WinSxS
       $Source = $Source.Trim()
+      $sourceIndex = $null
       $isoPath = $null
       $mounted = $false
       $image = $null
@@ -43,6 +44,7 @@
           $isoPath = $sourcePath
         } elseif ($sourceMatch.Success) {
           $sourcePath = $sourceMatch.Groups['path'].Value
+          $sourceIndex = [int]$sourceMatch.Groups['index'].Value
           $sourceType = 'Leaf'
         } elseif ($Source -match '^[A-Za-z]:\\') {
           $sourcePath = $Source
@@ -66,6 +68,44 @@
           }
           return
         }
+      }
+
+      # The image used as the source, with its build beside the host's
+      function Get-ImageInfo([string]$File, [int]$Index) {
+        $info = Get-WindowsImage -ImagePath $File -Index $Index -ErrorAction Stop
+        $kind = if ($File -like '*.esd') { 'esd' } else { 'wim' }
+        $current = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+        return @{
+          Source    = "${kind}:${File}:$Index"
+          Index     = $Index
+          Name      = $info.ImageName
+          EditionId = $info.EditionId
+          Version   = "$($info.Build).$($info.SPBuild)"
+          HostBuild = "$($current.CurrentBuildNumber).$($current.UBR)"
+        }
+      }
+
+      # What CBS logged after $Offset that explains a failed repair: the
+      # outcome of each download from Windows Update and the payloads no
+      # source had. CBS.log is open for writing, hence the shared read.
+      function Get-CbsEvidence([long]$Offset) {
+        $path = Join-Path $env:SystemRoot 'Logs\CBS\CBS.log'
+        try {
+          $stream = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+          try {
+            # CBS.log is rotated when it grows too large: then read all of it
+            if ($stream.Length -ge $Offset) { [void]$stream.Seek($Offset, 'Begin') }
+            $text = (New-Object System.IO.StreamReader($stream)).ReadToEnd()
+          } finally {
+            $stream.Dispose()
+          }
+        } catch {
+          return @("CBS.log not readable: $($_.Exception.Message)")
+        }
+        $lines = @($text -split "`r?`n" | Where-Object {
+          $_ -match 'download results|Missing replacement payload|Failed to run Detect and repair|hrStatus'
+        } | ForEach-Object { ($_ -replace '^\S+ \S+, \w+\s+(CBS|CSI)?\s*', '').Trim() } | Select-Object -Unique)
+        return @($lines | Select-Object -Last 10)
       }
 
       # Mounts the ISO and picks the image of the edition: an index, an image
@@ -109,15 +149,11 @@
           throw "No edition '$wanted' in $isoPath. It has: $found"
         }
 
-        $kind = if ($file -like '*.esd') { 'esd' } else { 'wim' }
-        return @{
-          Source    = "${kind}:${file}:$($chosen.ImageIndex)"
-          Index     = $chosen.ImageIndex
-          Name      = $chosen.ImageName
-          EditionId = $chosen.EditionId
-          Version   = "$($chosen.Build).$($chosen.SPBuild)"
-        }
+        return Get-ImageInfo $file $chosen.ImageIndex
       }
+
+      # Set just before RestoreHealth: Get-CbsEvidence reads what came after
+      $cbsOffset = $null
 
       try {
         $scan = Repair-WindowsImage -Online -ScanHealth -ErrorAction Stop
@@ -149,11 +185,11 @@
               $mounted = $true
               $image = Resolve-IsoSource
               $Source = $image.Source
-              $current = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
-              $image['HostBuild'] = "$($current.CurrentBuildNumber).$($current.UBR)"
-              if ($image.Version -ne $image.HostBuild) {
-                $note = " The image is $($image.Version), the host $($image.HostBuild): DISM repairs a component only from the very same version."
-              }
+            } elseif ($null -ne $sourceIndex) {
+              $image = Get-ImageInfo $sourcePath $sourceIndex
+            }
+            if ($image -and $image.Version -ne $image.HostBuild) {
+              $note = " The image is $($image.Version), the host $($image.HostBuild): DISM repairs a component only from the very same version."
             }
 
             if ($Source) {
@@ -165,6 +201,8 @@
               }
             }
 
+            $cbsLog = Join-Path $env:SystemRoot 'Logs\CBS\CBS.log'
+            $cbsOffset = if (Test-Path -LiteralPath $cbsLog) { (Get-Item -LiteralPath $cbsLog).Length } else { 0 }
             $restore = Repair-WindowsImage @restoreParams
 
             $restoreState = $null
@@ -193,6 +231,7 @@
                 Image        = $image
                 ScanState    = $healthState
                 RestoreState = $restoreState
+                Cbs          = @(Get-CbsEvidence $cbsOffset)
                 ScanRaw      = $scan
                 RestoreRaw   = $restore
               }
@@ -227,11 +266,17 @@
         }
       } catch {
         $Ansible.Failed = $true
+        $err = $_.Exception
+        $hresult = '0x{0:X8}' -f $err.HResult
+        $cbs = @()
+        if ($null -ne $cbsOffset) { $cbs = @(Get-CbsEvidence $cbsOffset) }
         $Ansible.Result = @{
           Status  = 'Error'
-          Message = "Repair-WindowsImage failed: $($_.Exception.Message)$note"
+          Message = "Repair-WindowsImage failed ($hresult): $($err.Message)$note"
+          HResult = $hresult
           Source  = $Source
           Image   = $image
+          Cbs     = $cbs
         }
       } finally {
         if ($mounted) {
@@ -242,8 +287,27 @@
       Source: "{{ win_workman_wim_repair_source }}"
       LimitAccess: "{{ win_workman_wim_repair_limit_access | bool }}"
       Edition: "{{ win_workman_wim_repair_edition | string }}"
+  # The Windows Update Agent refuses downloads to a network logon (SSH, WinRM):
+  # from the connecting user, even an administrator, CheckSur gets 0x80070005 on
+  # every download and RestoreHealth without a source fails with 0x800f0915.
+  # SYSTEM is allowed; the dispatcher gives ansible_remote_tmp the ACL the
+  # become wrapper needs (pkg_utils/remote_tmp.yaml).
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: SYSTEM
   register: win_workman_wim_repair
+  # Failed below, with the message: $Ansible.Failed alone gives "Unknown error"
+  failed_when: false
 
 - name: Show repair result
   ansible.builtin.debug:
     msg: "{{ win_workman_wim_repair.result.Message | default('no result') }}"
+
+- name: Fail on a failed repair
+  ansible.builtin.fail:
+    msg: >-
+      {{ win_workman_wim_repair.result.Message
+         | default(win_workman_wim_repair.msg | default('no result')) }}
+      {{ ('CBS.log: ' ~ (win_workman_wim_repair.result.Cbs | join(' | ')))
+         if win_workman_wim_repair.result.Cbs | default([]) | length > 0 else '' }}
+  when: win_workman_wim_repair.result.Status | default('') not in ['Healthy', 'Repaired']
