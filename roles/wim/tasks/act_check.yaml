@@ -77,14 +77,15 @@
     parameters:
       FailOnRepairable: "{{ win_workman_wim_check_fail_on_repairable | bool }}"
   register: win_workman_wim_check
+  # Bounded (0: not), so that a host whose DISM waits behind other servicing
+  # fails with the reason instead of holding up the run
+  async: "{{ win_workman_wim_timeout | int }}"
+  poll: 15
   # Failed below, with the message: $Ansible.Failed alone gives "Unknown error"
   failed_when: false
 
-- name: Show check result
-  ansible.builtin.debug:
-    msg: "{{ win_workman_wim_check.result.Message | default('no result') }}"
-
-- name: Fail on an unhealthy image
-  ansible.builtin.fail:
-    msg: "{{ win_workman_wim_check.result.Message | default(win_workman_wim_check.msg | default('no result')) }}"
-  when: win_workman_wim_check.result.Failed | default(true) | bool
+- name: Report the check
+  ansible.builtin.include_tasks: outcome.yaml
+  vars:
+    _win_workman_wim_name: CheckHealth
+    _win_workman_wim_outcome: "{{ win_workman_wim_check }}"

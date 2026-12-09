@@ -1,0 +1,41 @@
+---
+# The end of scan and check: show the outcome and fail with it. A task that
+# returned no result (timed out, or the script did not run) is failed with
+# what component servicing was doing meanwhile: a DISM call waits behind an
+# automatic repair or another servicing session, and the reason is not in its
+# own output.
+#
+# Set by the caller:
+#   _win_workman_wim_name     the DISM operation, for the messages (ScanHealth)
+#   _win_workman_wim_outcome  the registered result of its task
+- name: Show the result
+  ansible.builtin.debug:
+    msg: "{{ _win_workman_wim_outcome.result.Message }}"
+  when: _win_workman_wim_outcome.result.Message is defined
+
+- name: Read what component servicing is doing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: servicing_state
+  when: _win_workman_wim_outcome.result.Status is not defined
+
+- name: Fail on an unhealthy image
+  ansible.builtin.fail:
+    msg: "{{ ([_message] + _servicing) | join(' ') }}"
+  vars:
+    # Windows: "failure during async watchdog: timed out waiting for module
+    # completion"; elsewhere "async task did not complete within the requested time"
+    _timed_out: "{{ (_win_workman_wim_outcome.msg | default('')) is search('timed out|did not complete within') }}"
+    _message: >-
+      {{ _win_workman_wim_outcome.result.Message
+         | default(_win_workman_wim_name ~ ' did not finish within ' ~ win_workman_wim_timeout
+                   ~ ' s; DISM keeps running on the host until it ends.'
+                   if _timed_out | bool
+                   else _win_workman_wim_outcome.msg | default('no result')) }}
+    # Read just above only when there is no result: otherwise it may be left
+    # over from an earlier task of the run
+    _state: "{{ win_workman_servicing_state.result | default({}) if _win_workman_wim_outcome.result.Status is not defined else {} }}"
+    _servicing: >-
+      {{ (['Component servicing busy: ' ~ (_state.reasons | join('; ')) ~ '.'] if _state.reasons | default([]) | length > 0 else [])
+         + (['Reboot pending: ' ~ (_state.reboot_pending | join(', ')) ~ '.'] if _state.reboot_pending | default([]) | length > 0 else []) }}
+  when: _win_workman_wim_outcome.result.Failed | default(true) | bool

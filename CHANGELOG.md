@@ -5,6 +5,10 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.13.0** — `wim-scan` and `wim-check` fail a host whose DISM call has not finished
+  after `win_workman_wim_timeout` (2700 s), saying what component servicing was doing;
+  `0` restores the old unbounded wait. `wim-repair` restarts the host first when Windows
+  has a reboot pending, as `sfc` does; `win_workman_restart: false` avoids it.
 - **v0.11.1** — over SSH, set `ServerAliveInterval` in `ansible_ssh_common_args` (e.g.
   `-o ServerAliveInterval=15 -o ServerAliveCountMax=4`): without it a reboot could leave
   `restart`, `wu-run` or `sfc` waiting forever on a connection the host had dropped.

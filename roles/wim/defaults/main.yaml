@@ -1,6 +1,10 @@
 ---
 # check: whether a Repairable flag fails the task, as for scan below.
 win_workman_wim_check_fail_on_repairable: true
+# scan, check: seconds DISM may take before the host fails, with what component
+# servicing was doing (an automatic repair of Windows can hold DISM back for
+# over an hour). 0: no limit.
+win_workman_wim_timeout: 2700
 # scan: whether a Repairable store fails the task. false reports state and
 # counts only, so the tasks after it still run.
 win_workman_wim_scan_fail_on_repairable: true

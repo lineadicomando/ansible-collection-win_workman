@@ -16,6 +16,14 @@ defaults:
     type: bool
     default: true
     description: "'scan' fails on a Repairable store. false reports state and counts without failing, so the tasks after it still run; NonRecoverable and errors fail anyway."
+  - var: win_workman_wim_timeout
+    type: int
+    default: 2700
+    description: "Seconds 'scan' and 'check' may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, another DISM, a servicing session). 0: no limit."
+  - var: win_workman_restart
+    type: bool
+    default: true
+    description: "'repair' restarts the host first, whoever is logged on, when Windows has a reboot pending: RestoreHealth cannot run with one. false skips it"
   - var: win_workman_wim_repair_source
     type: str
     default: ""

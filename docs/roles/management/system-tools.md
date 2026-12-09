@@ -42,11 +42,28 @@ DISM cmdlets).
 |---|---|---|
 | `win_workman_wim_check_fail_on_repairable` | `true` | `check` fails on `Repairable`; `false` only reports |
 | `win_workman_wim_scan_fail_on_repairable` | `true` | the same for `scan` |
+| `win_workman_wim_timeout` | `2700` | seconds `scan` and `check` may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
+| `win_workman_restart` | `true` | `repair` restarts the host first when Windows has a reboot pending; `false` skips it |
 | `win_workman_wim_repair_source` | `""` | local source of `repair`; empty: Windows Update |
 | `win_workman_wim_repair_edition` | `""` | with an `iso:` source, the edition: index, name (`Windows 11 Pro`) or edition ID (`Professional`); empty: the host's own |
 | `win_workman_wim_repair_limit_access` | `true` | with a source, `/LimitAccess`: no fallback on Windows Update, so the outcome says whether the source works |
 
-`NonRecoverable` and errors fail whatever the variables say. A source is a path on the
+`NonRecoverable` and errors fail whatever the variables say. A failure says the state
+and the counts (`Image health: Repairable. Detected corruption: …`), not the "Unknown
+error" of a failed module.
+
+A DISM call waits behind any other servicing of the component store: on a PC switched
+off for days, Windows may start an automatic repair at boot that downloads from Windows
+Update and holds `ScanHealth` back for over an hour. `scan` and `check` therefore run
+bounded by `win_workman_wim_timeout`, so that one such PC fails with the reason instead
+of holding up the run for all the others: `ScanHealth did not finish within 2700 s.
+Component servicing busy: servicing session (TiWorker) since …`, from
+`pkg_utils/servicing_state`. The DISM call is not stopped: it runs on until it ends,
+and a step after it may find it still at work. The scan is not held back before it starts: servicing at
+work does not always block DISM (a scan runs beside an automatic repair that finds
+nothing), and waiting on it would delay healthy PCs for nothing. `repair` has no bound:
+stopping `RestoreHealth` half way is worse than waiting; with a reboot pending it
+restarts first, as `sfc` does, since `RestoreHealth` cannot run with one. A source is a path on the
 host (no UNC), checked to exist: `wim:C:\Temp\install.wim:1` (or `esd:`, with the
 edition index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder with the
 components (a Windows directory or its WinSxS). An ISO is mounted only when the store is

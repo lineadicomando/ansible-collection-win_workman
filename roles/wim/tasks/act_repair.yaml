@@ -1,4 +1,13 @@
 ---
+# RestoreHealth cannot run with a reboot pending (CBS_E_PENDING): restart first,
+# as sfc does.
+- name: Check for pending reboot
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: pending_restart
+  when:
+    - win_workman_restart | default(true) | bool
+
 - name: Check and Repair Windows image (ScanHealth/RestoreHealth)
   ansible.windows.win_powershell:
     script: |
