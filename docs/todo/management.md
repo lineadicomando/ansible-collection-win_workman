@@ -233,3 +233,26 @@ blocklist by address is just as weak (snowflake, webtunnel). What holds:
 To decide: where the proxy runs (a container on the controller, a service on the
 teacher's PC), which software (Squid with `ssl_bump peek` for the SNI, or something
 smaller), and whether the role installs it or only points the hosts to it.
+
+## `wu-run`: retry paths not exercised on a host
+
+**Priority:** P2 — written in v0.14.0, only part of it seen working  
+**Status:** proposed 2026-12-09 at `776389c` (v0.14.0)
+
+`run_retry.yaml` tries a failed round again when WUA was busy (0x80240016, 0x80240035,
+0x8007139F, or a pending reboot) or a download failed (codes in `roles/wu/vars`).
+Seen working on a VM: the initial `servicing_wait`, a real 0x80240016 refusal while a
+competing install ran, 0x8007139F gone on the next run, and the busy path (wait,
+restart, log line) driven by a harness with a real pending reboot.
+
+Not seen yet:
+
+- the codes read from System events 20/31 when `win_updates` reports 0 (the
+  `update_errors.ps1` parser has not met a real event yet);
+- a download retry (a network fault during a round: block the WU endpoints on a VM);
+- a full run where a retried round is followed by a normal one, with the merge of
+  `not_offered_again` and the report line "Tried again".
+
+Test: on a VM from `baseline` with pending updates, start `wu-run`, and during the
+first round start a competing `UsoClient StartInstall` (busy) or drop the outbound
+HTTPS with a firewall rule for a minute (download); check `retry_log` and the report.

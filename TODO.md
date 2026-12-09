@@ -23,6 +23,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P2 | Remote tmp ACL: exercise the paths not run yet | [package-workflow](docs/todo/package-workflow.md) | One `wu` optional-update run, one `win_iso` build |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | At the next Win32-OpenSSH release: VM, one PC, then the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Install an older zed, then the current one, and check the agent upgrades it |
+| P2 | `wu-run`: retry paths not exercised (event codes, download retry, a full retried run) | [management](docs/todo/management.md) | Provoke a busy and a download failure during a run on a VM |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
 | P2 | Defects found reading the code: wrong results with no error (`display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
@@ -42,6 +43,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | Proposed role, design in the entry |
 | P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
-| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue: v0.10.0 and v0.11.0 shipped with it; remove it in v0.12.0, with the variable fallbacks |
+| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.14.0): remove it in the next minor, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Pass `timeout` to `start_run` (project repo `mcp/`) |
