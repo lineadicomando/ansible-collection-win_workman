@@ -15,7 +15,6 @@
 # is removed directly. pkg_utils' own uninstall step then finds nothing left.
 win_workman_foxit_pdf_reader_uninstall_script: |
   $Ansible.Changed = $false
-  Get-Process -Name "FoxitPDFReader" -ErrorAction SilentlyContinue | Stop-Process -Force
   $entries = Get-ItemProperty `
       "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", `
       "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*" `
@@ -58,6 +57,8 @@ win_workman_foxit_pdf_reader_schema:
     before_uninstall_ps_script: "{{ win_workman_foxit_pdf_reader_uninstall_script }}"
     cleanup_paths:
       - '%ProgramFiles%\Foxit Software\Foxit PDF Reader'
+  kill_processes:
+    - FoxitPDFReader
   files:
     - filename: FoxitPDFReader202621_L10N_Setup_Prom_x64.exe
       url: https://cdn01.foxitsoftware.com/product/reader/desktop/win/2026.2.1/FoxitPDFReader202621_L10N_Setup_Prom_x64.exe

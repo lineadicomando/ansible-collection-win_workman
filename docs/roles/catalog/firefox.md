@@ -33,7 +33,5 @@ per-host profile removal.
   any host whose locale is recognised; use the token or `-e` to force a language.
 - Unlike chrome and edge, the privacy set has no allow/force list for extensions and
   no variable to keep cookies.
-- Nothing closes Firefox before install or uninstall:
-  `win_workman_firefox_before_act_ps_script` is defined in `vars/main.yaml` but the
-  schema does not use it (see `docs/todo/package-workflow.md`).
+- `firefox.exe` is force-killed before install and uninstall (`kill_processes`).
 - No checksum is pinned for the installer.

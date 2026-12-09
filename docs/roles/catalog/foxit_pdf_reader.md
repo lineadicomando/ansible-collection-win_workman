@@ -9,8 +9,8 @@ custom uninstall.
 - Both the bundle and the MSI register as `Foxit PDF Reader`. Removing the MSI alone
   left the bundle entry behind, so `info` and `is_present` kept reporting Foxit
   installed after `off`, and a later `on` never reinstalled it. `off` therefore runs a
-  `before_uninstall_ps_script` (in `vars/main.yaml`) that kills `FoxitPDFReader`, then
-  runs the bundle's `QuietUninstallString` (its copy under `ProgramData\Package
+  `before_uninstall_ps_script` (in `vars/main.yaml`), after `kill_processes` has closed
+  `FoxitPDFReader`, that runs the bundle's `QuietUninstallString` (its copy under `ProgramData\Package
   Cache`): Burn removes the MSI, its own registration and the cache. With no bundle
   entry (an MSI installed on its own) it runs `msiexec /x` on the MSI. pkg_utils'
   own uninstall step then finds nothing left; `cleanup_paths` drops the install

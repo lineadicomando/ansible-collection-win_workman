@@ -16,14 +16,6 @@ win_workman_seb_program_file:
   64bit: "%ProgramFiles%"
   32bit: "%ProgramFiles(x86)%"
 
-win_workman_seb_before_act_ps_script: |
-  $Ansible.Changed = $false
-  $process = Get-Process -Name seb -ErrorAction SilentlyContinue
-  if ($process) {
-      Stop-Process -InputObject $process -Force:$true
-      $Ansible.Changed = $true
-  }
-
 win_workman_seb_setup_filename:
   64bit: SEB_3.10.3.960_x64_Setup.msi
   32bit: SEB_3.10.3.960_x86_Setup.msi
@@ -52,8 +44,10 @@ win_workman_seb_schema:
     searchName: "Safe Exam Browser*"
     version: 3.10.3.960
     provider: msi
-    before_install_ps_script: "{{ win_workman_seb_before_act_ps_script }}"
-    before_uninstall_ps_script: "{{ win_workman_seb_before_act_ps_script }}"
+  kill_processes:
+    - SafeExamBrowser
+    - SafeExamBrowser.Client
+    - SEBConfigTool
   files:
     - filename: "{{ win_workman_seb_setup_filename[win_workman_seb_arch] }}"
       url: "{{ win_workman_seb_url[win_workman_seb_arch] }}"

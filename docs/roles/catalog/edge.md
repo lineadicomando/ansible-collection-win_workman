@@ -33,7 +33,7 @@ profile removal.
   turn on "Allow extensions from other stores" in `edge://extensions`.
 - Unlike chrome, the blocklist is always set with `privacy-on` and cookies are always
   cleared on exit; there is no variable to opt out.
-- `msedge.exe` is force-killed before install.
+- `msedge.exe` is force-killed before install and uninstall (`kill_processes`).
 - Edge installs under `%ProgramFiles(x86)%` on 64-bit Windows whatever the MSI
   architecture; the shortcut paths follow that (mapping it like chrome pointed them at
   a path that does not exist).

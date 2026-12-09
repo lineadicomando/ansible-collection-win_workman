@@ -38,6 +38,11 @@ win_workman_veyon_schema:
     # lives in the registry and the keys under %ProgramData%, not in here.
     cleanup_paths:
       - '%ProgramFiles%\Veyon'
+  kill_processes:
+    - veyon-master
+    - veyon-configurator
+    - veyon-server
+    - veyon-worker
   files:
     - filename: veyon-4.11.5.0-win64-setup.exe
       url: https://github.com/veyon/veyon/releases/download/v4.11.5/veyon-4.11.5.0-win64-setup.exe

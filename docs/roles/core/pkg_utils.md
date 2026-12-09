@@ -54,6 +54,7 @@ schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `files[]` | `filename`, `url`, `checksum` (`sha256:…`; without it `download` prints the sha256, and a stored file is fetched again only when the remote one is newer, by `If-Modified-Since`), `validate_certs`, `extract: 7z` (extracted with 7-Zip into `dest_dir`), `dest_dir` |
 | `shortcuts[]` | `description`, `src`, `dest`, `icon`, `directory`, `arguments`: `icon` and `directory` are required by the task; created by `on` and `shortcuts`, removed by `off` |
 | `services[]` | `name`, `start_mode`, `state`: stopped before install so locked files get replaced, set to the declared state after `on` |
+| `kill_processes` | process names (no `.exe`) force-closed by `on` before installing (after `services` are stopped; not on a noop) and by `off` before uninstalling or deleting a portable package, so a program left open does not keep its files locked; unsaved work is lost |
 | `usr` | per-user deferred install: [below](#per-user-deferred-install-usr) |
 
 Hooks: a role that passes `win_workman_schema_hooks: {before_install: true, …}` in the

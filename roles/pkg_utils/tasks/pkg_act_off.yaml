@@ -107,6 +107,13 @@
   when:
     - win_workman_pkg_portable | bool
 
+- name: Close declared processes before removing the portable package
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: kill_declared
+  when:
+    - win_workman_pkg_portable | bool
+
 - name: Remove portable package shortcuts
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.pkg_utils
@@ -215,6 +222,14 @@
     - not (win_workman_pkg_portable | bool)
     - win_workman_needs_action | default(false) | bool
     - win_workman_uninstall_args is defined
+
+- name: Close declared processes before uninstall
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: kill_declared
+  when:
+    - not (win_workman_pkg_portable | bool)
+    - win_workman_needs_action | default(false) | bool
 
 - name: Before uninstall hook
   ansible.builtin.include_role:

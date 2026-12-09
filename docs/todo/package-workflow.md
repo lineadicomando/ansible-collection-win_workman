@@ -2,43 +2,6 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
-## Kill declared processes before install
-
-**Priority:** P1 — the root cause of the Veyon outage: stopping services alone did not prevent it  
-**Status:** proposed — still unimplemented, verified 2026-12-03
-
-`pkg_utils` stops the services listed under `services:` before installing, but
-user-facing processes still lock their own files. On the teacher station of a
-production lab the Veyon Master GUI was running during the upgrade, which is
-how the stale DLLs got there.
-
-A `kill_processes:` schema field handled by `pkg_utils` would cover this,
-reusing `tasks/kill.yaml`. Roles already call it from their own task files:
-chrome, firefox, edge, libreoffice, autocadlt2026, and `autocadlt2023` through
-its own `win_workman_autocadlt2023_kill_processes` variable — which a schema
-field would make redundant. `kill.yaml` only handles lists of more than one name
-since `243663b`. `sketchup2026` (`0771b71`) closes SketchUp in its own
-`tasks/ensure_closed.yaml` with a direct `Stop-Process`, bypassing `kill.yaml`;
-it guards the licence actions rather than an install, but is one more
-role-local kill to fold in.
-
-Other roles kill from the schema hooks with an inline `Stop-Process`, the
-nearest thing to the proposed field today: `edge` (`before_install_ps_script`),
-`seb` (`before_install_ps_script` and `before_uninstall_ps_script`), `chrome`,
-`opera` and `vivaldi` (`before_uninstall_ps_script`; chrome's install hook is
-commented out), `foxit_pdf_reader` (inside its uninstall script, as `opera` now does too), and
-`autocadlt2026`, which stops `db-bootstrap` in `tasks/act_on.yaml`. `firefox`
-defines `win_workman_firefox_before_act_ps_script`, which nothing uses. The
-field should replace these too.
-
-Since 2026-09-28 `veyon` lists `%ProgramFiles%\Veyon` under `cleanup_paths`, so
-a file still locked after the uninstall now fails the run at *Cleanup paths*
-instead of leaving a mixed install — tested on `teacher` with a DLL held open by
-another process. That turns the outage into a loud failure, with Veyon
-uninstalled until the lock is released; only killing the processes first
-prevents it. Veyon's own uninstaller removes the whole directory, unknown and
-read-only files included, whenever nothing is locked.
-
 ## Verify the upgrade path of the `uninstall_before_upgrade` roles
 
 **Priority:** P2 — merged code on a production path, but no failure observed  

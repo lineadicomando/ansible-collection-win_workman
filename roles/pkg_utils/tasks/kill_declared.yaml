@@ -1,0 +1,19 @@
+---
+# Close the processes named in win_workman_schema.kill_processes before the
+# package is installed, upgraded or removed. A program left running holds its
+# own files open: silent installers skip locked files without an error and
+# leave a mix of old and new binaries (the Veyon Master GUI did exactly that on
+# a teacher station), and a portable directory cannot be deleted. Stopping the
+# declared services covers only what runs as a service.
+
+- name: Close declared processes
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: kill
+  vars:
+    win_workman_kill_process_name: "{{ win_workman_schema.kill_processes }}"
+    win_workman_kill_force: true
+  when:
+    - win_workman_schema.kill_processes is defined
+    - win_workman_schema.kill_processes is not none
+    - win_workman_schema.kill_processes | length > 0

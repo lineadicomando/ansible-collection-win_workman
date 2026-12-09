@@ -30,8 +30,8 @@ and `%ProgramFiles(x86)%`. Adds a lockdown policy set and per-host profile remov
   the context-menu copy and paste in Docs and Sheets relies on it.
 - List policies are written as values `1..n`; values past `n` are dropped, an empty
   list removes the subkey, so a shorter list leaves nothing stale.
-- `chrome.exe` is force-killed before uninstall only (the install hook is commented
-  out in `vars/main.yaml`).
+- `chrome.exe` is force-killed before install and uninstall (`kill_processes`), not
+  when `version_file` skips the MSI.
 - No `version` and no checksum: the MSI is Google's current one from its CDN. With no
   version `on` treats an installed Chrome as older; `version_file` (below) then skips
   an MSI that is not newer. `download` refreshes the stored MSI when Google's is newer.

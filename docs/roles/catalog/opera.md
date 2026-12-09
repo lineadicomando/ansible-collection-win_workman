@@ -14,8 +14,8 @@ Opera, 64-bit system-level install (`registry` provider, `/allusers=1`) under
 ## Notes
 
 - Uninstall: the registered `UninstallString`, `opera.exe /uninstall`, exits at once
-  with rc 0 and removes nothing, whatever the arguments. `off` therefore first kills
-  `opera` and `opera_autoupdate`, then runs the real uninstaller,
+  with rc 0 and removes nothing, whatever the arguments. `off` therefore, once
+  `kill_processes` has closed `opera` and `opera_autoupdate`, runs the real uninstaller,
   `installer.exe --uninstall --runimmediately --deleteuserprofile=0` from the
   versioned subfolder that `installation_status.json` names (falling back to the
   highest subfolder holding an `installer.exe`), waits up to 60 s for the

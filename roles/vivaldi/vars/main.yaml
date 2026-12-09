@@ -5,14 +5,6 @@
 #      - Download:    https://vivaldi.com/download/
 # ==============================================================================
 ---
-win_workman_vivaldi_before_uninstall_ps_script: |
-  $Ansible.Changed = $false
-  $process = Get-Process -Name vivaldi -ErrorAction SilentlyContinue
-  if ($process) {
-      Stop-Process -InputObject $process -Force:$true
-      $Ansible.Changed = $true
-  }
-
 win_workman_vivaldi_shortcut_arguments: >-
   {{
     (
@@ -56,9 +48,10 @@ win_workman_vivaldi_schema:
     uninstall_valid_rc:
       - 0
       - 19
-    before_uninstall_ps_script: "{{ win_workman_vivaldi_before_uninstall_ps_script }}"
     cleanup_paths:
       - "{{ win_workman_vivaldi_program_file }}\\Vivaldi"
+  kill_processes:
+    - vivaldi
   files:
     - filename: "Vivaldi.8.3.4191.47.x64.exe"
       url: "https://downloads.vivaldi.com/stable/Vivaldi.8.3.4191.47.x64.exe"

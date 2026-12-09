@@ -18,5 +18,5 @@ mini-installer.
   wrapper but not forwarded correctly to the inner `setup.exe`.
 - Uninstall runs through `uninstall_via_helper` with `--force-uninstall`: the
   uninstaller returns rc 19 in non-interactive sessions even on success, so
-  `uninstall_valid_rc` is `[0, 19]`. `vivaldi.exe` is killed first, and
+  `uninstall_valid_rc` is `[0, 19]`. `vivaldi.exe` is killed first (`kill_processes`), and
   `%ProgramFiles%\Vivaldi` is deleted afterwards (`cleanup_paths`).

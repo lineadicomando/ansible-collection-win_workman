@@ -137,14 +137,6 @@ win_workman_firefox_windows_lang_map:
   es-ES: es_ES
   ca-ES-valencia: ca_valencia
 
-win_workman_firefox_before_act_ps_script: |
-  $Ansible.Changed = $false
-  $process = Get-Process -Name firefox -ErrorAction SilentlyContinue
-  if ($process) {
-      Stop-Process -InputObject $process -Force:$true
-      $Ansible.Changed = $true
-  }
-
 win_workman_firefox_shortcut_arguments: >-
   {{
     (
@@ -206,6 +198,8 @@ win_workman_firefox_schema:
     uninstall_args: "/S"
     install_args: "/S"
     uninstall_via_helper: true
+  kill_processes:
+    - firefox
   files:
     - filename: "{{ win_workman_firefox_setup_filename }}"
       url: "{{ win_workman_firefox_url }}"
