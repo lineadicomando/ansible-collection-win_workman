@@ -141,6 +141,12 @@ boot and DISM refuses to work meanwhile (0x80070bc9): the result then has
 `RestartRequired: true` and the message says so, also when the role may not restart.
 For severe corruption run `wim-repair` first.
 
+sfc waits behind any other servicing of the component store, like DISM (see
+[wim](#wim)): it runs bounded by `win_workman_sfc_timeout` (`3600` s, `0` for no
+limit), and a host past it, or on which sfc did not scan, fails saying what component
+servicing was doing (`pkg_utils/servicing_state`). sfc itself is not stopped. A failure
+says the outcome (files not repairable, no scan) instead of "Unknown error".
+
 ## logoff
 
 | Action | Does |

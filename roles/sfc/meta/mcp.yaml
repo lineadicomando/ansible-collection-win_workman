@@ -8,6 +8,10 @@ defaults:
     type: bool
     default: true
     description: "Restart the host, whoever is logged on: before the scan when Windows has a reboot pending, after it when the repair completes at the next boot. false skips both"
+  - var: win_workman_sfc_timeout
+    type: int
+    default: 3600
+    description: "Seconds sfc may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, DISM, a servicing session). sfc is not stopped. 0: no limit."
 notes: >-
   Reports how many files were repaired and their paths. Does not install software.
   Consider running 'wim-repair' first for severe corruption. Fails when sfc cannot

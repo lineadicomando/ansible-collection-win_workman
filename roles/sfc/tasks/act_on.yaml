@@ -133,19 +133,28 @@
       catch {
         $Ansible.Failed = $true
         $Ansible.Result = @{
+          Message      = "sfc could not run: $($_.Exception.Message)"
           Error        = "$($_.Exception.Message)"
           ExitCode     = -1
           StdOut       = ''
           StdErr       = ''
         }
       }
+      # Failed below, after the restart a staged repair needs
+      $Ansible.Result['Failed'] = $Ansible.Failed
   register: win_workman_sfc
+  # Bounded (0: not), so that a host whose sfc waits behind other servicing
+  # fails with the reason instead of holding up the run
+  async: "{{ win_workman_sfc_timeout | int }}"
+  poll: 15
+  # $Ansible.Failed alone gives "Unknown error": failed below, with the message
+  failed_when: false
 
 - name: Show sfc result
   ansible.builtin.debug:
     msg: >-
       {{
-        [win_workman_sfc.result.Message | default('no result')]
+        [win_workman_sfc.result.Message | default(win_workman_sfc.msg | default('no result'))]
         + win_workman_sfc.result.RepairedFiles | default([])
         + (['... ' ~ (win_workman_sfc.result.RepairedCount - win_workman_sfc.result.RepairedFiles | length) ~ ' more']
             if win_workman_sfc.result.RepairedCount | default(0) > win_workman_sfc.result.RepairedFiles | default([]) | length
@@ -159,3 +168,30 @@
   when:
     - win_workman_restart | default(true) | bool
     - win_workman_sfc.result.RestartRequired | default(false) | bool
+
+# sfc did not scan or did not finish: what component servicing was doing is
+# the likely reason, and it is not in sfc's own output.
+- name: Read what component servicing is doing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: servicing_state
+  when: not (win_workman_sfc.result.ScanRan | default(false) | bool)
+
+- name: Fail when sfc did not complete
+  ansible.builtin.fail:
+    msg: "{{ ([_message] + _servicing) | join(' ') }}"
+  vars:
+    # Windows: "failure during async watchdog: timed out waiting for module completion"
+    _timed_out: "{{ (win_workman_sfc.msg | default('')) is search('timed out|did not complete within') }}"
+    _message: >-
+      {{ win_workman_sfc.result.Message
+         | default('sfc did not finish within ' ~ win_workman_sfc_timeout ~ ' s; it keeps running on the host until it ends.'
+                   if _timed_out | bool
+                   else win_workman_sfc.msg | default('no result')) }}
+    # Read just above only when sfc did not scan: otherwise it may be left over
+    # from an earlier task of the run
+    _state: "{{ win_workman_servicing_state.result | default({}) if not (win_workman_sfc.result.ScanRan | default(false) | bool) else {} }}"
+    _servicing: >-
+      {{ (['Component servicing busy: ' ~ (_state.reasons | join('; ')) ~ '.'] if _state.reasons | default([]) | length > 0 else [])
+         + (['Reboot pending: ' ~ (_state.reboot_pending | join(', ')) ~ '.'] if _state.reboot_pending | default([]) | length > 0 else []) }}
+  when: win_workman_sfc.result.Failed | default(true) | bool

@@ -1,0 +1,5 @@
+---
+# Seconds sfc /scannow may take before the host fails, with what component
+# servicing was doing: sfc waits behind an automatic repair of Windows or
+# another servicing session. sfc is not stopped, it runs on. 0: no limit.
+win_workman_sfc_timeout: 3600
