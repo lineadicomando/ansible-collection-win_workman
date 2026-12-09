@@ -1,0 +1,147 @@
+---
+# Rescue of a failed install round (run_round.yaml). Some failures are Windows
+# itself at work, and clear without anyone doing anything:
+# - busy: Windows was installing updates on its own (the Update Orchestrator,
+#   client UpdateAgentLCU in the Setup log) or had staged one and was waiting
+#   for a restart, so WUA refused the call (0x80240016, with 0x80240035 for the
+#   updates it then left alone). Wait for servicing to be idle, restart when a
+#   reboot is pending (which completes what Windows staged), then try again;
+# - download: the download timed out or the connection dropped (0x8024401C...),
+#   e.g. a whole lab downloading the same cumulative on one Wi-Fi access point.
+#   Wait (win_workman_wu_retry_delays), then try again.
+# The round is tried again only when every failed update has a code of one
+# family (vars/main.yaml), and at most win_workman_wu_retries times per run;
+# anything else fails the host as before.
+#
+# win_updates reports 0 for the updates of a call WUA refused as a whole: the
+# codes are filled in from the events Windows logged (files/update_errors.ps1),
+# also for the report.
+- name: Keep the failed round
+  ansible.builtin.set_fact:
+    _win_workman_wu_failed: "{{ ansible_failed_result }}"
+
+- name: Read the codes Windows logged for the failed updates
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'update_errors.ps1') }}"
+    parameters:
+      Since: "{{ win_workman_wu_started }}"
+      Ids: "{{ (_win_workman_wu_failed.updates | default({})).items() | selectattr('1.failure_hresult_code', 'defined') | map(attribute='0') | list }}"
+  register: win_workman_wu_update_errors
+  changed_when: false
+  failed_when: false
+
+- name: Fill in the codes win_updates left at 0
+  ansible.builtin.set_fact:
+    win_workman_wu_round: "{{ _win_workman_wu_failed | combine({'updates': _updates}) }}"
+  vars:
+    _logged: "{{ win_workman_wu_update_errors.result | default({}) }}"
+    _updates: >-
+      {%- set ns = namespace(d={}) -%}
+      {%- for id, u in (_win_workman_wu_failed.updates | default({})).items() -%}
+        {%- if u.failure_hresult_code is defined and u.failure_hresult_code | int == 0 and id | lower in _logged -%}
+          {%- set ns.d = ns.d | combine({id: u | combine({'failure_hresult_code': _logged[id | lower].hresult | int})}) -%}
+        {%- else -%}
+          {%- set ns.d = ns.d | combine({id: u}) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.d }}
+
+- name: Classify the failure
+  ansible.builtin.set_fact:
+    win_workman_wu_retry_kind: >-
+      {{
+        'busy' if _codes and _codes | difference(_busy + _download) | length == 0 and _codes | intersect(_busy) | length > 0
+        else 'download' if _codes and _codes | difference(_download) | length == 0
+        else 'busy' if _reboot_first and win_workman_restart | bool
+        else ''
+      }}
+    # As 0x80240016, for the messages
+    win_workman_wu_retry_codes: >-
+      {%- set ns = namespace(l=[]) -%}
+      {%- for c in _codes | unique -%}{%- set ns.l = ns.l + ['0x%08X' | format(c)] -%}{%- endfor -%}
+      {{ ns.l }}
+  vars:
+    # win_updates refuses to start with a reboot pending, with no code: Windows
+    # staged an update of its own since the restart at the start of the run
+    _reboot_first: "{{ not _codes and (_win_workman_wu_failed.msg | default('')) is search('reboot is required before more updates') }}"
+    _busy: "{{ win_workman_wu_retry_busy_codes | map('int', 0, 16) | list }}"
+    _download: "{{ win_workman_wu_retry_download_codes | map('int', 0, 16) | list }}"
+    # Per update, plus the code of the call itself (a search or a download that
+    # failed as a whole). A 0 left over is an unknown failure: never retried.
+    _codes: >-
+      {{
+        (win_workman_wu_round.updates | default({})).values() | selectattr('failure_hresult_code', 'defined')
+          | map(attribute='failure_hresult_code') | map('int') | list
+        + ([_win_workman_wu_failed.hresult | int] if _win_workman_wu_failed.hresult | default(0) | int != 0 else [])
+      }}
+
+- name: Fail the round
+  ansible.builtin.fail:
+    msg: >-
+      {{ _win_workman_wu_failed.msg | default('Install round failed') }}
+      {{- (' (' ~ _hex | join(', ') ~ ')') if _hex else '' }}
+      {{- (', still failing after ' ~ win_workman_wu_retried ~ ' retries') if win_workman_wu_retry_kind and win_workman_wu_retried | int > 0 else '' }}
+  vars:
+    _hex: "{{ win_workman_wu_retry_codes }}"
+  when: >-
+    not win_workman_wu_retry_kind
+    or win_workman_wu_retried | int >= win_workman_wu_retries | int
+
+- name: Wait for Windows to finish its own servicing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: servicing_wait
+  vars:
+    win_workman_servicing_wait_timeout: "{{ win_workman_wu_busy_timeout }}"
+  when: win_workman_wu_retry_kind == 'busy'
+
+- name: Fail when Windows is still servicing
+  ansible.builtin.fail:
+    msg: >-
+      Windows Update refused the install (0x80240016): Windows is still servicing after
+      {{ win_workman_wu_busy_timeout }} s: {{ win_workman_servicing_state.result.reasons | default([]) | join('; ') }}
+  when:
+    - win_workman_wu_retry_kind == 'busy'
+    - win_workman_servicing_state.result.busy | default(false) | bool
+
+- name: Restart to complete what Windows staged
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: pending_restart
+  vars:
+    win_workman_restart_timeout: "{{ win_workman_wu_reboot_timeout }}"
+  when:
+    - win_workman_wu_retry_kind == 'busy'
+    - win_workman_restart | bool
+
+- name: Count the restart
+  ansible.builtin.set_fact:
+    win_workman_wu_reboots: "{{ win_workman_wu_reboots | int + 1 }}"
+  when:
+    - win_workman_wu_retry_kind == 'busy'
+    - win_workman_restart | bool
+    - win_workman_pending_restart.result.pending | default(false) | bool
+
+- name: Wait before downloading again
+  ansible.windows.win_powershell:
+    script: |
+      param([int]$Seconds)
+      $Ansible.Changed = $false
+      Start-Sleep -Seconds $Seconds
+    parameters:
+      Seconds: "{{ win_workman_wu_retry_delays[[win_workman_wu_retried | int, win_workman_wu_retry_delays | length - 1] | min] | int }}"
+  when: win_workman_wu_retry_kind == 'download'
+
+- name: Record the retry
+  ansible.builtin.set_fact:
+    win_workman_wu_retrying: true
+    win_workman_wu_retried: "{{ win_workman_wu_retried | int + 1 }}"
+    win_workman_wu_retried_rounds: "{{ win_workman_wu_retried_rounds + [win_workman_wu_round_number | int] }}"
+    win_workman_wu_retry_log: >-
+      {{ win_workman_wu_retry_log + ['round ' ~ win_workman_wu_round_number ~ ': '
+         ~ ('Windows was installing updates itself' if win_workman_wu_retry_kind == 'busy' else 'download failed')
+         ~ ((' (' ~ _hex | join(', ') ~ ')') if _hex else ' (a reboot pending)')
+         ~ (', restarted' if win_workman_wu_retry_kind == 'busy' and win_workman_restart | bool
+            and win_workman_pending_restart.result.pending | default(false) | bool else '')] }}
+  vars:
+    _hex: "{{ win_workman_wu_retry_codes }}"

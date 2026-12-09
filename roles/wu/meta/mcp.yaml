@@ -119,6 +119,18 @@ defaults:
     type: int
     default: 5
     description: Install rounds in one wu-run, each followed by a restart when needed
+  - var: win_workman_wu_retries
+    type: int
+    default: 3
+    description: "Failed rounds wu-run tries again, on top of the rounds, when Windows was installing updates itself (0x80240016, 0x80240035, 0x8007139F, a reboot pending) or a download timed out (0x8024401C...). 0: a failed round fails the host"
+  - var: win_workman_wu_busy_timeout
+    type: int
+    default: 1800
+    description: Seconds wu-run waits for Windows to finish its own servicing, at the start and before a retry
+  - var: win_workman_wu_retry_delays
+    type: list
+    default: [60, 180, 300]
+    description: Seconds before each retry of a failed download, in order
   - var: win_workman_wu_optional_timeout
     type: int
     default: 7200

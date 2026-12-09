@@ -43,8 +43,10 @@ monthly cumulative), `critical`, `rollups` (Update Rollups), `definitions` (Defe
 `tools`, `upgrades` (feature updates), `application`, `connectors`, `devkits`,
 `guidance`.
 
-**Rounds and reboots.** `run` first reboots if a reboot is already pending
-(`pkg_utils` `pending_restart`: servicing Windows staged on its own). Each round installs
+**Rounds and reboots.** `run` first waits for Windows to finish servicing of its own
+(`pkg_utils` `servicing_wait`, up to `win_workman_wu_busy_timeout`: once a pause has
+expired the Update Orchestrator installs updates by itself), then reboots if a reboot is
+pending (`pkg_utils` `pending_restart`: what Windows staged on its own). Each round installs
 with `reboot: false`, then the `pkg_utils` restart follows when Windows asks for one and
 a new round searches again, so updates that appear once another is in place (servicing
 stack, then cumulative) go in the same run. A round that needs no restart ends the run
@@ -56,6 +58,37 @@ already searching, and the host drops as unreachable with the report lost. The
 `pkg_utils` restart waits for servicing to be idle and rides out that reboot, for up to
 `win_workman_wu_reboot_timeout`. With `win_workman_restart: false` nothing reboots, one
 round runs, and the report says whether a reboot is still required.
+
+**Failed rounds tried again.** A round can fail for something Windows clears by itself,
+and the host is then not failed at once:
+
+- *Windows at work*: the Update Orchestrator was installing the same updates (client
+  `UpdateAgentLCU` in the Setup log), so WUA refused the call (`0x80240016`, with
+  `0x80240035` for the updates it then left alone), a cumulative failed right after
+  Windows staged a package of its own (`0x8007139F`), or `win_updates` found a reboot
+  pending that was not there at the start. `run` waits for servicing to be idle (up to
+  `win_workman_wu_busy_timeout`), restarts if a reboot is pending, which completes what
+  Windows staged, and runs the round again;
+- *download*: the download timed out or the connection dropped (`0x8024401C` HTTP 408,
+  `0x80244022`, `0x8024402F`, `0x80072EE2`, `0x80072EFD`, `0x80072EFE`). `run` waits
+  (`win_workman_wu_retry_delays`, 60, 180, 300 s) and runs the round again.
+
+Only when every failed update has a code of one family, at most `win_workman_wu_retries`
+times per run, on top of the rounds; any other failure fails the host as before. The
+report says `Tried again: round 1: Windows was installing updates itself (0x80240016,
+0x80240035), restarted`, and an update that failed in a round tried again and was not
+offered afterwards is listed as `[not offered again after the retry]`, not as a failure.
+On a lab of 27 laptops whose pause had expired, 8 failed with `0x80240016` on the
+cumulative (Windows was installing it), and 4 with `0x8024401C` (all downloading at once
+on one Wi-Fi access point); a second run with a restart, and with 6 hosts at a time,
+cleared all of them.
+
+When WUA refuses a whole call, `win_updates` reports `0` for each update: the code is
+read from the event Windows logged (System, WindowsUpdateClient 20 for an install, 31
+for a download) and shown in the report as `[failed 0x80240016]`.
+
+On Wi-Fi keep the run to a few hosts at a time (forks 5–8): every host downloads the
+same cumulative at the same moment, and large copies on the same network make it worse.
 
 **Updates not applied.** WUA can report an update as installed, restart needed, although
 its install was refused. After each restart `run` compares build and install date with
@@ -84,8 +117,8 @@ Pause had expired before the run: Windows may have installed updates on its own
 ```
 
 Fact `win_workman_wu_report`: `build_before`, `build_after`, `found`, `installed`,
-`failed`, `reboot_required`, `reboots`, `rounds`, `rounds_exhausted`, `updates`,
-`filtered`. It is printed even when the install fails, and the host fails when single
+`failed`, `reboot_required`, `reboots`, `rounds`, `rounds_exhausted`, `retry_log`,
+`updates`, `filtered`. It is printed even when the install fails, and the host fails when single
 updates fail although `win_updates` succeeded. After a `run` that installed something,
 `sync_ui` runs (unless `win_workman_wu_sync_ui: false`); a failed refresh there is only
 reported.
@@ -208,6 +241,9 @@ for its full length.
 | `win_workman_restart` | `true` | `run` may reboot |
 | `win_workman_wu_reboot_timeout` | `1800` | seconds `run` waits after each restart |
 | `win_workman_wu_max_rounds` | `5` | install rounds per `run` |
+| `win_workman_wu_retries` | `3` | failed rounds tried again per `run` (Windows at work, download), on top of the rounds; `0`: a failed round fails the host |
+| `win_workman_wu_busy_timeout` | `1800` | seconds `run` waits for Windows' own servicing, at the start and before a retry |
+| `win_workman_wu_retry_delays` | `[60, 180, 300]` | seconds before each retry of a failed download |
 | `win_workman_wu_optional_timeout` | `7200` | seconds one round of `run-optional-…` may take |
 | `win_workman_wu_sync_ui` | `true` | `sync_ui` after a `run` that installed something |
 | `win_workman_wu_sync_ui_timeout` | `300` | seconds `sync_ui` waits for the new scan |

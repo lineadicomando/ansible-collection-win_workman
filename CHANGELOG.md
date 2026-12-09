@@ -9,6 +9,10 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
   `win_workman_sfc_timeout` (3600 s), saying what component servicing was doing; `0`
   restores the old unbounded wait. A host that needs a restart to complete a repair is
   now restarted also when sfc failed on other files.
+  `wu-run` waits for Windows to finish servicing of its own before its first restart, and
+  tries a failed round again (up to `win_workman_wu_retries`, 3) when Windows was
+  installing the same updates or a download timed out, instead of failing the host;
+  `win_workman_wu_retries: 0` restores the old behaviour.
 - **v0.13.0** — `wim-scan` and `wim-check` fail a host whose DISM call has not finished
   after `win_workman_wim_timeout` (2700 s), saying what component servicing was doing;
   `0` restores the old unbounded wait. `wim-repair` restarts the host first when Windows

@@ -24,3 +24,22 @@ win_workman_wu_category_aliases:
 
 # Where Windows Setup leaves $WINDOWS.~BT with its logs (feature_update_error.yaml).
 win_workman_wu_setup_root: 'C:\'
+
+# Failed rounds that wu-run tries again (run_round.yaml) instead of failing the
+# host, when every failed update has a code of one family.
+# Windows is installing updates itself, or has staged one and waits for a
+# restart: wait for servicing to be idle, restart if pending, then again.
+win_workman_wu_retry_busy_codes:
+  - '0x80240016'  # WU_E_INSTALL_NOT_ALLOWED: another install, or a reboot pending
+  - '0x80240035'  # WU_E_UPDATE_NOT_PROCESSED: left over by the refused call
+  # ERROR_INVALID_STATE: a cumulative right after Windows staged a package of
+  # its own (UpdateAgentLCU) and restarted; installed two minutes later as is
+  - '0x8007139F'
+# The download did not get through: wait, then again.
+win_workman_wu_retry_download_codes:
+  - '0x8024401C'  # WU_E_PT_HTTP_STATUS_REQUEST_TIMEOUT (HTTP 408)
+  - '0x80244022'  # WU_E_PT_HTTP_STATUS_SERVICE_UNAVAIL (HTTP 503)
+  - '0x8024402F'  # WU_E_PT_ECP_SUCCEEDED_WITH_ERRORS: the download was cut
+  - '0x80072EE2'  # ERROR_WINHTTP_TIMEOUT
+  - '0x80072EFD'  # ERROR_WINHTTP_CANNOT_CONNECT
+  - '0x80072EFE'  # ERROR_WINHTTP_CONNECTION_ERROR

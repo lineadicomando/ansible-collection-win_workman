@@ -13,6 +13,17 @@ win_workman_wu_reboot_timeout: 1800
 # Install rounds in one wu-run, each followed by a restart when needed. Another
 # round starts only after a restart.
 win_workman_wu_max_rounds: 5
+# Failed install rounds wu-run tries again in one run, on top of the rounds
+# above, when the failure is one Windows clears by itself: an install of its own
+# in progress (0x80240016) or a download that timed out (0x8024401C...). The
+# codes are in vars/main.yaml. 0: a failed round fails the host at once.
+win_workman_wu_retries: 3
+# Seconds a retry waits for Windows to finish its own servicing before the
+# restart and the next round.
+win_workman_wu_busy_timeout: 1800
+# Seconds before each retry of a failed download, in order; the last one is
+# used again if retries outnumber them.
+win_workman_wu_retry_delays: [60, 180, 300]
 # Seconds wu-run-optional-... may take to download and install in one round.
 win_workman_wu_optional_timeout: 7200
 # After a wu-run that installed something, refresh the Windows Update page of

@@ -1,0 +1,17 @@
+---
+# Waits, reading only, until component servicing is no longer busy (see
+# servicing_state.yaml for what busy means), checking every 30 seconds for at
+# most win_workman_servicing_wait_timeout seconds. Does not fail: the caller
+# reads win_workman_servicing_state.result (busy, reasons, since,
+# reboot_pending) and decides. For an action that Windows refuses while it is
+# servicing, such as a Windows Update install (0x80240016), not for DISM or
+# sfc, which only queue.
+- name: Wait for component servicing to be idle
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"
+  register: win_workman_servicing_state
+  until: not (win_workman_servicing_state.result.busy | default(true) | bool)
+  retries: "{{ [win_workman_servicing_wait_timeout | default(1800) | int // 30, 0] | max }}"
+  delay: 30
+  changed_when: false
+  failed_when: false

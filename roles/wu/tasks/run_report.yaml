@@ -21,11 +21,14 @@
       reboots: "{{ win_workman_wu_install.reboots | default(0) | int }}"
       rounds: "{{ win_workman_wu_install.rounds | default(0) | int }}"
       rounds_exhausted: "{{ win_workman_wu_install.rounds_exhausted | default(false) | bool }}"
+      retry_log: "{{ win_workman_wu_install.retry_log | default([]) }}"
       updates: >-
         {%- set ns = namespace(lines=[]) -%}
         {%- for u in (win_workman_wu_install.updates | default({})).values() -%}
           {%- if u.failure_hresult_code is defined -%}
             {%- set state = 'failed' ~ (' 0x%08X' % (u.failure_hresult_code | int) if u.failure_hresult_code | int else '') -%}
+          {%- elif u.not_offered_again | default(false) -%}
+            {%- set state = 'not offered again after the retry' -%}
           {%- elif u.installed | default(false) -%}
             {%- set state = 'installed' -%}
           {%- elif u.downloaded | default(false) -%}
@@ -72,6 +75,8 @@
         + (['Restarted ' ~ win_workman_wu_report.reboots ~ ' time(s) to complete the install, '
               ~ win_workman_wu_report.rounds ~ ' install round(s)']
             if win_workman_wu_report.reboots | int > 0 else [])
+        + (['Tried again: ' ~ win_workman_wu_report.retry_log | join('; ')]
+            if win_workman_wu_report.retry_log | length > 0 else [])
         + (['Stopped after ' ~ win_workman_wu_report.rounds
               ~ ' rounds (win_workman_wu_max_rounds): more updates may be waiting, run wu-run again']
             if win_workman_wu_report.rounds_exhausted | bool else [])

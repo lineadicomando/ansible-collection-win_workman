@@ -24,6 +24,20 @@
     win_workman_wu_state: "unpaused"
   when: win_workman_wu_unpause | bool
 
+# Windows may be installing updates on its own (the Update Orchestrator, once a
+# pause has expired), and sets RebootPending as it goes: let it finish before
+# the restart below, rather than restart in the middle. Not fatal: past
+# win_workman_wu_busy_timeout the run goes on, and a refused install is
+# retried (run_retry.yaml).
+- name: Wait for Windows to finish its own servicing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: servicing_wait
+  vars:
+    win_workman_servicing_wait_timeout: "{{ win_workman_wu_busy_timeout }}"
+  when:
+    - win_workman_restart | bool
+
 # Finishes whatever servicing was already in progress before the run (e.g.
 # updates Windows staged on its own), so WUA starts from a clean state.
 - name: Check for pending reboot
@@ -52,6 +66,11 @@
     win_workman_wu_unchanged: false
     win_workman_wu_not_applied: []
     win_workman_wu_setup_error: {}
+    win_workman_wu_retrying: false
+    win_workman_wu_retried: 0
+    win_workman_wu_retried_rounds: []
+    win_workman_wu_retry_log: []
+    win_workman_wu_exhausted: false
 
 # Updates install in rounds, with a pkg_utils restart between them, so updates
 # unlocked by a reboot (servicing stack, then cumulative) go in the same run.
@@ -67,7 +86,8 @@
       ansible.builtin.include_role:
         name: lineadicomando.win_workman.wu
         tasks_from: run_round
-      loop: "{{ range(1, win_workman_wu_max_rounds | int + 1) | list }}"
+      # The retries of failed rounds (run_retry.yaml) come on top of the rounds
+      loop: "{{ range(1, win_workman_wu_max_rounds | int + win_workman_wu_retries | int + 1) | list }}"
       loop_control:
         loop_var: win_workman_wu_round_number
 
@@ -75,7 +95,24 @@
     - name: Merge the install rounds
       ansible.builtin.set_fact:
         win_workman_wu_install: >-
-          {%- set ns = namespace(updates=win_workman_wu_rounds | map(attribute='updates', default={}) | combine) -%}
+          {%- set ns = namespace(updates={}, last={}) -%}
+          {%- for r in win_workman_wu_rounds -%}
+            {%- set number = loop.index -%}
+            {%- for id, u in (r.updates | default({})).items() -%}
+              {%- set ns.updates = ns.updates | combine({id: u}) -%}
+              {%- set ns.last = ns.last | combine({id: number}) -%}
+            {%- endfor -%}
+          {%- endfor -%}
+          {#- An update that failed in a round tried again, and that no later round
+              offered, was completed by Windows (the restart of the retry): not a
+              failure of the run -#}
+          {%- for id, u in ns.updates.items() -%}
+            {%- if u.failure_hresult_code is defined and ns.last[id] in win_workman_wu_retried_rounds
+                  and ns.last[id] < win_workman_wu_rounds | length -%}
+              {%- set cleared = u | dict2items | rejectattr('key', 'in', ['failure_hresult_code', 'failure_msg']) | items2dict -%}
+              {%- set ns.updates = ns.updates | combine({id: cleared | combine({'not_offered_again': true})}, recursive=false) -%}
+            {%- endif -%}
+          {%- endfor -%}
           {%- for id in win_workman_wu_not_applied -%}
             {%- set feature = 'Upgrades' in (ns.updates[id].categories | default([])) -%}
             {%- set blocks = win_workman_wu_setup_error.blocks | default([]) if feature else [] -%}
@@ -98,7 +135,9 @@
               'reboot_required': (last.reboot_required | default(false) | bool) and not (win_workman_restart | bool),
               'reboots': win_workman_wu_reboots | int,
               'rounds': win_workman_wu_rounds | length,
-              'rounds_exhausted': not (win_workman_wu_done | bool) and win_workman_wu_rounds | length >= win_workman_wu_max_rounds | int,
+              'rounds_exhausted': win_workman_wu_exhausted | bool,
+              'retries': win_workman_wu_retried | int,
+              'retry_log': win_workman_wu_retry_log,
               'updates': updates,
               'filtered_updates': last.filtered_updates | default({}),
             }
