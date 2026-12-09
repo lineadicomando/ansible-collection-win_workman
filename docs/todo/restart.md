@@ -105,7 +105,7 @@ comparison as they are.
    the command; if busy, print the reasons in the output (a warning, not a gate — after a
    `wu` round servicing is often still at work and the shutdown completes it).
    Optionally `win_workman_restart_servicing_wait` (default 0): wait with
-   `servicing_wait.yaml` (uncommitted work for `wu` on 2026-12-09) up to that many seconds before restarting. Decide after the
+   `pkg_utils/servicing_wait.yaml` (v0.14.0, used by `wu-run`) up to that many seconds before restarting. Decide after the
    tests whether a stuck repair (case 2) should fail early here.
 4. **`shutdown` role**: accept 1115 in `act_on.yaml` (host already going down) and go on
    to `wait_offline`.

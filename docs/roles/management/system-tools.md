@@ -141,9 +141,13 @@ boot and DISM refuses to work meanwhile (0x80070bc9): the result then has
 `RestartRequired: true` and the message says so, also when the role may not restart.
 For severe corruption run `wim-repair` first.
 
+| Variable | Default | Meaning |
+|---|---|---|
+| `win_workman_restart` | `true` | reboot before the scan when one is pending, and after it when the repair completes at the next boot; `false` skips both |
+| `win_workman_sfc_timeout` | `3600` | seconds sfc may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
+
 sfc waits behind any other servicing of the component store, like DISM (see
-[wim](#wim)): it runs bounded by `win_workman_sfc_timeout` (`3600` s, `0` for no
-limit), and a host past it, or on which sfc did not scan, fails saying what component
+[wim](#wim)): it runs bounded by `win_workman_sfc_timeout`, and a host past it, or on which sfc did not scan, fails saying what component
 servicing was doing (`pkg_utils/servicing_state`). sfc itself is not stopped. A failure
 says the outcome (files not repairable, no scan) instead of "Unknown error".
 
