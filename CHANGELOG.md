@@ -5,6 +5,11 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.15.0** — package roles force-close the programs listed in the new schema field
+  `kill_processes` before an install (not when there is nothing to install) and before
+  `off`; unsaved work in them is lost. Newly closed: Veyon Master and Configurator,
+  Firefox; Chrome now also before an install, Edge and Firefox also before `off`. Run
+  updates of these roles when nobody is using the program.
 - **v0.14.0** — `sfc` fails a host whose scan has not finished after
   `win_workman_sfc_timeout` (3600 s), saying what component servicing was doing; `0`
   restores the old unbounded wait. A host that needs a restart to complete a repair is
