@@ -118,10 +118,19 @@
           Message = "Repair-WindowsImage failed: $($_.Exception.Message)"
         }
       }
+      # The task below fails on it: failed_when keeps it from failing here
+      $Ansible.Result['Failed'] = $Ansible.Failed
     parameters:
       FailOnRepairable: "{{ win_workman_wim_scan_fail_on_repairable | bool }}"
   register: win_workman_wim_scan
+  # Failed below, with the message: $Ansible.Failed alone gives "Unknown error"
+  failed_when: false
 
 - name: Show scan result
   ansible.builtin.debug:
     msg: "{{ win_workman_wim_scan.result.Message | default('no result') }}"
+
+- name: Fail on an unhealthy image
+  ansible.builtin.fail:
+    msg: "{{ win_workman_wim_scan.result.Message | default(win_workman_wim_scan.msg | default('no result')) }}"
+  when: win_workman_wim_scan.result.Failed | default(true) | bool
