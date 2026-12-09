@@ -199,6 +199,7 @@ Notes: Deprecated alias of the openssh role, to be removed in a later release. T
 - `sfc-on`: Run sfc /scannow to scan and repair protected system files
 Variables:
 - `win_workman_restart` bool (default `True`): Restart the host, whoever is logged on: before the scan when Windows has a reboot pending, after it when the repair completes at the next boot. false skips both
+- `win_workman_sfc_timeout` int (default `3600`): Seconds sfc may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, DISM, a servicing session). sfc is not stopped. 0: no limit.
 Notes: Reports how many files were repaired and their paths. Does not install software. Consider running 'wim-repair' first for severe corruption. Fails when sfc cannot repair a file and when it did not scan at all, e.g. with a repair pending that needs a restart.
 
 ### shutdown: System Shutdown
@@ -304,6 +305,8 @@ Notes: Does not install software; manages policy/registry only.
 Variables:
 - `win_workman_wim_check_fail_on_repairable` bool (default `True`): 'check' fails on a Repairable store. false reports the state without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_scan_fail_on_repairable` bool (default `True`): 'scan' fails on a Repairable store. false reports state and counts without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
+- `win_workman_wim_timeout` int (default `2700`): Seconds 'scan' and 'check' may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, another DISM, a servicing session). 0: no limit.
+- `win_workman_restart` bool (default `True`): 'repair' restarts the host first, whoever is logged on, when Windows has a reboot pending: RestoreHealth cannot run with one. false skips it
 - `win_workman_wim_repair_source` str: Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index, iso:C:\Temp\Win11.iso (mounted for the repair; edition from win_workman_wim_repair_edition) or a folder of components (a Windows directory or its WinSxS). Empty: Windows Update.
 - `win_workman_wim_repair_edition` str: With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
 - `win_workman_wim_repair_limit_access` bool (default `True`): With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
@@ -359,6 +362,9 @@ Variables:
 - `win_workman_restart` bool (default `True`): Allow restart after update installation if required
 - `win_workman_wu_reboot_timeout` int (default `1800`): Seconds wu-run waits after each restart for the host to be back with servicing idle (a cumulative can take several Windows-driven reboots)
 - `win_workman_wu_max_rounds` int (default `5`): Install rounds in one wu-run, each followed by a restart when needed
+- `win_workman_wu_retries` int (default `3`): Failed rounds wu-run tries again, on top of the rounds, when Windows was installing updates itself (0x80240016, 0x80240035, 0x8007139F, a reboot pending) or a download timed out (0x8024401C...). 0: a failed round fails the host
+- `win_workman_wu_busy_timeout` int (default `1800`): Seconds wu-run waits for Windows to finish its own servicing, at the start and before a retry
+- `win_workman_wu_retry_delays` list (default `[60, 180, 300]`): Seconds before each retry of a failed download, in order
 - `win_workman_wu_optional_timeout` int (default `7200`): Seconds wu-run-optional-... may take to download and install in one round
 - `win_workman_wu_sync_ui` bool (default `True`): After a wu-run that installed something, refresh the Windows Update page of Settings (as wu-sync_ui); a failed refresh is reported, not fatal
 - `win_workman_wu_sync_ui_timeout` int (default `300`): Seconds wu-sync_ui waits for the Update Orchestrator to record the new scan
