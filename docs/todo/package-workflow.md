@@ -2,37 +2,6 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
-## Verify the upgrade path of the `uninstall_before_upgrade` roles
-
-**Priority:** P2 — merged code on a production path, but no failure observed  
-**Status:** follow-up to a change already merged — rewritten 2026-09-28, updated 2026-11-30
-
-The preliminary uninstall of an upgrade goes through `pkg_act_off` instead of
-calling `win_package` directly, so `uninstall_via_helper`, the
-`before_uninstall` / `after_uninstall` hooks, the Windows Installer wait
-(`f9d7742`), `cleanup_registry_key`, `cleanup_paths` and the leftovers pass all
-apply to upgrades.
-
-The earlier version of this entry asked to verify the roles that declare
-`cleanup_paths` or `cleanup_registry_key` (sixteen on 2026-11-15, `goldendict`
-and `nodejs26` included). That was wrong: `uninstall_before_upgrade` defaults to `false` and,
-apart from `veyon`, none of them sets it, so their upgrade never calls
-`pkg_act_off`. Their uninstall path has
-meanwhile been exercised with `off` in `56aac0e` and `68b27cc` (python313,
-embarcadero_devcpp, winrar, foxit_pdf_reader, p7zip).
-
-The roles whose upgrade really goes through `pkg_act_off` are postman, winscp,
-inkscape, putty, mysql_server and veyon. Run an upgrade of each on a test VM
-(install the previous release, then `<role>-on`) and check that the state save
-and restore around the uninstall leaves the install step running.
-
-`veyon` has run this path once in production: the upgrade 4.11.3 → 4.11.4
-(`1bd8558`, 2026-10-17) on the teacher station of a production lab went through
-cleanly. `putty` (0.83 to 0.85, `c65802c`) and `mysql_server` (9.7.0 to 9.7.2,
-`33b824f`) ran it on a VM on 2026-11-25. Left: winscp (its bump was tested on a clean
-host only), inkscape and postman; postman is portable with a "latest" URL, so it
-reinstalls at every run (`54c044b`) and has no previous release to start from.
-
 ## `pkg_act_off` does not stop declared services
 
 **Priority:** P2 — every uninstall relies on the vendor uninstaller stopping its own service  
