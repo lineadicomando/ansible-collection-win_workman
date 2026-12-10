@@ -1,4 +1,29 @@
 ---
+# Windows services the store on its own: an automatic repair at boot, an update
+# it installs, the cleanup of superseded packages. A repair queued behind that
+# waits with no bound and then works on a store that is still changing, and the
+# restart below would be held at shutdown by the same session. Wait for it to
+# end, then give up with the reasons rather than start (scan and check only
+# diagnose: they change nothing).
+- name: Wait for Windows to finish its own servicing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: servicing_wait
+  vars:
+    win_workman_servicing_wait_timeout: "{{ win_workman_wim_repair_servicing_wait }}"
+  when:
+    - win_workman_wim_repair_servicing_wait | int > 0
+
+- name: Fail when Windows is still servicing
+  ansible.builtin.fail:
+    msg: >-
+      Component servicing still busy after {{ win_workman_wim_repair_servicing_wait }} s:
+      {{ win_workman_servicing_state.result.reasons | default([]) | join('; ') }}.
+      Repair not started.
+  when:
+    - win_workman_wim_repair_servicing_wait | int > 0
+    - win_workman_servicing_state.result.busy | default(false) | bool
+
 # RestoreHealth cannot run with a reboot pending (CBS_E_PENDING): restart first,
 # as sfc does.
 - name: Check for pending reboot
@@ -305,12 +330,26 @@
   become_method: ansible.builtin.runas
   become_user: SYSTEM
   register: win_workman_wim_repair
+  # Bounded (0: not), so that a repair stuck downloading from Windows Update
+  # fails with the reason instead of holding up the run
+  async: "{{ win_workman_wim_repair_timeout | int }}"
+  poll: 15
   # Failed below, with the message: $Ansible.Failed alone gives "Unknown error"
   failed_when: false
 
+# No result: timed out, or the script did not run
+- name: Report a repair with no result
+  ansible.builtin.include_tasks: outcome.yaml
+  vars:
+    _win_workman_wim_name: ScanHealth/RestoreHealth
+    _win_workman_wim_outcome: "{{ win_workman_wim_repair }}"
+    _win_workman_wim_limit: "{{ win_workman_wim_repair_timeout }}"
+  when: win_workman_wim_repair.result.Status is not defined
+
 - name: Show repair result
   ansible.builtin.debug:
-    msg: "{{ win_workman_wim_repair.result.Message | default('no result') }}"
+    msg: "{{ win_workman_wim_repair.result.Message }}"
+  when: win_workman_wim_repair.result.Message is defined
 
 - name: Fail on a failed repair
   ansible.builtin.fail:

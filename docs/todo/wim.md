@@ -40,50 +40,6 @@ packages, the second reboot after a cumulative.
   Update does not serve the 1742 base payloads: a repair without a source cannot fix
   these. Expect more cases.
 
-## `wim-repair`: wait for idle servicing, and a time limit
-
-**Priority:** P1 — a repair competing with Windows servicing fixed 104 files out of 790
-and needed TiWorker killed by hand  
-**Status:** proposed 2026-12-10 at `9ba60c7` (v0.16.0), code read
-
-The case: `wim-repair` started at the minute Windows started an automatic repair (stuck
-over an hour downloading from Windows Update at 25 %) and a cumulative install
-(UpdateAgentLCU). The repair worked on a store that was still changing; finishing took
-killing DismHost and TiWorker and a reboot. The day after, 9 repairs out of 9 went
-through because servicing was checked by hand first (a few seconds on 8 PCs).
-
-What the code does (`roles/wim/tasks/act_repair.yaml`): `pending_restart` first (only
-the reboot flags, not TiWorker), then ScanHealth and RestoreHealth in one
-`win_powershell` as SYSTEM, **with no `async` and no time limit**.
-
-This revisits the choice "DISM and sfc diagnose rather than gate"
-(`pkg_utils/tasks/servicing_state.yaml`, `servicing_wait.yaml`) **for the repair only**:
-queueing is harmless for a scan, which changes nothing, but a repair queued behind an
-automatic repair waits without bound and then works on a store being modified; a deep
-cleanup in progress is servicing as well.
-
-What to change:
-
-1. Before RestoreHealth, and before the restart of a pending reboot (it would become a
-   shutdown held by servicing, see [restart](restart.md)), include
-   `pkg_utils/servicing_wait`; still busy at the deadline: fail the host with the
-   reasons and `since`, e.g. `Component servicing busy since 09:16: automatic repair
-   (1013), TiWorker. Repair not started.` A variable `win_workman_wim_repair_servicing_wait`
-   (true) keeps the old behaviour reachable.
-2. RestoreHealth bounded like scan and check: `async` with
-   `win_workman_wim_repair_timeout` (proposed 3600; 0 = no limit), on timeout the
-   `servicing_state` message of `outcome.yaml` ("DISM keeps running on the host until
-   it ends"). **Check first that `async` works with `become_user: SYSTEM` (runas)** on
-   `win_powershell`; if it does not, split ScanHealth (async, as the connecting user)
-   from RestoreHealth or run RestoreHealth through `pkg_utils/run_as_system`.
-3. `pkg_utils/servicing_wait.yaml`: reword the header (it is for actions Windows refuses
-   *or that must not run on a changing store*).
-
-Test on a VM: `DISM /Online /Cleanup-Image /ScanHealth` started by hand, then
-`wim-repair`: it waits, logs "dism running", starts afterwards. With
-`win_workman_servicing_wait_timeout=120` and a long session: fails in time with the
-reason. Healthy idle host: no change in behaviour or duration.
-
 ## `wim-scan`, `wim-repair`: the versions of the damaged components, and the source that fits
 
 **Priority:** P2 — three times out of three the right source was not the host's build;

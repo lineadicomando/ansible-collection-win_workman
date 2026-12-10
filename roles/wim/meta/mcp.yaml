@@ -20,6 +20,14 @@ defaults:
     type: int
     default: 2700
     description: "Seconds 'scan' and 'check' may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, another DISM, a servicing session). 0: no limit."
+  - var: win_workman_wim_repair_servicing_wait
+    type: int
+    default: 1800
+    description: "Seconds 'repair' waits for Windows to finish servicing the store on its own (automatic repair, update install, DISM, sfc) before it starts; still busy then, the host fails with the reasons. 0: no wait."
+  - var: win_workman_wim_repair_timeout
+    type: int
+    default: 5400
+    description: "Seconds 'repair' may take before the host fails, the message saying what component servicing was doing. DISM is not stopped. 0: no limit."
   - var: win_workman_restart
     type: bool
     default: true

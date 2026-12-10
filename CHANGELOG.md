@@ -5,6 +5,12 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.17.0** — `wim-repair` waits up to `win_workman_wim_repair_servicing_wait`
+  (1800 s) for Windows to finish servicing the component store on its own (automatic
+  repair, update install, DISM or sfc running) before it restarts or repairs, and fails
+  the host with the reasons if it is still busy then, repairing nothing; `0` restores the
+  old behaviour. The repair itself now fails after `win_workman_wim_repair_timeout`
+  (5400 s), saying what servicing was doing; DISM is not stopped; `0`: no limit.
 - **v0.15.0** — package roles force-close the programs listed in the new schema field
   `kill_processes` before an install (not when there is nothing to install) and before
   `off`; unsaved work in them is lost. Newly closed: Veyon Master and Configurator,

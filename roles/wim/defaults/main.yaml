@@ -16,3 +16,12 @@ win_workman_wim_repair_limit_access: true
 # repair: with an iso: source, the edition whose image is used: its index, its
 # name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
 win_workman_wim_repair_edition: ""
+# repair: seconds to wait for Windows to finish servicing the store on its own
+# (automatic repair, update install, cleanup, DISM or sfc running) before the
+# repair and its restart; still busy then: the host fails, repair not started.
+# 0: no wait, as before v0.17.0.
+win_workman_wim_repair_servicing_wait: 1800
+# repair: seconds ScanHealth and RestoreHealth may take before the host fails,
+# with what component servicing was doing (a repair stuck downloading from
+# Windows Update can hold on for hours). 0: no limit.
+win_workman_wim_repair_timeout: 5400

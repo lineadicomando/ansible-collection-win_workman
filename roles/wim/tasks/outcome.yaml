@@ -1,5 +1,5 @@
 ---
-# The end of scan and check: show the outcome and fail with it. A task that
+# The end of scan and check, and of a repair with no result: show the outcome and fail with it. A task that
 # returned no result (timed out, or the script did not run) is failed with
 # what component servicing was doing meanwhile: a DISM call waits behind an
 # automatic repair or another servicing session, and the reason is not in its
@@ -8,6 +8,8 @@
 # Set by the caller:
 #   _win_workman_wim_name     the DISM operation, for the messages (ScanHealth)
 #   _win_workman_wim_outcome  the registered result of its task
+#   _win_workman_wim_limit    its time limit in seconds (default
+#                             win_workman_wim_timeout)
 - name: Show the result
   ansible.builtin.debug:
     msg: "{{ _win_workman_wim_outcome.result.Message }}"
@@ -28,7 +30,7 @@
     _timed_out: "{{ (_win_workman_wim_outcome.msg | default('')) is search('timed out|did not complete within') }}"
     _message: >-
       {{ _win_workman_wim_outcome.result.Message
-         | default(_win_workman_wim_name ~ ' did not finish within ' ~ win_workman_wim_timeout
+         | default(_win_workman_wim_name ~ ' did not finish within ' ~ (_win_workman_wim_limit | default(win_workman_wim_timeout))
                    ~ ' s; DISM keeps running on the host until it ends.'
                    if _timed_out | bool
                    else _win_workman_wim_outcome.msg | default('no result')) }}

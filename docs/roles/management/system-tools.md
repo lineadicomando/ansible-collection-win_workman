@@ -43,6 +43,8 @@ DISM cmdlets).
 | `win_workman_wim_check_fail_on_repairable` | `true` | `check` fails on `Repairable`; `false` only reports |
 | `win_workman_wim_scan_fail_on_repairable` | `true` | the same for `scan` |
 | `win_workman_wim_timeout` | `2700` | seconds `scan` and `check` may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
+| `win_workman_wim_repair_servicing_wait` | `1800` | seconds `repair` waits for Windows to finish servicing the store on its own before it starts (and before its restart); still busy then, the host fails with the reasons and nothing is repaired. `0`: no wait |
+| `win_workman_wim_repair_timeout` | `5400` | seconds `repair` may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
 | `win_workman_restart` | `true` | `repair` restarts the host first when Windows has a reboot pending; `false` skips it |
 | `win_workman_wim_repair_source` | `""` | local source of `repair`; empty: Windows Update |
 | `win_workman_wim_repair_edition` | `""` | with an `iso:` source, the edition: index, name (`Windows 11 Pro`) or edition ID (`Professional`); empty: the host's own |
@@ -61,9 +63,20 @@ Component servicing busy: servicing session (TiWorker) since …`, from
 `pkg_utils/servicing_state`. The DISM call is not stopped: it runs on until it ends,
 and a step after it may find it still at work. The scan is not held back before it starts: servicing at
 work does not always block DISM (a scan runs beside an automatic repair that finds
-nothing), and waiting on it would delay healthy PCs for nothing. `repair` has no bound:
-stopping `RestoreHealth` half way is worse than waiting; with a reboot pending it
-restarts first, as `sfc` does, since `RestoreHealth` cannot run with one. A source is a path on the
+nothing), and waiting on it would delay healthy PCs for nothing.
+
+`repair` does wait: a repair queued behind an automatic repair, an update Windows
+installs or its cleanup of superseded packages waits with no bound and then works on a
+store that is still changing (seen: 104 files repaired out of 790), and its restart
+would be held at shutdown by the same session. It waits up to
+`win_workman_wim_repair_servicing_wait` for `pkg_utils/servicing_state` to be idle,
+then fails with the reasons (`Component servicing still busy after 1800 s: automatic
+repair of the component store since …. Repair not started.`). With a reboot pending it
+then restarts, as `sfc` does, since `RestoreHealth` cannot run with one. The repair runs
+bounded by `win_workman_wim_repair_timeout`; as for the scan, the bound stops the wait,
+not DISM, which runs on (an ISO source stays mounted until it ends).
+
+A source is a path on the
 host (no UNC), checked to exist: `wim:C:\Temp\install.wim:1` (or `esd:`, with the
 edition index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder with the
 components (a Windows directory or its WinSxS). An ISO is mounted only when the store is

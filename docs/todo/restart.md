@@ -148,7 +148,7 @@ From the same lab as [wim](wim.md):
 - `wim-repair` restarts first when `pending_restart` finds a reboot pending (v0.13.0),
   and `pending_restart` does not look at TiWorker: the most frequent case, a cumulative
   installed by Windows, leaves both a pending reboot and TiWorker at work. Covered by
-  item 3 here and by the servicing wait of `wim-repair` ([wim](wim.md)), which runs
+  item 3 here and, since v0.17.0, by the servicing wait of `wim-repair`, which runs
   before that restart.
 - Reboots with servicing idle went through on 9 hosts out of 9 in 2–3 minutes.
 - Reboots from the Veyon console hit the deep cleanup of the automatic maintenance
