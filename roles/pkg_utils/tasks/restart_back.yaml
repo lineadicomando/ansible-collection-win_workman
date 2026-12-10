@@ -1,0 +1,42 @@
+---
+# Part of restart.yaml: waits for the host to answer, then for the readiness
+# test, until _win_workman_restart_back_deadline (epoch seconds). Windows may
+# reboot again on its own after updates: a connection lost during the test
+# ends an until loop at once, so this file includes itself to wait again.
+- name: Drop the connection used before
+  ansible.builtin.meta: reset_connection
+
+- name: Wait for the host to answer on a new connection
+  ansible.builtin.wait_for_connection:
+    sleep: 5
+    timeout: "{{ _win_workman_restart_wait }}"
+  vars:
+    _win_workman_restart_wait: "{{ [_win_workman_restart_back_deadline | int - now().timestamp() | int, 30] | max }}"
+  timeout: "{{ _win_workman_restart_wait | int + 60 }}"
+
+- name: Wait for the host to be back from the restart
+  ansible.windows.win_shell: |
+    if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToFileTimeUtc() -le {{ _win_workman_restart_boot.stdout | trim | int }}) {
+      Write-Output 'The host has not restarted.'
+      exit 1
+    }
+    {{ _win_workman_restart_test }}
+  register: _win_workman_restart_back
+  # Ends at the deadline, so that running out is not shown as an error:
+  # restart.yaml decides on rc. An attempt takes at least the 5 s delay, so
+  # the retries outlast the deadline.
+  until: >-
+    _win_workman_restart_back.rc | default(1) | int == 0
+    or now().timestamp() | int >= _win_workman_restart_back_deadline | int
+  retries: "{{ [(_win_workman_restart_back_deadline | int - now().timestamp() | int) // 5 + 1, 1] | max }}"
+  delay: 5
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true
+  timeout: 120
+
+- name: Wait again after a lost connection
+  ansible.builtin.include_tasks: restart_back.yaml
+  when:
+    - _win_workman_restart_back.unreachable | default(false) | bool
+    - now().timestamp() | int < _win_workman_restart_back_deadline | int

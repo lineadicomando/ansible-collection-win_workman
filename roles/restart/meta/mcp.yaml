@@ -9,4 +9,25 @@ custom_actions:
       only one supported is pending: restart-if-pending restarts when a reboot is
       pending (CBS, WUA, PendingFileRenameOperations, WinSxS). A bare restart-if
       fails validation
+defaults:
+  - var: win_workman_restart_timeout
+    type: int
+    default: 600
+    description: Seconds to wait for the host after the reboot, until it is ready (sshd up, servicing idle).
+  - var: win_workman_restart_servicing_wait
+    type: int
+    default: 1800
+    description: "Seconds to wait, before rebooting, for an automatic repair, DISM or sfc to end: a shutdown would wait on them. Still busy then, the host fails and does not reboot."
+  - var: win_workman_restart_when_busy
+    type: str
+    default: fail
+    description: "force: reboot without waiting for that servicing."
+  - var: win_workman_restart_shutdown_timeout
+    type: int
+    default: 1800
+    description: Seconds the host may take to go down once the reboot is sent (updates installed at shutdown take minutes).
+  - var: win_workman_restart_stuck_minutes
+    type: int
+    default: 5
+    description: Minutes TiWorker may use no CPU while TrustedInstaller holds the shutdown (PRESHUTDOWN) before the host fails as held by stuck servicing.
 notes: "Does not install software. Use 'restart-if-pending' after updates or installs that require a reboot."

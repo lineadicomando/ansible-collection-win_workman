@@ -14,8 +14,9 @@
       shutdown.exe /s /t {{ win_workman_shutdown_timeout | int }} /f
       $code = $LASTEXITCODE
       $Ansible.Result = $code
-      # 1190: a shutdown is already scheduled, the host goes down all the same
-      if ($code -notin 0, 1190) { throw "shutdown.exe exited with $code" }
+      # 1190: a shutdown is already scheduled, 1115: one is in progress; the
+      # host goes down all the same
+      if ($code -notin 0, 1190, 1115) { throw "shutdown.exe exited with $code" }
   register: win_workman_shutdown_cmd
   when: win_workman_shutdown_ssh_check.state is defined
 

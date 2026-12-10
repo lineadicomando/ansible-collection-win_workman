@@ -1,0 +1,121 @@
+---
+# Part of restart.yaml: one cycle, about a minute, of watching the shutdown
+# from the controller. Includes itself until the host is going down; fails
+# when servicing holds the shutdown (TiWorker CPU time flat for
+# win_workman_restart_stuck_minutes after PRESHUTDOWN) or when the host still
+# answers after win_workman_restart_shutdown_timeout.
+- name: Wait for the port to close
+  ansible.builtin.wait_for:
+    host: "{{ _win_workman_restart_host }}"
+    port: "{{ _win_workman_restart_port | int }}"
+    state: stopped
+    timeout: 60
+  delegate_to: localhost
+  register: _win_workman_restart_port_state
+  failed_when: false
+
+# A host shutting down may refuse the connection or leave the command hanging:
+# neither fails the run, both mean "no reading this time".
+- name: Read what the shutdown is waiting on
+  ansible.windows.win_powershell:
+    script: |
+      $Ansible.Changed = $false
+      $os = Get-CimInstance Win32_OperatingSystem
+      $ti = @(Get-Process -Name TiWorker -ErrorAction SilentlyContinue | Sort-Object StartTime) | Select-Object -First 1
+
+      # The last PRESHUTDOWN of TrustedInstaller since boot, from the tail of
+      # CBS.log, which is open for writing: shared read. Since boot, not since
+      # the reboot was sent: a shutdown already held when it was sent (1115)
+      # entered PRESHUTDOWN before.
+      $since = $os.LastBootUpTime.ToString('yyyy-MM-dd HH:mm:ss')
+      $pre = ''
+      try {
+        $path = Join-Path $env:windir 'Logs\CBS\CBS.log'
+        $stream = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+        try {
+          if ($stream.Length -gt 1MB) { [void]$stream.Seek(-1MB, 'End') }
+          $text = (New-Object System.IO.StreamReader($stream)).ReadToEnd()
+        } finally {
+          $stream.Dispose()
+        }
+        $line = @($text -split "`r?`n" | Where-Object {
+            $_ -match 'SHUTDOWN_REASON_NOTIFICATION:PRESHUTDOWN' -and
+            $_.Substring(0, [math]::Min(19, $_.Length)) -ge $since
+          }) | Select-Object -Last 1
+        if ($line) { $pre = $line.Substring(0, 19) }
+      } catch {
+        $pre = ''
+      }
+
+      $Ansible.Result = @{
+        boot           = $os.LastBootUpTime.ToFileTimeUtc()
+        tiworker_cpu   = if ($ti) { [math]::Round($ti.TotalProcessorTime.TotalSeconds, 1) } else { -1 }
+        tiworker_since = if ($ti) { $ti.StartTime.ToString('yyyy-MM-dd HH:mm') } else { '' }
+        preshutdown    = $pre
+      }
+  register: _win_workman_restart_probe
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+  ignore_unreachable: true
+  timeout: 60
+  when: _win_workman_restart_port_state.state | default('') != 'stopped'
+
+# Down: the port closed, sshd refused the connection, or the host already
+# booted again (a reboot faster than the port check, or a forwarded port that
+# never closes). TiWorker CPU time counts as flat when it moved less than a
+# second between two readings.
+- name: Weigh what was read
+  ansible.builtin.set_fact:
+    _win_workman_restart_watch_down: >-
+      {{ _win_workman_restart_port_state.state | default('') == 'stopped'
+         or _win_workman_restart_probe.unreachable | default(false) | bool
+         or _win_workman_restart_probe.result.boot | default(0) | int > _win_workman_restart_boot.stdout | trim | int }}
+    _win_workman_restart_watch_last: "{{ _win_workman_restart_probe.result | default(_win_workman_restart_watch_last) }}"
+    _win_workman_restart_watch_cpu: "{{ _cpu if _cpu is not none else _win_workman_restart_watch_cpu }}"
+    _win_workman_restart_watch_cpu_since: >-
+      {{ _win_workman_restart_watch_cpu_since
+         if _cpu is none
+            or (_cpu | float >= 0 and _win_workman_restart_watch_cpu | float >= 0
+                and (_cpu | float - _win_workman_restart_watch_cpu | float) | abs < 1)
+         else now().timestamp() | int }}
+  vars:
+    _cpu: "{{ _win_workman_restart_probe.result.tiworker_cpu | default(none) }}"
+
+- name: Fail when servicing holds the shutdown
+  ansible.builtin.fail:
+    msg: >-
+      {{ ('Shutdown already in progress when the restart was requested at '
+          if _win_workman_restart_sent.result.rc | default(0) | int == 1115 else 'Restart requested at ')
+         ~ _win_workman_restart_sent.result.sent | default('?') }}, held by Windows
+      servicing: TrustedInstaller in PRESHUTDOWN since {{ _win_workman_restart_watch_last.preshutdown }},
+      waiting on TiWorker (running since {{ _win_workman_restart_watch_last.tiworker_since }}), which has
+      used no CPU for {{ _flat // 60 }} min. The host has not restarted. Ending TiWorker lets the
+      shutdown go on; shutdown /f is refused meanwhile (1115).
+  vars:
+    _flat: "{{ now().timestamp() | int - _win_workman_restart_watch_cpu_since | int }}"
+  when:
+    - not (_win_workman_restart_watch_down | bool)
+    - _win_workman_restart_watch_last.preshutdown | default('') | length > 0
+    - _win_workman_restart_watch_cpu | float >= 0
+    - _flat | int >= win_workman_restart_stuck_minutes | default(5) | int * 60
+
+- name: Fail when the host does not go down
+  ansible.builtin.fail:
+    msg: >-
+      Restart requested at {{ _win_workman_restart_sent.result.sent | default('?') }}: the host still
+      answers on port {{ _win_workman_restart_port }} after
+      {{ win_workman_restart_shutdown_timeout | default(1800) }} s and has not restarted.
+      {{ ('TrustedInstaller in PRESHUTDOWN since ' ~ _win_workman_restart_watch_last.preshutdown ~ '. ')
+         if _win_workman_restart_watch_last.preshutdown | default('') | length > 0 else '' }}
+      {{ ('TiWorker running since ' ~ _win_workman_restart_watch_last.tiworker_since ~ '.')
+         if _win_workman_restart_watch_last.tiworker_since | default('') | length > 0 else '' }}
+  when:
+    - not (_win_workman_restart_watch_down | bool)
+    - >-
+      now().timestamp() | int - _win_workman_restart_watch_start | int
+      >= win_workman_restart_shutdown_timeout | default(1800) | int
+
+- name: Watch for another minute
+  ansible.builtin.include_tasks: restart_watch.yaml
+  when: not (_win_workman_restart_watch_down | bool)

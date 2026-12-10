@@ -13,22 +13,41 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_restart_timeout` | `600` | seconds to wait for the host after the reboot |
+| `win_workman_restart_timeout` | `600` | seconds to wait for the host after the reboot, until it is ready |
+| `win_workman_restart_servicing_wait` | `1800` | seconds to wait, before rebooting, for servicing a shutdown would wait on; still busy then, the host fails and does not reboot |
+| `win_workman_restart_when_busy` | `fail` | `force`: reboot without that wait |
+| `win_workman_restart_shutdown_timeout` | `1800` | seconds the host may take to go down once the reboot is sent |
+| `win_workman_restart_stuck_minutes` | `5` | minutes TiWorker may use no CPU while it holds the shutdown before the host fails |
 
 ## Notes
 
-- The host counts as back when `sshd` runs, it has been up for 60 s and component
-  servicing (TrustedInstaller, TiWorker) has stayed idle for 20 s: after updates Windows
-  finishes installing at boot and may reboot again on its own once the logon screen is
-  up, and the next task would run into that reboot. A connection lost meanwhile only
-  makes `win_reboot` test again, until the timeout.
-- A command sent on an SSH connection that the host drops while shutting down (no FIN,
-  no RST) waits forever unless the client probes it: set
-  `ansible_ssh_common_args: "-o ServerAliveInterval=15 -o ServerAliveCountMax=4"` (next
-  to any other `-o`) in the inventory. Without it, a `win_reboot` still running after
-  twice `win_workman_restart_timeout` plus two minutes is stopped, the connection reset,
-  and the host counts as back only if its boot time is newer than before the reboot and
-  the test above passes on a new connection within the timeout.
+- **Before the reboot.** A shutdown waits for Windows servicing to finish: an automatic
+  repair of the component store stuck downloading from Windows Update held one for 14
+  minutes, until TiWorker was ended by hand. When an automatic repair, DISM or sfc is
+  at work, the reboot waits up to `win_workman_restart_servicing_wait`, then the host
+  fails without rebooting: `Restart not sent: Windows is still servicing the component
+  store after 1800 s, and a shutdown would wait on it: …`. A plain servicing session
+  (TiWorker, after updates) is only reported: the shutdown completes it.
+- **The shutdown** is watched from the controller: the port closing, or a newer boot
+  time, means the host went down. No SSH command stays open on a host going down. While
+  the port stays open, TiWorker's CPU time tells a shutdown that installs updates (it
+  moves) from one held by stuck servicing: TrustedInstaller in PRESHUTDOWN and TiWorker
+  without CPU for `win_workman_restart_stuck_minutes` fail the host with what was read
+  (`… held by Windows servicing: TrustedInstaller in PRESHUTDOWN since …, waiting on
+  TiWorker …, which has used no CPU for 5 min. The host has not restarted. Ending
+  TiWorker lets the shutdown go on; shutdown /f is refused meanwhile (1115).`). Nothing
+  is forced. CBS.log being written is no sign of progress: a stuck download logs the
+  same line every 2 seconds. A shutdown already in progress (1115) is watched the same
+  way; a scheduled one (1190) is aborted and the reboot sent again.
+- **After the reboot**, the host counts as back when its boot time is newer than before,
+  `sshd` runs, it has been up for 60 s and component servicing (TrustedInstaller,
+  TiWorker) has stayed idle for 20 s: after updates Windows finishes installing at boot
+  and may reboot again on its own once the logon screen is up, and the next task would
+  run into that reboot. A connection lost meanwhile only makes it wait again, until
+  `win_workman_restart_timeout`; past it the host fails saying what servicing was doing.
+- Set `ansible_ssh_common_args: "-o ServerAliveInterval=15 -o ServerAliveCountMax=4"`
+  (next to any other `-o`) in the inventory: a command on a connection that a host drops
+  without FIN or RST waits forever unless the client probes it.
 - `win_workman_restart: false` does not stop this role; it only stops the roles that
   reboot on their own (`wu`, `sfc`).
 - Before rebooting, `if-pending` prints the flags set and, for

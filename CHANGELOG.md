@@ -5,6 +5,17 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.18.0** — `restart`, and every role that reboots through it (`wu-run`, `sfc`,
+  `wim-repair`, `autologon`, `gcpw`), no longer uses `win_reboot`. Before rebooting it
+  waits up to `win_workman_restart_servicing_wait` (1800 s) for an automatic repair,
+  DISM or sfc to end, and fails the host without rebooting if they last
+  (`win_workman_restart_when_busy: force` reboots anyway). It watches the shutdown from
+  the controller and fails a host whose shutdown Windows servicing holds (TiWorker
+  without CPU for `win_workman_restart_stuck_minutes`, 5) or that is still up after
+  `win_workman_restart_shutdown_timeout` (1800 s), instead of waiting up to twice
+  `win_workman_restart_timeout`. An inventory that raised `win_workman_restart_timeout`
+  for slow updates keeps it for the wait after the reboot. `shutdown` accepts a shutdown
+  already in progress (1115).
 - **v0.17.0** — `wim-repair` waits up to `win_workman_wim_repair_servicing_wait`
   (1800 s) for Windows to finish servicing the component store on its own (automatic
   repair, update install, DISM or sfc running) before it restarts or repairs, and fails

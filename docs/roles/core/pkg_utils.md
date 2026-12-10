@@ -154,7 +154,7 @@ Files meant for roles to include. Inputs go in `vars:` of the `include_role`; th
 | `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single`, `_include_default` → `win_workman_profiles` |
 | `logoff` | log off every user session (any WTS state, not session 0 or system accounts) and wait for them to end; fails on timeout | `win_workman_logoff_timeout_seconds` |
 | `user_sessions` | list user sessions (any state); fails rather than return a partial list | → `win_workman_user_sessions` (`SessionId`, `UserName`, `State`) |
-| `restart` | `win_reboot`, back when sshd runs, uptime ≥ 60 s and TrustedInstaller/TiWorker idle for 20 s; a `win_reboot` hung past twice the timeout is cut and the host checked again on a new connection, against the boot time read before | `win_workman_restart_timeout` |
+| `restart` | waits first for servicing a shutdown would wait on (automatic repair, DISM, sfc), then fails without rebooting if it lasts; sends `shutdown /r` (1190: abort and resend; 1115: watch the shutdown in progress); watches the shutdown from the controller, failing when TrustedInstaller holds it (PRESHUTDOWN) and TiWorker uses no CPU; back when the boot time is newer, sshd runs, uptime ≥ 60 s and TrustedInstaller/TiWorker idle for 20 s, riding out a second reboot of Windows | `win_workman_restart_timeout`, `_servicing_wait`, `_when_busy`, `_shutdown_timeout`, `_stuck_minutes` |
 | `pending_restart` | reboot (through `restart`) only when CBS `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations` or `WinSxS\pending.xml` is set, logging why and the first 20 file operations | → `win_workman_pending_restart` |
 | `servicing_state` | read-only: whether component servicing is busy (TiWorker at work for over 2 min with CBS.log written in the last 5, `dism`/`DismHost`/`sfc` running, an automatic repair open: Setup event 1013 with AutomaticallyTriggered and no 1014 after it), why and since when, and the pending reboot flags of CBS. A diagnosis, not a gate | → `win_workman_servicing_state.result` (`busy`, `reasons`, `since`, `reboot_pending`) |
 | `servicing_wait` | wait, reading only, until `servicing_state` is not busy, checking every 30 s; does not fail. Used by `wu-run` and `wim-repair` | `win_workman_servicing_wait_timeout` (1800) → `win_workman_servicing_state.result` |
@@ -191,7 +191,11 @@ see `CLAUDE.md`.
 | `win_workman_portable_marker_name` | `.win_workman_source` | marker of a portable install ([providers](../../architecture.md#providers)) |
 | `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles; `detect_lang` overwrites it |
 | `win_workman_restart` | `true` | roles may reboot (read by `wu` and `sfc`; `restart.yaml` does not check it) |
-| `win_workman_restart_timeout` | `600` | seconds `restart` waits for the host |
+| `win_workman_restart_timeout` | `600` | seconds `restart` waits for the host after the reboot, until it is ready |
+| `win_workman_restart_servicing_wait` | `1800` | seconds `restart` waits, before rebooting, for an automatic repair, DISM or sfc to end |
+| `win_workman_restart_when_busy` | `fail` | `force`: reboot without that wait |
+| `win_workman_restart_shutdown_timeout` | `1800` | seconds the host may take to go down (updates installed at shutdown) |
+| `win_workman_restart_stuck_minutes` | `5` | minutes of TiWorker without CPU, shutdown held at PRESHUTDOWN, before `restart` fails |
 | `win_workman_logoff_timeout_seconds` | `300` | seconds `logoff` waits for the sessions to end |
 | `win_workman_installer_wait_timeout` | `120` | seconds `wait_installer` waits; TiWorker is not waited for |
 | `win_workman_installer_retry_codes` | `[1601, 1618]` | `win_package` codes meaning "installer busy" |

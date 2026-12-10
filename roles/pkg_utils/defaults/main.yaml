@@ -7,7 +7,20 @@ win_workman_portable_path: C:\PortableApps
 win_workman_portable_marker_name: .win_workman_source
 win_workman_default_lang: "en_US"
 
+# restart: seconds to wait for the host after the reboot, until it is ready.
 win_workman_restart_timeout: 600
+# restart: seconds to wait, before sending the reboot, for servicing that a
+# shutdown would wait on without ending it (an automatic repair of the
+# component store, DISM or sfc running); still busy then, the host fails and
+# no reboot is sent, unless win_workman_restart_when_busy is force.
+win_workman_restart_servicing_wait: 1800
+win_workman_restart_when_busy: fail
+# restart: seconds the host may take to go down once the reboot is sent;
+# updates installed at shutdown take minutes.
+win_workman_restart_shutdown_timeout: 1800
+# restart: minutes TiWorker may use no CPU while TrustedInstaller holds the
+# shutdown (PRESHUTDOWN) before the host fails as held by stuck servicing.
+win_workman_restart_stuck_minutes: 5
 # Seconds logoff waits for the user sessions it logged off to end.
 win_workman_logoff_timeout_seconds: 300
 win_workman_restart: true

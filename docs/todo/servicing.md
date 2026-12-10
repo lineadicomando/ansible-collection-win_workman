@@ -82,7 +82,7 @@ installs on its own; the report lists the UpdateAgentLCU install.
 A teacher restarted a class twice from the Veyon console (1074 by `veyon-server.exe` for
 SYSTEM) during the automatic maintenance's deep cleanup, 6–11 minutes after it began.
 Not the cause of the damage (a host whose cleanup ran undisturbed had it too), but the
-same situation as [restart](restart.md), outside the runs. In `docs/roles/catalog/veyon.md`:
+same situation as a `restart` held by servicing (handled by the role since v0.18.0), outside the runs. In `docs/roles/catalog/veyon.md`:
 a restart or shutdown from Veyon does not check Windows servicing. Look whether Veyon
 can replace its built-in restart with a custom command that reads `servicing_state`
 first; if not, a note for teachers.

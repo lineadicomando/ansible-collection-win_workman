@@ -1,20 +1,42 @@
 ---
-# The host counts as back once sshd runs, it has been up a minute and component
-# servicing has stayed idle for 20 seconds: no TrustedInstaller, no TiWorker.
-# After updates, Windows finishes their install at boot and may reboot again on
-# its own once the logon screen is already there; waiting for servicing to be
-# idle keeps the next task from running into that reboot. A connection lost
-# meanwhile only makes win_reboot try the test again, until the timeout.
+# Reboots the host and waits until it is really back.
 #
-# win_reboot bounds its polling, not a single command: a command sent on an SSH
-# connection that the host drops while shutting down (no FIN, no RST) waits on
-# the socket forever unless the client sends ServerAliveInterval probes. The
-# task timeout turns that hang into a failure, and the rescue checks again on
-# a fresh connection, comparing the boot time read before the reboot so that a
-# host that never went down is not taken for one that came back.
+# Before: Windows servicing that a shutdown does not complete (an automatic
+# repair of the component store, DISM or sfc running) holds the shutdown at
+# PRESHUTDOWN for as long as it lasts: a repair stuck downloading held one for
+# 14 minutes, until TiWorker was killed by hand. The reboot is sent only once
+# that servicing has ended, waiting up to win_workman_restart_servicing_wait;
+# win_workman_restart_when_busy: force sends it anyway. A plain servicing
+# session (TiWorker) is only reported: after updates the shutdown completes it.
+#
+# The shutdown is watched from the controller (restart_watch.yaml), so no SSH
+# command is left pending on a host going down: the port closing, or a newer
+# boot time, means the host went down. While the port stays open, TiWorker's
+# CPU time tells a shutdown that installs updates (it moves) from one held by
+# stuck servicing (flat after PRESHUTDOWN): the latter fails after
+# win_workman_restart_stuck_minutes, with what was read. CBS.log being written
+# is no sign of progress: a stuck download logs the same line every 2 seconds.
+#
+# After: the host counts as back once sshd runs, it has been up a minute and
+# component servicing has stayed idle for 20 seconds: no TrustedInstaller, no
+# TiWorker. After updates, Windows finishes their install at boot and may
+# reboot again on its own once the logon screen is already there; waiting for
+# servicing to be idle keeps the next task from running into that reboot.
+#
+# Every remote task has a timeout of its own: none can hang the run.
 - name: Restart
   vars:
     _win_workman_restart_timeout: "{{ win_workman_restart_timeout | default(600) | int }}"
+    _win_workman_restart_host: "{{ ansible_host | default(inventory_hostname) }}"
+    _win_workman_restart_port: >-
+      {{ ansible_port | default(
+           22 if ansible_connection | default('ssh') == 'ssh'
+           else (5986 if ansible_winrm_scheme | default('http') == 'https' else 5985)
+         ) }}
+    # Reasons of servicing_state.ps1 that a shutdown waits on without ending them
+    _win_workman_restart_holding: >-
+      {{ _win_workman_restart_servicing.result.reasons | default([])
+         | select('search', '(?i)^(automatic repair|(dism|dismhost|sfc)[.]exe running)') | list }}
     _win_workman_restart_test: |
       function Test-Servicing {
         (Get-Service -Name TrustedInstaller).Status -ne 'Stopped' -or
@@ -27,50 +49,123 @@
       if (Test-Servicing) { exit 1 }
       exit 0
   block:
+    - name: Wait for servicing that the shutdown would wait on
+      ansible.windows.win_powershell:
+        script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"
+      vars:
+        _win_workman_restart_retries: "{{ [win_workman_restart_servicing_wait | default(1800) | int // 30, 0] | max }}"
+      register: _win_workman_restart_servicing
+      # Also true on the last attempt, so that running out is not shown as an
+      # error: the task below decides
+      until: >-
+        _win_workman_restart_holding | length == 0
+        or _win_workman_restart_servicing.attempts | default(1) | int > _win_workman_restart_retries | int
+      retries: "{{ _win_workman_restart_retries }}"
+      delay: 30
+      changed_when: false
+      failed_when: false
+      timeout: 120
+      when: win_workman_restart_when_busy | default('fail') != 'force'
+
+    - name: Fail when that servicing is still at work
+      ansible.builtin.fail:
+        msg: >-
+          Restart not sent: Windows is still servicing the component store after
+          {{ win_workman_restart_servicing_wait | default(1800) }} s, and a shutdown would wait on it:
+          {{ _win_workman_restart_holding | join('; ') }}.
+          win_workman_restart_when_busy: force restarts anyway.
+      when:
+        - win_workman_restart_when_busy | default('fail') != 'force'
+        - _win_workman_restart_holding | length > 0
+
+    - name: Report servicing the shutdown will complete
+      ansible.builtin.debug:
+        msg: >-
+          Component servicing at work, the shutdown may take longer:
+          {{ _win_workman_restart_servicing.result.reasons | join('; ') }}
+      when:
+        - _win_workman_restart_servicing.result.reasons | default([]) | length > 0
+        - _win_workman_restart_holding | length == 0
+
     - name: Read the boot time before the restart
       ansible.windows.win_shell: (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToFileTimeUtc()
       register: _win_workman_restart_boot
       changed_when: false
       timeout: 120
 
-    # Worst case of win_reboot: both waits (boot time, test command) use up the
-    # timeout, plus the delays and the backoff of the last attempt.
-    - name: Restart
-      ansible.windows.win_reboot:
-        reboot_timeout: "{{ _win_workman_restart_timeout }}"
-        pre_reboot_delay: 10
-        post_reboot_delay: 5
-        test_command: "{{ _win_workman_restart_test }}"
-      timeout: "{{ _win_workman_restart_timeout | int * 2 + 120 }}"
+    # 1190: a shutdown is already scheduled, maybe not a reboot: abort it and
+    # send ours. 1115: a shutdown is already in progress: watch it. A connection
+    # lost while sending counts as sent: the watch tells.
+    - name: Send the reboot
+      ansible.windows.win_powershell:
+        script: |
+          $comment = 'Reboot initiated by Ansible'
+          $sent = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+          $output = & shutdown.exe /r /t 10 /c $comment 2>&1
+          $code = $LASTEXITCODE
+          if ($code -eq 1190) {
+            & shutdown.exe /a 2>&1 | Out-Null
+            $output = & shutdown.exe /r /t 10 /c $comment 2>&1
+            $code = $LASTEXITCODE
+          }
+          $Ansible.Changed = $true
+          $Ansible.Result = @{ rc = $code; sent = $sent; output = "$output".Trim() }
+      register: _win_workman_restart_sent
+      failed_when: false
+      ignore_unreachable: true
+      timeout: 60
 
-  rescue:
-    # Without the boot time there is no telling whether the host went down.
-    - name: Fail when the boot time could not be read
+    - name: Fail when the reboot was refused
       ansible.builtin.fail:
-        msg: "{{ ansible_failed_result.msg | default('The boot time could not be read.') }}"
-      when: _win_workman_restart_boot is not defined or _win_workman_restart_boot is failed
+        msg: >-
+          shutdown.exe refused the reboot ({{ _win_workman_restart_sent.result.rc }}):
+          {{ _win_workman_restart_sent.result.output }}
+      when: _win_workman_restart_sent.result.rc | default(0) | int not in [0, 1115]
 
-    # Inherits the dispatcher's when: ansible-core warns that meta ignores it,
+    - name: Report a shutdown already in progress
+      ansible.builtin.debug:
+        msg: A shutdown was already in progress (1115); watching it.
+      when: _win_workman_restart_sent.result.rc | default(0) | int == 1115
+
+    # Inherits the caller's when: ansible-core warns that meta ignores it,
     # harmless since this file runs only once that condition already held.
-    - name: Drop the connection used across the restart
+    - name: Drop the connection used before the shutdown
       ansible.builtin.meta: reset_connection
 
-    - name: Wait for the host to answer on a new connection
-      ansible.builtin.wait_for_connection:
-        sleep: 5
-        timeout: "{{ _win_workman_restart_timeout }}"
-      timeout: "{{ _win_workman_restart_timeout | int + 60 }}"
+    - name: Start watching the shutdown
+      ansible.builtin.set_fact:
+        _win_workman_restart_watch_start: "{{ now().timestamp() | int }}"
+        _win_workman_restart_watch_down: false
+        _win_workman_restart_watch_cpu: -1
+        _win_workman_restart_watch_cpu_since: "{{ now().timestamp() | int }}"
+        _win_workman_restart_watch_last: {}
 
-    - name: Wait for the host to be back from the restart
-      ansible.windows.win_shell: |
-        if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToFileTimeUtc() -le {{ _win_workman_restart_boot.stdout | trim | int }}) {
-          Write-Output 'The host has not restarted.'
-          exit 1
-        }
-        {{ _win_workman_restart_test }}
-      register: _win_workman_restart_back
-      until: _win_workman_restart_back is succeeded
-      retries: "{{ [_win_workman_restart_timeout | int // 30, 1] | max }}"
-      delay: 5
+    - name: Watch the shutdown
+      ansible.builtin.include_tasks: restart_watch.yaml
+
+    - name: Set how long the host has to come back
+      ansible.builtin.set_fact:
+        _win_workman_restart_back_deadline: "{{ now().timestamp() | int + _win_workman_restart_timeout | int }}"
+
+    - name: Wait for the host to be back
+      ansible.builtin.include_tasks: restart_back.yaml
+
+    - name: Read what keeps the host from being ready
+      ansible.windows.win_powershell:
+        script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"
+      register: _win_workman_restart_after
       changed_when: false
+      failed_when: false
+      ignore_unreachable: true
       timeout: 120
+      when: _win_workman_restart_back.rc | default(1) | int != 0
+
+    - name: Fail when the host is not back
+      ansible.builtin.fail:
+        msg: >-
+          {{ 'The host has not restarted.'
+             if (_win_workman_restart_back.stdout | default('')) is search('has not restarted')
+             else 'The host restarted but was not ready within ' ~ _win_workman_restart_timeout ~ ' s.' }}
+          {{ ('Component servicing busy: ' ~ (_win_workman_restart_after.result.reasons | join('; ')) ~ '.')
+             if _win_workman_restart_after.result.reasons | default([]) | length > 0 else '' }}
+      when: _win_workman_restart_back.rc | default(1) | int != 0
