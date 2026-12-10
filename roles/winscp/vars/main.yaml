@@ -21,7 +21,7 @@ win_workman_winscp_schema:
       checksum: sha256:6f13955925447f0714bc8e6de9e9be7e59e5352422284c27f4ff0ad9c68cda6c
   shortcuts:
     - description: "WinSCP"
-      src: '%ProgramFiles%\WinSCP\WinSCP.exe'
+      src: '%ProgramFiles(x86)%\WinSCP\WinSCP.exe'
       dest: '%Public%\Desktop\WinSCP.lnk'
-      icon: '%ProgramFiles%\WinSCP\WinSCP.exe,0'
-      directory: '%ProgramFiles%\WinSCP'
+      icon: '%ProgramFiles(x86)%\WinSCP\WinSCP.exe,0'
+      directory: '%ProgramFiles(x86)%\WinSCP'
