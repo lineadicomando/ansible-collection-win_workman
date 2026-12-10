@@ -4,14 +4,21 @@
 # most win_workman_servicing_wait_timeout seconds. Does not fail: the caller
 # reads win_workman_servicing_state.result (busy, reasons, since,
 # reboot_pending) and decides. For an action that Windows refuses while it is
-# servicing, such as a Windows Update install (0x80240016), not for DISM or
-# sfc, which only queue.
+# servicing, such as a Windows Update install (0x80240016), or that must not
+# work on a store still changing (DISM RestoreHealth); not for a DISM scan or
+# sfc, which only queue and change nothing.
 - name: Wait for component servicing to be idle
   ansible.windows.win_powershell:
     script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"
+  vars:
+    _win_workman_servicing_retries: "{{ [win_workman_servicing_wait_timeout | default(1800) | int // 30, 0] | max }}"
   register: win_workman_servicing_state
-  until: not (win_workman_servicing_state.result.busy | default(true) | bool)
-  retries: "{{ [win_workman_servicing_wait_timeout | default(1800) | int // 30, 0] | max }}"
+  # Also true on the last attempt: a loop that runs out is shown as an error
+  # ("Unknown error") even with failed_when false, and the wait is no failure
+  until: >-
+    not (win_workman_servicing_state.result.busy | default(true) | bool)
+    or win_workman_servicing_state.attempts | default(1) | int > _win_workman_servicing_retries | int
+  retries: "{{ _win_workman_servicing_retries }}"
   delay: 30
   changed_when: false
   failed_when: false
