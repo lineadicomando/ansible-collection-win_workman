@@ -7,7 +7,9 @@ of its inventory on cockpit-fleet
 **Status:** proposed 2026-12-09 at `77dd6ae` (v0.13.0), from two cases reported by the
 Fleet operator; code of the collection, of `ansible.windows` 3.6.1 and of ansible-core
 2.20.4 read, nothing reproduced on a VM yet. Updated 2026-12-10 at `9ba60c7` (v0.16.0)
-with a second report (see the end); the Fleet run log of case 2 is still missing
+with a second report (see the end), and the same day with the Fleet run log and
+configuration of both cases: the missing task timeout is explained (see below); ready
+to implement
 
 ## The two cases
 
@@ -16,7 +18,7 @@ with a second report (see the end); the Fleet run log of case 2 is still missing
    TrustedInstaller, "Operating System: Upgrade (Planned)"), came back in seconds, and
    the run stayed on the task until cancelled after 84 minutes. No session of the run on
    the host after the reboot. No `ServerAliveInterval` in the SSH args.
-2. **v0.12.3** (with the task timeout and the rescue of `692de27`), a laptop on Wi-Fi,
+2. **v0.12.4** (with the task timeout and the rescue of `692de27`), a laptop on Wi-Fi,
    with `ServerAliveInterval=15 ServerAliveCountMax=4`: an automatic component repair
    was stuck downloading from Windows Update (TiWorker at 25 %, no CPU). The restart
    was accepted (1074 by `shutdown.exe` at +0:00), TrustedInstaller entered
@@ -25,6 +27,31 @@ with a second report (see the end); the Fleet run log of case 2 is still missing
    `shutdown /r /f` was refused with **1115** (`ERROR_SHUTDOWN_IN_PROGRESS`). Killing
    TiWorker by hand let the shutdown go on (+14 min); the run still showed no output at
    +31 min and was cancelled.
+
+Fleet log and configuration (obtained 2026-12-10):
+
+- Case 1: v0.11.0 (no task timeout, no rescue), `win_workman_restart_timeout` not set
+  (600), no keepalive when the run started. Explained by the missing bound.
+- Case 2: v0.12.4, verbosity 1, no `serial`, one host. **The inventory sets
+  `win_workman_restart_timeout: 2400`** in `group_vars/all` ("40 minutes per reboot" for
+  updates), so the task timeout was `2 × 2400 + 120 = 4920 s` (82 min); the run was
+  cancelled after 1849 s, before it could fire. No rescue task in the output. The rescue
+  would have tried the readiness test `2400 // 30 = 80` times.
+- Case 2 on the host, minute by minute (from + the restart command):
+  - +0:00 1074 by `shutdown.exe` for the connecting user, "Reboot initiated by
+    Ansible";
+  - +0:34 CBS `Trusted Installer is shutting down because:
+    SHUTDOWN_REASON_NOTIFICATION:PRESHUTDOWN`;
+  - +0:34 to +13:30 CBS writes `FCAcquirerWUClient: WULib DownloadProgress: [25 / 100]`
+    **every 2 seconds**, while **TiWorker CPU time stays at 3326 s** in three reads over
+    four minutes; boot time unchanged, RebootPending set;
+  - +10:00 `shutdown /r /f /t 10` refused: rc 1115, "È in corso l'arresto del sistema."
+    (localised);
+  - +13:32 TiWorker killed by hand (it ran since boot, three hours earlier); +13:32 6006,
+    +13:38 OS stopped, +13:59 new boot, +14:19 6005;
+  - +16:59 a `wim-repair` started by **another Fleet run on the same host** while the
+    restart was still open; it kept DISM busy until +26. The restart's readiness test
+    (servicing idle for 20 s) could not pass in that window.
 
 ## What the code says
 
@@ -44,18 +71,14 @@ with a second report (see the end); the Fleet run log of case 2 is still missing
 - **Fleet's SSH args** (`backend/cockpit_fleet/runner.py`): `ANSIBLE_SSH_ARGS` =
   `ControlMaster=auto ControlPersist=60s` + host-key options; `ansible_ssh_common_args`
   is appended, so the master gets the keepalive too. Not the cause.
-- **The task timeout should have fired in case 2.** `restart.yaml` sets
-  `timeout: 2 * win_workman_restart_timeout + 120` (1320 s by default) on `win_reboot`.
-  In ansible-core 2.20 it is a SIGALRM around `handler.run()`, raising `TaskTimeoutError`
-  (a `BaseException`, so the `except Exception` of `_reboot.py` and of the ssh retry
-  wrapper do not swallow it), and `win_reboot` makes no remote tmp, so `cleanup()` sends
-  nothing. Yet at +31 min the run showed nothing past the task start. Not explained;
-  candidates: `win_workman_restart_timeout` raised in that inventory (task timeout
-  = 2× it), an older ansible-core on the controller, the rescue loop still running (up to
-  20 attempts of the test) with its output not shown by Fleet. **First step: get from the
-  Fleet operator the stdout/`events.jsonl` of the case-2 run, the value of
-  `win_workman_restart_timeout` for that inventory, and `ansible --version` on the
-  controller.**
+- **The task timeout works but scales with the wrong variable.** `restart.yaml` sets
+  `timeout: 2 * win_workman_restart_timeout + 120` on `win_reboot` (in ansible-core 2.20
+  a SIGALRM around `handler.run()`, raising `TaskTimeoutError`, a `BaseException` that
+  `_reboot.py` does not swallow). Case 2 was cancelled before it fired: the inventory
+  had raised `win_workman_restart_timeout` to 2400 for reboots that install updates, which
+  made the bound 82 minutes. Inventories raise that variable for good reasons (long
+  boots after updates), so a held shutdown needs its own, shorter bound and a progress
+  check, not a larger multiple.
 - **Nothing tells "shutdown held by servicing" apart.** The role waits the same way for
   a shutdown that installs updates (minutes, normal: case 1, and every `wu-run` round)
   and for one that will never end (case 2). `pkg_utils/tasks/servicing_state.yaml`
@@ -85,7 +108,8 @@ comparison as they are.
    - `ansible.builtin.wait_for` delegated to localhost on `ansible_host`/`ansible_port`,
      `state: stopped`, bounded by `win_workman_restart_shutdown_timeout` (new, default
      900 like `win_workman_shutdown_wait_timeout`, sized for update installs at
-     shutdown); `failed_when: false`, then decide below;
+     shutdown), **independent of `win_workman_restart_timeout`**, which inventories
+     raise for slow boots (2400 in case 2); `failed_when: false`, then decide below;
    - then the existing tail: `wait_for_connection`, boot time > the one read before,
      readiness test, all bounded by `win_workman_restart_timeout` and a task `timeout:`
      on every remote task.
@@ -95,13 +119,20 @@ comparison as they are.
 2. **Recognise a shutdown held by servicing.** When the port has stayed open past the
    bound and the boot time is unchanged, run `servicing_state.ps1` (short `timeout:`)
    and, if possible, look for the CBS line `PRESHUTDOWN` since the command and for
-   TiWorker CPU time not moving over ~30 s. Fail with an explicit message, e.g.
-   `Restart requested at <time> but held by Windows servicing (TiWorker since <time>,
-   CBS in PRESHUTDOWN, automatic repair open); the host has not restarted`. Force
-   nothing: killing TiWorker or `shutdown /f` is the operator's choice. A slow but
-   progressing shutdown (CBS.log being written, TiWorker using CPU) keeps waiting up to
-   the bound. A pending-shutdown host also refuses some commands: the diagnosis must not
-   fail the task by itself (`failed_when: false`, message built from what was read).
+   TiWorker CPU time not moving. Fail with an explicit message, e.g.
+   `Restart requested at <time> but held by Windows servicing (TiWorker since <time>, no
+   CPU for <n> min, CBS in PRESHUTDOWN, automatic repair open); the host has not
+   restarted`. Force nothing: killing TiWorker (case 2: the shutdown went on within a
+   second) or `shutdown /f` (refused with 1115 during PRESHUTDOWN) is the operator's
+   choice; the message can say the first one works. A pending-shutdown host also refuses
+   some commands: the diagnosis must not fail the task by itself (`failed_when: false`,
+   message built from what was read).
+   **Progress is TiWorker CPU time, not CBS.log writes**: in case 2 CBS.log was written
+   every 2 s with the same `DownloadProgress: [25 / 100]` line while TiWorker's CPU time
+   did not move for minutes. Poll the port and, every ~60 s while it stays open, read
+   TiWorker CPU time on a short connection; flat for `win_workman_restart_stuck_minutes`
+   (proposed 5) after PRESHUTDOWN: fail then, without waiting for the full bound. A
+   shutdown that installs updates (case 1) has TiWorker using CPU and keeps waiting.
 3. **Read servicing before the restart**: `servicing_state` before the command, and
    split its reasons (decided 2026-12-10):
    - **gate** on what does not end by itself at shutdown: an automatic repair open
@@ -114,9 +145,13 @@ comparison as they are.
      there would break `wu-run` and `sfc`.
    The second report proposed to gate on every busy reason by default; that is the
    part not taken.
-4. **`shutdown` role**: accept 1115 in `act_on.yaml` (host already going down) and go on
+4. **After the reboot**, when the readiness test runs out, say why with
+   `servicing_state` (case 2: a DISM started by another run on the same host kept it
+   busy). Two runs on one host at once is a cockpit-fleet matter (no per-host exclusion
+   between runs); the role only reports it.
+5. **`shutdown` role**: accept 1115 in `act_on.yaml` (host already going down) and go on
    to `wait_offline`.
-5. **Docs**: `docs/roles/management/restart.md`, `docs/roles/core/pkg_utils.md`
+6. **Docs**: `docs/roles/management/restart.md`, `docs/roles/core/pkg_utils.md`
    (row `restart` and variables), `roles/restart/meta/mcp.yaml`, CHANGELOG; in the
    project repo, `docs/` and the skill `win-edulab-mcp` if they describe how restart
    waits.
