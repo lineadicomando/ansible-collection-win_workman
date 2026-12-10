@@ -1,0 +1,5 @@
+---
+- name: Run the w32time action
+  ansible.builtin.include_tasks: w32time.yaml
+  vars:
+    win_workman_w32time_action: "off"

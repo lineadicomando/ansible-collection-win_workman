@@ -116,6 +116,7 @@ also what `get_role_info` returns.
 | [`autoshutdown`](roles/management/autoshutdown.md) | scheduled task shutting the host down at set times | `on`, `off`, `info` |
 | [`wol`](roles/management/system-tools.md#wol) | Wake-on-LAN from the controller | `on` |
 | [`ping`](roles/management/system-tools.md#ping) | connectivity test | `on` |
+| [`w32time`](roles/management/w32time.md) | Windows Time: NTP servers or domain hierarchy, resync, offset check | `info`, `on`, `resync`, `off` |
 | **Network and access** | | |
 | [`domain`](roles/management/domain.md) | Active Directory join, leave, status | `status`, `join`, `leave`, `on`, `off` |
 | [`openssh`](roles/management/openssh.md) | OpenSSH Server: info, MSI upgrade, hardening (`secure_ssh`: deprecated alias) | `info`, `update`, `harden`, `unharden`, `on`, `off` |

@@ -1,0 +1,44 @@
+# ==============================================================================
+#  Windows Time service (W32Time)
+#      - HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters   Type, NtpServer
+#      - HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Config       Min/MaxPollInterval,
+#                                                                    Max{Pos,Neg}PhaseCorrection
+#      - HKLM\SOFTWARE\Policies\Microsoft\W32Time                    Group Policy (wins)
+#  The work is in files/w32time.ps1.
+# ==============================================================================
+---
+win_workman_w32time_schema:
+  name: Windows Time
+  role: lineadicomando.win_workman.w32time
+  default_action: info
+
+win_workman_w32time_modes:
+  - auto
+  - ntp
+  - domain
+
+# A task argument (w32time-on-ntp) wins over win_workman_w32time_mode.
+win_workman_w32time_requested_mode: >-
+  {{
+    (win_workman_task_argv | default([]))[2]
+    if ((win_workman_task_argv | default([]) | length) > 2)
+    else win_workman_w32time_mode
+  }}
+
+win_workman_w32time_server_list: >-
+  {{
+    (win_workman_w32time_servers.split(',') if win_workman_w32time_servers is string
+     else win_workman_w32time_servers)
+    | map('string') | map('trim') | select | list
+  }}
+
+# What off restores: the values of an untouched Windows 11 25H2, read on a
+# workgroup host and on a domain member (Samba AD DC).
+win_workman_w32time_windows_defaults:
+  ntp:
+    servers: "time.windows.com,0x9"
+    min_poll: 10
+    max_poll: 15
+  domain:
+    min_poll: 10
+    max_poll: 15

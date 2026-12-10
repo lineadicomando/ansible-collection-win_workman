@@ -257,6 +257,21 @@ Variables:
 - `win_workman_visual_effects_profiles_include_default` bool (default `True`): Apply to the default user profile (new user template)
 Notes: Per-user setting written into each profile hive, so it applies at the next logon. Profiles of users currently logged in are skipped: set and reset force a logoff first. No reboot required. minimal is worth it on old hardware with integrated graphics and little RAM.
 
+### w32time: Windows Time
+
+- `w32time-info`: Read only (default action): mode, source, offset measured against it, last sync, clock jumps since boot and a verdict (ok, offset, stale, cmos, unreachable, dc_no_ntp, policy)
+- `w32time-on`: Configure the time source for the host (ntp servers in client mode on a workgroup host, the domain hierarchy on a domain member), set the service to automatic (delayed start), then resync. A mode can be passed as argument, e.g. w32time-on-ntp
+- `w32time-resync`: Resync now and wait until the offset is within win_workman_w32time_max_offset; corrects any offset by stepping the clock, moving the phase limits of W32Time for the resync only
+- `w32time-off`: Back to the Windows defaults for the host (time.windows.com on a workgroup host, the domain hierarchy on a member)
+Variables:
+- `win_workman_w32time_mode` str (default `auto`): auto (domain members follow the domain, other hosts the NTP servers), ntp or domain
+- `win_workman_w32time_servers` list (default `['time.windows.com']`): NTP servers of the ntp mode; a comma-separated string also works
+- `win_workman_w32time_poll_interval` int (default `3600`): Longest interval between polls in the ntp mode, seconds (64-65536), rounded down to a power of two
+- `win_workman_w32time_override_domain` bool (default `False`): Allow the ntp mode on a domain member
+- `win_workman_w32time_max_offset` int (default `2`): Seconds of offset above which info reports the host out of sync and resync fails
+- `win_workman_w32time_resync_timeout` int (default `60`): Seconds resync waits for the clock to come within the offset
+Notes: Domain members keep the domain hierarchy unless ntp is asked with win_workman_w32time_override_domain: a DC that gives no time is a DC problem (chrony or ntpd with ntp_signd on a Samba DC), reported by info as dc_no_ntp. With web_lock on, a server outside the lab network is blocked: allow it or use one inside. Group Policy on W32Time wins: on and off then write nothing.
+
 ### wallpaper: Wallpaper Management
 
 - `wallpaper-on`: Copy the wallpaper, apply it to every local profile and lock it on that file (set + lock). Forces a logoff of the interactive sessions first.

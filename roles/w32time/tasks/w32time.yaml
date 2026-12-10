@@ -1,0 +1,70 @@
+---
+# The work is in files/w32time.ps1, header included
+- name: Validate the w32time variables
+  ansible.builtin.assert:
+    that:
+      - win_workman_w32time_requested_mode in win_workman_w32time_modes
+      - win_workman_w32time_server_list | length > 0
+      - win_workman_w32time_server_list | reject('match', '^[A-Za-z0-9.:_-]+$') | list | length == 0
+      - win_workman_w32time_poll_interval | int >= 64
+      - win_workman_w32time_poll_interval | int <= 65536
+      - win_workman_w32time_max_offset | float > 0
+      - win_workman_w32time_resync_timeout | int > 0
+    fail_msg: >-
+      w32time: the mode must be one of {{ win_workman_w32time_modes | join(', ') }}
+      (got '{{ win_workman_w32time_requested_mode }}'), the servers host names or
+      addresses (got {{ win_workman_w32time_server_list }}), the poll interval
+      64-65536 s, max_offset and resync_timeout above 0.
+    quiet: true
+
+- name: Run the Windows Time action
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'w32time.ps1') }}"
+    parameters:
+      Action: "{{ win_workman_w32time_action }}"
+      Mode: "{{ win_workman_w32time_requested_mode }}"
+      Servers: "{{ win_workman_w32time_server_list }}"
+      PollInterval: "{{ win_workman_w32time_poll_interval | int }}"
+      OverrideDomain: "{{ win_workman_w32time_override_domain | bool }}"
+      MaxOffset: "{{ win_workman_w32time_max_offset | float }}"
+      ResyncTimeout: "{{ win_workman_w32time_resync_timeout | int }}"
+      Defaults: "{{ win_workman_w32time_windows_defaults }}"
+    error_action: stop
+  register: win_workman_w32time_result
+
+- name: Publish the time state as the win_workman_w32time fact
+  ansible.builtin.set_fact:
+    win_workman_w32time: "{{ win_workman_w32time_result.result }}"
+
+- name: Report the time state
+  vars:
+    _wt: "{{ win_workman_w32time_result.result }}"
+  ansible.builtin.debug:
+    msg: >-
+      {{ _wt.membership }}{{ (' ' ~ _wt.domain) if _wt.domain else '' }},
+      {%- if _wt.error and not _wt.mode %} {{ _wt.error }}
+      {%- else %} mode {{ _wt.mode }}{{ (' (' ~ _wt.config.servers ~ ')') if _wt.config.servers else '' }};
+      source {{ _wt.source | default('none', true) }},
+      offset {{ ('%+.3f s' | format(_wt.offset | float)) if _wt.offset is not none else 'unknown' }}
+      {%- if _wt.offset_before is defined and _wt.offset_before is not none %} (was {{ '%+.3f s' | format(_wt.offset_before | float) }}){% endif %},
+      last sync {{ _wt.last_sync | default('never', true) }}: {{ _wt.verdict }}
+      {%- endif %}
+
+- name: Report the messages of the time action
+  ansible.builtin.debug:
+    msg: "{{ win_workman_w32time_result.result.messages }}"
+  when: win_workman_w32time_result.result.messages | default([], true) | length > 0
+
+- name: Report the clock jumps since boot
+  ansible.builtin.debug:
+    msg: >-
+      The clock jumped since boot (a failing RTC battery shows as a jump at every start):
+      {{ win_workman_w32time_result.result.clock_jumps | map(attribute='at')
+         | zip(win_workman_w32time_result.result.clock_jumps | map(attribute='seconds'))
+         | map('join', ' by ') | join('; ') }} s
+  when: win_workman_w32time_result.result.clock_jumps | default([], true) | length > 0
+
+- name: Fail on a time error
+  ansible.builtin.fail:
+    msg: "w32time {{ win_workman_w32time_action }}: {{ win_workman_w32time_result.result.error }}"
+  when: win_workman_w32time_result.result.error | default('', true) | length > 0

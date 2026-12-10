@@ -1,0 +1,20 @@
+---
+# Where the host takes its time from: auto (domain members from the domain
+# hierarchy, other hosts from win_workman_w32time_servers), ntp or domain.
+# A task argument wins: w32time-on-ntp.
+win_workman_w32time_mode: auto
+# NTP servers for the ntp mode: a list, or a comma-separated string (surveys).
+win_workman_w32time_servers:
+  - time.windows.com
+# Longest interval between two polls in the ntp mode, in seconds (64-65536).
+# Rounded down to a power of two (W32Time keeps it as log2): 3600 polls at
+# most every 2048 s.
+win_workman_w32time_poll_interval: 3600
+# Allow the ntp mode on a domain member, which then no longer follows the DC.
+win_workman_w32time_override_domain: false
+# Seconds of offset above which info reports a host out of sync, and resync
+# fails if it cannot get below.
+win_workman_w32time_max_offset: 2
+# Seconds resync waits for the clock to come within the offset.
+win_workman_w32time_resync_timeout: 60
+win_workman_action: ""

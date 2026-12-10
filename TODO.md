@@ -25,7 +25,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P2 | `wu-run`: retry paths not exercised (event codes, download retry, a full retried run) | [management](docs/todo/management.md) | Provoke a busy and a download failure during a run on a VM |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
 | P2 | Defects found reading the code: wrong results with no error (`display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time |
-| P2 | `w32time`: a role for the Windows time service | [management](docs/todo/management.md) | In implementation, plan in the entry |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | veyon `config`: a crashing `veyon-cli` export reads as a missing key | [package-workflow](docs/todo/package-workflow.md) | Check the exported file, not `$LASTEXITCODE`, in `import_keys.yaml`; only if a 4.10.x lab needs it |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed |

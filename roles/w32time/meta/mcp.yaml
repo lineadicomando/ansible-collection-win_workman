@@ -1,0 +1,60 @@
+---
+display_name: Windows Time
+custom_actions:
+  - name: info
+    description: >-
+      Read only (default action): mode, source, offset measured against it, last
+      sync, clock jumps since boot and a verdict (ok, offset, stale, cmos,
+      unreachable, dc_no_ntp, policy)
+  - name: "on"
+    description: >-
+      Configure the time source for the host (ntp servers in client mode on a
+      workgroup host, the domain hierarchy on a domain member), set the service to
+      automatic (delayed start), then resync. A mode can be passed as argument,
+      e.g. w32time-on-ntp
+  - name: resync
+    description: >-
+      Resync now and wait until the offset is within win_workman_w32time_max_offset;
+      corrects any offset by stepping the clock, moving the phase limits of W32Time
+      for the resync only
+  - name: "off"
+    description: >-
+      Back to the Windows defaults for the host (time.windows.com on a workgroup
+      host, the domain hierarchy on a member)
+defaults:
+  - var: win_workman_w32time_mode
+    type: str
+    default: auto
+    description: >-
+      auto (domain members follow the domain, other hosts the NTP servers), ntp or
+      domain
+  - var: win_workman_w32time_servers
+    type: list
+    default: ["time.windows.com"]
+    description: NTP servers of the ntp mode; a comma-separated string also works
+  - var: win_workman_w32time_poll_interval
+    type: int
+    default: 3600
+    description: >-
+      Longest interval between polls in the ntp mode, seconds (64-65536), rounded
+      down to a power of two
+  - var: win_workman_w32time_override_domain
+    type: bool
+    default: false
+    description: Allow the ntp mode on a domain member
+  - var: win_workman_w32time_max_offset
+    type: int
+    default: 2
+    description: >-
+      Seconds of offset above which info reports the host out of sync and resync
+      fails
+  - var: win_workman_w32time_resync_timeout
+    type: int
+    default: 60
+    description: Seconds resync waits for the clock to come within the offset
+notes: >-
+  Domain members keep the domain hierarchy unless ntp is asked with
+  win_workman_w32time_override_domain: a DC that gives no time is a DC problem
+  (chrony or ntpd with ntp_signd on a Samba DC), reported by info as dc_no_ntp.
+  With web_lock on, a server outside the lab network is blocked: allow it or use
+  one inside. Group Policy on W32Time wins: on and off then write nothing.
