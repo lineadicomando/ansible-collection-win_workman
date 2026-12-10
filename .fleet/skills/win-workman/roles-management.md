@@ -177,6 +177,12 @@ Notes: Windows PowerShell 5.1 only; PowerShell 7 defaults to RemoteSigned on its
 
 - `restart-on`: Restart the host immediately
 - `restart-if`: Restart only if the condition holds; the condition is required, and the only one supported is pending: restart-if-pending restarts when a reboot is pending (CBS, WUA, PendingFileRenameOperations, WinSxS). A bare restart-if fails validation
+Variables:
+- `win_workman_restart_timeout` int (default `600`): Seconds to wait for the host after the reboot, until it is ready (sshd up, servicing idle).
+- `win_workman_restart_servicing_wait` int (default `1800`): Seconds to wait, before rebooting, for an automatic repair, DISM or sfc to end: a shutdown would wait on them. Still busy then, the host fails and does not reboot.
+- `win_workman_restart_when_busy` str (default `fail`): force: reboot without waiting for that servicing.
+- `win_workman_restart_shutdown_timeout` int (default `1800`): Seconds the host may take to go down once the reboot is sent (updates installed at shutdown take minutes).
+- `win_workman_restart_stuck_minutes` int (default `5`): Minutes TiWorker may use no CPU while TrustedInstaller holds the shutdown (PRESHUTDOWN) before the host fails as held by stuck servicing.
 Notes: Does not install software. Use 'restart-if-pending' after updates or installs that require a reboot.
 
 ### scoobe: SCOOBE (finish setting up your device)
@@ -321,6 +327,8 @@ Variables:
 - `win_workman_wim_check_fail_on_repairable` bool (default `True`): 'check' fails on a Repairable store. false reports the state without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_scan_fail_on_repairable` bool (default `True`): 'scan' fails on a Repairable store. false reports state and counts without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_timeout` int (default `2700`): Seconds 'scan' and 'check' may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, another DISM, a servicing session). 0: no limit.
+- `win_workman_wim_repair_servicing_wait` int (default `1800`): Seconds 'repair' waits for Windows to finish servicing the store on its own (automatic repair, update install, DISM, sfc) before it starts; still busy then, the host fails with the reasons. 0: no wait.
+- `win_workman_wim_repair_timeout` int (default `5400`): Seconds 'repair' may take before the host fails, the message saying what component servicing was doing. DISM is not stopped. 0: no limit.
 - `win_workman_restart` bool (default `True`): 'repair' restarts the host first, whoever is logged on, when Windows has a reboot pending: RestoreHealth cannot run with one. false skips it
 - `win_workman_wim_repair_source` str: Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index, iso:C:\Temp\Win11.iso (mounted for the repair; edition from win_workman_wim_repair_edition) or a folder of components (a Windows directory or its WinSxS). Empty: Windows Update.
 - `win_workman_wim_repair_edition` str: With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
