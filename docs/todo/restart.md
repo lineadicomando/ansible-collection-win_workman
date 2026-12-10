@@ -6,7 +6,8 @@ Backlog entry of the collection, indexed in [`TODO.md`](../../TODO.md).
 of its inventory on cockpit-fleet  
 **Status:** proposed 2026-12-09 at `77dd6ae` (v0.13.0), from two cases reported by the
 Fleet operator; code of the collection, of `ansible.windows` 3.6.1 and of ansible-core
-2.20.4 read, nothing reproduced on a VM yet
+2.20.4 read, nothing reproduced on a VM yet. Updated 2026-12-10 at `9ba60c7` (v0.16.0)
+with a second report (see the end); the Fleet run log of case 2 is still missing
 
 ## The two cases
 
@@ -101,12 +102,18 @@ comparison as they are.
    progressing shutdown (CBS.log being written, TiWorker using CPU) keeps waiting up to
    the bound. A pending-shutdown host also refuses some commands: the diagnosis must not
    fail the task by itself (`failed_when: false`, message built from what was read).
-3. **Report busy servicing before the restart**, reading only: `servicing_state` before
-   the command; if busy, print the reasons in the output (a warning, not a gate — after a
-   `wu` round servicing is often still at work and the shutdown completes it).
-   Optionally `win_workman_restart_servicing_wait` (default 0): wait with
-   `pkg_utils/servicing_wait.yaml` (v0.14.0, used by `wu-run`) up to that many seconds before restarting. Decide after the
-   tests whether a stuck repair (case 2) should fail early here.
+3. **Read servicing before the restart**: `servicing_state` before the command, and
+   split its reasons (decided 2026-12-10):
+   - **gate** on what does not end by itself at shutdown: an automatic repair open
+     since boot, dism/DismHost/sfc running. Wait with `pkg_utils/servicing_wait.yaml`
+     up to `win_workman_restart_servicing_wait` (proposed 1800), then fail **without
+     sending the reboot**, with the reasons. `win_workman_restart_when_busy:
+     fail | force` (default fail) for who wants the reboot anyway;
+   - **warn only** on a plain TiWorker session: after a `wu` round or a cumulative
+     installed by Windows servicing is at work and the shutdown completes it; failing
+     there would break `wu-run` and `sfc`.
+   The second report proposed to gate on every busy reason by default; that is the
+   part not taken.
 4. **`shutdown` role**: accept 1115 in `act_on.yaml` (host already going down) and go on
    to `wait_offline`.
 5. **Docs**: `docs/roles/management/restart.md`, `docs/roles/core/pkg_utils.md`
@@ -129,3 +136,20 @@ On a test VM (snapshot `baseline`, one Windows VM at a time on a 15 GiB host):
 - `shutdown /r /t 600` scheduled by hand, then `restart-on` (1190 path); a shutdown in
   progress, then `restart-on` and `shutdown-on` (1115 path);
 - run at `-vvv` once to see which call each wait sits on.
+
+## Second report (2026-12-10)
+
+From the same lab as [wim](wim.md):
+
+- Case 2 in more detail: the automatic repair that held the shutdown had been armed by
+  the CBS line `Set pending store consistency check` days before, and started at boot
+  together with a cumulative install by Windows; a `wim-repair` started at the same
+  minute. The restart was sent while all of that ran.
+- `wim-repair` restarts first when `pending_restart` finds a reboot pending (v0.13.0),
+  and `pending_restart` does not look at TiWorker: the most frequent case, a cumulative
+  installed by Windows, leaves both a pending reboot and TiWorker at work. Covered by
+  item 3 here and by the servicing wait of `wim-repair` ([wim](wim.md)), which runs
+  before that restart.
+- Reboots with servicing idle went through on 9 hosts out of 9 in 2–3 minutes.
+- Reboots from the Veyon console hit the deep cleanup of the automatic maintenance
+  ([servicing](servicing.md)): the same problem outside the runs.
