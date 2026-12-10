@@ -38,7 +38,11 @@ win_workman_brave_schema:
     setup_file: "brave_installer-x64.exe"
     searchName: "*Brave*"
     install_args: "--install --silent --system-level"
-    uninstall_args: "--uninstall --system-level --force-uninstall"
+    uninstall_args: "--force-uninstall"
+    uninstall_via_helper: true
+    uninstall_valid_rc:
+      - 0
+      - 19
     cleanup_paths:
       - "{{ win_workman_brave_program_file }}\\BraveSoftware\\Brave-Browser"
   files:
