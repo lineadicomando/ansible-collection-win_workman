@@ -26,12 +26,12 @@ win_workman_edge_setup_file:
   32bit: MicrosoftEdgeEnterpriseX86.msi
 
 win_workman_edge_url:
-  64bit: https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/c59768fe-8477-4787-8fcb-db3a04d957d3/MicrosoftEdgeEnterpriseX64.msi
-  32bit: https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/dc1507b7-4ce4-4e14-816c-e427c41e4f9a/MicrosoftEdgeEnterpriseX86.msi
+  64bit: https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/9f23c1fb-a743-4cb6-b882-100a949c53ab/MicrosoftEdgeEnterpriseX64.msi
+  32bit: https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/2ec19790-e423-4c65-a96c-51974b7b639c/MicrosoftEdgeEnterpriseX86.msi
 
 win_workman_edge_checksum:
-  64bit: sha256:e6f4cba7a03701b795195fc4b8b95fc9658f71cf421e1b01580dd6abe609c09e
-  32bit: sha256:7a7d188c06e28825877bf9216494ba8abc96c6403986ae22b2f88f5ac4538bf2
+  64bit: sha256:9c8bfc0a2b32eb8843732d334fae4de72fb6801b5e0f8d45461d4a6244a2ab9c
+  32bit: sha256:6c8dc2fcd7ed82d81e98129330b6a61dbd447b4c1dfa94238bffa6d9317b84a2
 
 # Edge installs under the x86 program directory on 64-bit Windows whatever the
 # installer architecture: the x64 MSI still lands in
@@ -64,7 +64,7 @@ win_workman_edge_schema:
   package:
     setup_file: "{{ win_workman_edge_setup_file[win_workman_edge_arch] }}"
     searchName: "Microsoft Edge"
-    version: 158.0.4370.61
+    version: 159.0.4402.55
     # Edge updates itself past the pinned MSI; with no uninstall entry left,
     # compare against msedge.exe rather than reinstalling an older build.
     version_file: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe"
