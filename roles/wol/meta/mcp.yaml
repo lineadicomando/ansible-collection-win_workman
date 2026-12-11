@@ -15,5 +15,5 @@ defaults:
 notes: >-
   Runs on the controller, without connecting to the host. Requires ansible_mac in the
   inventory (fails without it); sends to ansible_broadcast when set, else the default
-  broadcast. Then waits for ansible_host on ansible_port (22 when unset, also on WinRM
-  hosts).
+  broadcast. Then waits for ansible_host (else the inventory name) on ansible_port (22
+  when unset, also on WinRM hosts).

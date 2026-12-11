@@ -2,11 +2,10 @@
 - name: "Warn that Python 3.10 no longer ships Windows installers"
   ansible.builtin.debug:
     msg: >-
-      WARNING: Python 3.10 is in security-fix-only mode. The last Windows
-      installer published by python.org is 3.10.11; later 3.10 releases are
-      source-only, so this role cannot be updated any further and the binaries
-      it deploys will not receive security fixes. Python 3.10 reaches
-      end-of-life on 2026-10-31. That date is imminent.
+      WARNING: Python 3.10 reached end-of-life on 2026-10-31. The last
+      Windows installer published by python.org is 3.10.11; later 3.10
+      releases were source-only, so this role cannot be updated any further
+      and the binaries it deploys get no security fixes.
       Plan a migration to the python314 or python315 role.
 
 - name: Dispatch to package workflow

@@ -18,7 +18,7 @@
 
 - name: Wait for target to respond on its connection port
   ansible.builtin.wait_for:
-    host: "{{ ansible_host }}"
+    host: "{{ ansible_host | default(inventory_hostname) }}"
     port: "{{ ansible_port | default(22) }}"
     timeout: "{{ win_workman_wol_timeout }}"
   delegate_to: localhost

@@ -23,6 +23,3 @@ Installs Google Drive for desktop (`GoogleDriveSetup.exe --silent --skip_launch_
   installer again; it then returns 1638 (another version already installed), which
   the schema accepts as success. Drive updates itself.
 - `off` does not remove the `AutoStartOnLogin` value.
-- The defaults file is `defaults/maint.yaml`, which Ansible never loads; the
-  `default(true)` in the templates gives the same values, and inventory overrides
-  work.

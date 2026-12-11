@@ -218,7 +218,7 @@ Runs on the controller (the dispatcher does not connect to the host for it, so
 
 | Action | Does |
 |---|---|
-| `on` *(default)* | send `win_workman_wol_packets` magic packets to `ansible_mac` (one second apart; a single UDP broadcast is easily lost), to `ansible_broadcast` when set, then wait for `ansible_host:ansible_port` (default 22) |
+| `on` *(default)* | send `win_workman_wol_packets` magic packets to `ansible_mac` (one second apart; a single UDP broadcast is easily lost), to `ansible_broadcast` when set, then wait for `ansible_host:ansible_port` (defaults: the inventory name, 22) |
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -390,7 +390,7 @@ Notes: Runs on the controller; target exactly one host, which gives the credenti
 Variables:
 - `win_workman_wol_packets` int (default `3`): Magic packets sent, one second apart
 - `win_workman_wol_timeout` int (default `300`): Seconds to wait for the host to answer on ansible_port (default 22)
-Notes: Runs on the controller, without connecting to the host. Requires ansible_mac in the inventory (fails without it); sends to ansible_broadcast when set, else the default broadcast. Then waits for ansible_host on ansible_port (22 when unset, also on WinRM hosts).
+Notes: Runs on the controller, without connecting to the host. Requires ansible_mac in the inventory (fails without it); sends to ansible_broadcast when set, else the default broadcast. Then waits for ansible_host (else the inventory name) on ansible_port (22 when unset, also on WinRM hosts).
 
 ### wu: Windows Update
 
