@@ -28,6 +28,11 @@ from the inventory.
 
 ## Notes
 
+The Master component is chosen at install time only: on a host that already has this
+version, `veyon-on-master` (or turning `win_workman_veyon_master` on) is a no-op, and
+so is the reverse. Run `veyon-off` first, then `veyon-on-master` or `veyon-on`;
+configuration and keys survive.
+
 ### Upgrade
 
 An upgrade uninstalls the previous release first (`uninstall_before_upgrade`) and then

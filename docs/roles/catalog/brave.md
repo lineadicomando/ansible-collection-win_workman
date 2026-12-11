@@ -17,5 +17,7 @@ Brave Browser, 64-bit system-level install (`registry` provider) from the vendor
   older and runs the installer again at every run. `download` refreshes the stored
   installer when the vendor's is newer.
 - `searchName` is `*Brave*`, wide enough to match any program with Brave in its name.
-- Nothing closes a running Brave before uninstall; `off` deletes
-  `BraveSoftware\Brave-Browser` afterwards (`cleanup_paths`).
+- `off` runs the registered uninstaller with `--force-uninstall`
+  (`uninstall_via_helper`; rc 19, returned in non-interactive sessions, counts as
+  success), then deletes `BraveSoftware\Brave-Browser` (`cleanup_paths`). Nothing
+  closes a running Brave first.

@@ -1,6 +1,7 @@
 # rustdesk — RustDesk
 
-RustDesk remote desktop client, x64 MSI (`registry` provider). No server, ID or
+RustDesk remote desktop client, x64 MSI (no `provider`: `win_package` picks `msi` from
+the file). No server, ID or
 password is configured.
 
 ## Notes

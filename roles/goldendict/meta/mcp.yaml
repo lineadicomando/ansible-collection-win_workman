@@ -1,2 +1,4 @@
 ---
 display_name: "GoldenDict-ng"
+notes: >-
+  'on' installs vcredist14 first; goldendict-on-nodep skips it.

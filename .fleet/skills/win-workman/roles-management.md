@@ -49,7 +49,7 @@ Variables:
 - `win_workman_display_scale_percent` int (default `100`): Scale percentage applied when no argument is given. Supported values: 100, 125, 150, 175, 200, 225, 250, 300, 350, 400
 - `win_workman_display_scale_profiles_include_default` bool (default `True`): Apply the scale to the default user profile (new user template)
 - `win_workman_display_scale_clear_per_monitor` bool (default `True`): Remove per-monitor overrides (PerMonitorSettings) so the global scale takes effect on every display
-Notes: The scale is a per-user setting written into each profile hive, so it applies at the next logon. Profiles of users currently logged in are skipped: the action forces a logoff first. A reboot is not required.
+Notes: The scale is a per-user setting written into each profile hive, so it applies at the next logon. Profiles of users currently logged in are skipped: the action forces a logoff first. A reboot is not required. win_workman_profiles_include / win_workman_profiles_exclude (name or DOMAIN\name globs) narrow the profiles set and reset write.
 
 ### domain: Active Directory Domain Membership
 
@@ -94,10 +94,22 @@ Variables:
 - `win_workman_galene_master_host` str (default `first host of the teachers group`): Inventory host the client shortcuts point to
 - `win_workman_galene_clients_group` str (default `students`): Inventory group whose hosts get a token on the master
 - `win_workman_galene_group` str (default `lab`): Galène group (room) name
+- `win_workman_galene_group_display_name` str (default `Ascolto docente`): Room title shown in the client
+- `win_workman_galene_max_clients` int (default `60`): Maximum clients in the room
+- `win_workman_galene_master_username` str (default `Docente`): Name the master joins with, shown to the clients
 - `win_workman_galene_http_port` int (default `8443`): TCP port of the web server
 - `win_workman_galene_udp_port` int (default `8444`): UDP port for all the media
 - `win_workman_galene_firewall_remoteip` str (default `LocalSubnet`): Remote addresses allowed by the firewall rules (LocalSubnet, Any or a list)
+- `win_workman_galene_firewall_profiles` list (default `['domain', 'private', 'public']`): Firewall profiles of the rules
+- `win_workman_galene_install_dir` str (default `C:\Program Files\Galene`): Install directory on the master (removed by off)
+- `win_workman_galene_service_name` str (default `Galene`): Windows service name on the master
 - `win_workman_galene_secret_file` str (default `{{ win_workman_storage_path }}/galene/<inventory>_secret`): Controller file of the secret the tokens are derived from, created on first use
+- `win_workman_galene_token_expires` str (default `2099-12-31T23:59:59Z`): Expiry of the access tokens
+- `win_workman_galene_browser` str (default `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`): Browser the shortcuts open (Chromium flags --app and --new-window)
+- `win_workman_galene_master_shortcut` str (default `Ascolto docente - Trasmetti`): Name of the master's Public Desktop shortcut, without .lnk
+- `win_workman_galene_master_shortcut_description` str (default `Trasmetti schermo e audio agli studenti`): Comment of the master's shortcut
+- `win_workman_galene_client_shortcut` str (default `Ascolto docente`): Name of the clients' Public Desktop shortcut, without .lnk
+- `win_workman_galene_client_shortcut_description` str (default `Guarda e ascolta lo schermo del docente`): Comment of the clients' shortcut
 Notes: The master must be the teacher PC: the teacher opens http://localhost, a secure context, so screen and audio sharing work without a certificate. In the browser choose the whole screen and "share system audio". galene.exe is built on the controller, which needs Go (any version from 1.21; the pinned toolchain is downloaded by Go). The tokens on the master list the hosts of the clients group: after adding a client run galene-on-master again. Galène sends one stream per client: about 2.5 Mbit/s each, so a teacher PC on a 100 Mbit/s port is at its limit with 30 students (info warns about it).
 
 ### lock: Workstation Lock (maintenance mode)
@@ -216,6 +228,10 @@ Notes: Reports how many files were repaired and their paths. Does not install so
 - `shutdown-a`: Alias for 'abort'
 - `shutdown-wait`: Shut down the host and wait until it goes offline, even with win_workman_shutdown_wait=false
 - `shutdown-if`: Shut down only if the condition holds; the condition is required, and the only one supported is nouser: shutdown-if-nouser shuts down when no user session is open in any state (a locked or disconnected session keeps the host on) and otherwise reports who is logged on. Waits for the shutdown as 'on' does. A bare shutdown-if fails validation
+Variables:
+- `win_workman_shutdown_timeout` int (default `30`): Seconds of notice before the shutdown; the logged-on user can cancel it with shutdown /a
+- `win_workman_shutdown_wait` bool (default `True`): After on and if-nouser, wait from the controller for the host to go offline and fail if it does not
+- `win_workman_shutdown_wait_timeout` int (default `900`): Seconds the wait allows on top of the delay (hosts installing updates at shutdown)
 Notes: Does not install software. Override the delay with -e win_workman_shutdown_timeout=<seconds>. The wait watches the connection port from the controller; win_workman_shutdown_wait_timeout (default 900) is the margin after the delay, sized for hosts installing updates at shutdown.
 
 ### sysinfo: System Information
@@ -261,7 +277,7 @@ Notes: For wim-repair (DISM) when Windows Update and the Microsoft ISO do not do
 Variables:
 - `win_workman_visual_effects_preset` str (default `minimal`): Preset applied when no argument is given: minimal, balanced, full, default
 - `win_workman_visual_effects_profiles_include_default` bool (default `True`): Apply to the default user profile (new user template)
-Notes: Per-user setting written into each profile hive, so it applies at the next logon. Profiles of users currently logged in are skipped: set and reset force a logoff first. No reboot required. minimal is worth it on old hardware with integrated graphics and little RAM.
+Notes: Per-user setting written into each profile hive, so it applies at the next logon. Profiles of users currently logged in are skipped: set and reset force a logoff first. No reboot required. minimal is worth it on old hardware with integrated graphics and little RAM. win_workman_profiles_include / win_workman_profiles_exclude (name or DOMAIN\name globs) narrow the profiles set and reset write.
 
 ### w32time: Windows Time
 
@@ -298,6 +314,7 @@ Variables:
 - `win_workman_wallpaper_default_path` str (default `{{ ansible_env.SystemRoot | default('C:\Windows') }}\Web\Wallpaper\Windows\img0.jpg`): Wallpaper restored by reset
 - `win_workman_wallpaper_default_style` str (default `10`): Style restored by reset
 - `win_workman_wallpaper_default_tile` str (default `0`): Tiling restored by reset
+Notes: Per-user settings written into each profile hive, Default profile included: every action forces a logoff first and skips profiles still logged on. win_workman_profiles_include / win_workman_profiles_exclude (name or DOMAIN\name globs) narrow the profiles written.
 
 ### web_lock: Web lock (outbound firewall block)
 
@@ -314,14 +331,14 @@ Notes: Blocks all traffic out, not only the web: a DC, DNS, file or licence serv
 
 ### widgets: Windows Widgets
 
-- `widgets-on`: Enable Windows 11 Widgets panel
-- `widgets-off`: Disable Windows 11 Widgets panel via policy
-Notes: Does not install software; manages policy/registry only.
+- `widgets-on`: Log off every user session, then allow the Windows 11 Widgets panel (AllowNewsAndInterests=1)
+- `widgets-off`: Log off every user session, then disable the Windows 11 Widgets panel (AllowNewsAndInterests=0)
+Notes: Does not install software; manages policy/registry only. Both actions log users off on every run, even when the policy already has the value.
 
 ### wim: Windows Image (DISM)
 
 - `wim-scan`: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected
-- `wim-check`: Check whether the component store is repairable (DISM /CheckHealth)
+- `wim-check`: Default. Check whether the component store is repairable (DISM /CheckHealth), from the flag left by the last scan or repair
 - `wim-repair`: Repair the component store (DISM /RestoreHealth), from Windows Update or from a local source
 Variables:
 - `win_workman_wim_check_fail_on_repairable` bool (default `True`): 'check' fails on a Repairable store. false reports the state without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
@@ -352,7 +369,20 @@ Variables:
 - `win_workman_win_iso_wipe_disk` bool (default `False`): Erase disk 0 without asking. A PC booting from a forgotten stick then reinstalls itself.
 - `win_workman_win_iso_product_key` str: Product key for PCs without one in the firmware
 - `win_workman_win_iso_dism_dir` str (default `C:\win_iso`): ssh=dism, working folder on the target host, removed at the end
-Notes: Runs on the controller; target exactly one host, which gives the credentials written into the ISO (ansible_user, ansible_password, so the ISO is per lab). With msi or none nothing connects to the host, which may be off. With dism the host must be a reachable Windows PC with about 40 GB free: install.wim goes there and back over SSH and DISM mounts each edition (several minutes each). Long: start it with background=true. Needs 7z, genisoimage and wimlib-imagex on the controller. The ISO holds the password in clear and is written mode 0600.
+- `win_workman_win_iso_dism_min_free_gib` int (default `30`): ssh=dism, free GiB the target host needs beyond the size of install.wim (checked before copying)
+- `win_workman_win_iso_dism_timeout` int (default `3600`): ssh=dism, seconds allowed to each edition (mount, add, commit)
+- `win_workman_win_iso_bypass_requirements` bool (default `True`): Lift the TPM, Secure Boot and RAM checks of Setup
+- `win_workman_win_iso_prevent_bitlocker` bool (default `True`): No automatic device encryption
+- `win_workman_win_iso_computer_name` str (default `*`): Computer name given by Setup; '*' is random
+- `win_workman_win_iso_setup_language` str: Language of Setup and of the installed UI. Empty means the one of the ISO.
+- `win_workman_win_iso_locale` str (default `it-IT`): System and user locale
+- `win_workman_win_iso_input_locale` str (default `0410:00000410`): Keyboard layout
+- `win_workman_win_iso_timezone` str (default `W. Europe Standard Time`): Time zone, Windows name
+- `win_workman_win_iso_organization` str (default `win_workman`): Registered organisation
+- `win_workman_win_iso_user` str (default `{{ ansible_user }}`): Local administrator created by Setup (empty if ansible_user is undefined); build fails if empty
+- `win_workman_win_iso_password` str (default `{{ ansible_password }}`): Its password, written in clear into the ISO (empty if ansible_password is undefined); build fails if empty
+- `win_workman_win_iso_authorized_key_file` str (default `{{ ansible_ssh_pub_key_path }}`): Controller public key added to administrators_authorized_keys when the file exists
+Notes: Runs on the controller; target exactly one host, which gives the credentials written into the ISO (ansible_user, ansible_password, so the ISO is per lab). With msi or none nothing connects to the host, which may be off. With dism the host must be a reachable Windows PC with about 40 GB free: install.wim goes there and back over SSH and DISM mounts each edition (several minutes each). Long: start it with background=true. Needs 7z, genisoimage, wimlib-imagex and blkid on the controller. The ISO holds the password in clear and is written mode 0600.
 
 ### wol: Wake-on-LAN
 
@@ -360,7 +390,7 @@ Notes: Runs on the controller; target exactly one host, which gives the credenti
 Variables:
 - `win_workman_wol_packets` int (default `3`): Magic packets sent, one second apart
 - `win_workman_wol_timeout` int (default `300`): Seconds to wait for the host to answer on ansible_port (default 22)
-Notes: Requires MAC address in inventory. Use the dedicated 'wol' playbook for broadcast scenarios.
+Notes: Runs on the controller, without connecting to the host. Requires ansible_mac in the inventory (fails without it); sends to ansible_broadcast when set, else the default broadcast. Then waits for ansible_host on ansible_port (22 when unset, also on WinRM hosts).
 
 ### wu: Windows Update
 
@@ -381,6 +411,7 @@ Variables:
 - `win_workman_wu_pause_months` int (default `0`): Calendar months of a bare 'pause'
 - `win_workman_wu_default_max_pause_days` int (default `35`): Maximum pause duration used by 'off' and as reset target for max_pause_days-0
 - `win_workman_wu_default_profile` str (default `security`): Profile used by a bare wu-run
+- `win_workman_wu_profiles` dict (default `{'security': {'categories': ['security', 'critical', 'rollups', 'definitions'], 'skip_optional': True}, 'full': {'categories': ['security', 'critical', 'rollups', 'definitions', 'updates', 'drivers', 'featurepacks', 'servicepacks', 'tools'], 'skip_optional': False}, 'upgrades': {'categories': ['upgrades'], 'skip_optional': False}}`): Profiles of wu-run-<name>: categories (aliases) and skip_optional (drop BrowseOnly updates; not the OptionalInstallation ones, which only wu-run-optional-... reaches). A profile added here is run as wu-run-<name>
 - `win_workman_wu_categories` list (default `[]`): Category aliases replacing the chosen profile's categories (a wu-run-cat-... selector still wins)
 - `win_workman_restart` bool (default `True`): Allow restart after update installation if required
 - `win_workman_wu_reboot_timeout` int (default `1800`): Seconds wu-run waits after each restart for the host to be back with servicing idle (a cumulative can take several Windows-driven reboots)

@@ -29,7 +29,7 @@ Verdicts of `info`:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_w32time_mode` | `auto` | `auto`: domain members follow the domain, other hosts the servers below; `ntp`; `domain` |
+| `win_workman_w32time_mode` | `auto` | `auto`: domain members follow the domain, other hosts the servers below; `ntp` (on a member only with `override_domain`); `domain` (fails on a host not in a domain) |
 | `win_workman_w32time_servers` | `[time.windows.com]` | NTP servers of the `ntp` mode; a comma-separated string works too (a survey answer) |
 | `win_workman_w32time_poll_interval` | `3600` | Longest interval between polls in the `ntp` mode, seconds, 64–65536, rounded down to a power of two (3600 → 2048) |
 | `win_workman_w32time_override_domain` | `false` | Allow the `ntp` mode on a domain member |

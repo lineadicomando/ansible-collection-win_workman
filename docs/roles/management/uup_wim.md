@@ -50,7 +50,7 @@ on from them.
 | `win_workman_uup_wim_dir` | `C:\uup_wim` | working folder on the host, no spaces, not the root of a drive |
 | `win_workman_uup_wim_min_free_gib` | `60` | free space needed on its drive |
 | `win_workman_uup_wim_keep` | `false` | keep downloads and image on the host |
-| `win_workman_uup_wim_timeout` | `21600` | seconds for the whole build |
+| `win_workman_uup_wim_timeout` | `21600` | seconds the run waits for the whole build; past it the run fails, the build goes on and a new run follows it |
 
 ## Notes
 

@@ -34,6 +34,9 @@ replaces it, it is not merged.
 
 ## Notes
 
+- `on` and `off` force-close `SafeExamBrowser`, `SafeExamBrowser.Client` and
+  `SEBConfigTool` before installing or uninstalling (`kill_processes`): an exam in
+  progress is ended. `deploy` and `undeploy` close nothing.
 - `allowVirtualMachine: true` in the baseline is for the test VMs: set it to `false`
   for real exams.
 - `allowScreenSharing: true` is required with Veyon: without it SEB calls

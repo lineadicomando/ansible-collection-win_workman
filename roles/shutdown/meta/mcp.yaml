@@ -23,6 +23,19 @@ custom_actions:
       session is open in any state (a locked or disconnected session keeps the
       host on) and otherwise reports who is logged on. Waits for the shutdown
       as 'on' does. A bare shutdown-if fails validation
+defaults:
+  - var: win_workman_shutdown_timeout
+    type: int
+    default: 30
+    description: Seconds of notice before the shutdown; the logged-on user can cancel it with shutdown /a
+  - var: win_workman_shutdown_wait
+    type: bool
+    default: true
+    description: After on and if-nouser, wait from the controller for the host to go offline and fail if it does not
+  - var: win_workman_shutdown_wait_timeout
+    type: int
+    default: 900
+    description: Seconds the wait allows on top of the delay (hosts installing updates at shutdown)
 notes: >-
   Does not install software. Override the delay with -e
   win_workman_shutdown_timeout=<seconds>. The wait watches the connection port

@@ -38,8 +38,11 @@ A host is the master with the `master` argument (`galene-on-master`,
 | `win_workman_galene_firewall_profiles` | `[domain, private, public]` | Firewall profiles of the rules |
 | `win_workman_galene_secret_file` | `{{ win_workman_storage_path }}/galene/<inventory>_secret` | Controller file of the token secret |
 | `win_workman_galene_token_expires` | `2099-12-31T23:59:59Z` | Token expiry |
-| `win_workman_galene_browser` | Edge (`Program Files (x86)`) | Browser the shortcuts open |
-| `win_workman_galene_master_shortcut` / `_client_shortcut` | `Ascolto docente - Trasmetti` / `Ascolto docente` | Shortcut names on the Public Desktop, without `.lnk`; `*_description` for their comments |
+| `win_workman_galene_browser` | `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` | Browser the shortcuts open (Chromium flags `--app`, `--new-window`) |
+| `win_workman_galene_master_shortcut` | `Ascolto docente - Trasmetti` | Name of the master's shortcut on the Public Desktop, without `.lnk` |
+| `win_workman_galene_master_shortcut_description` | `Trasmetti schermo e audio agli studenti` | Comment of the master's shortcut |
+| `win_workman_galene_client_shortcut` | `Ascolto docente` | Name of the clients' shortcut on the Public Desktop, without `.lnk` |
+| `win_workman_galene_client_shortcut_description` | `Guarda e ascolta lo schermo del docente` | Comment of the clients' shortcut |
 
 ## Notes
 

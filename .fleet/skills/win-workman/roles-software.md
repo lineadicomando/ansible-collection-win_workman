@@ -86,7 +86,7 @@ Variables:
 - `win_workman_firefox_shortcut_url` str: Default URL to open; empty means default new tab
 - `win_workman_firefox_private` bool (default `False`): Add --private-window to the shortcut
 - `win_workman_firefox_kiosk` bool (default `False`): Add --kiosk to the shortcut
-Notes: Accepts the '32bit' task argument and a language token (firefox-on-de, firefox-on-en_GB); without a token the language is detected from the host locale, falling back to win_workman_default_lang. Does not close a running Firefox before install or uninstall.
+Notes: Accepts the '32bit' task argument and a language token (firefox-on-de, firefox-on-en_GB); without a token the language is detected from the host locale, falling back to win_workman_default_lang. Force-closes a running Firefox before install and uninstall (unsaved work is lost).
 
 ### foxit_pdf_reader: Foxit PDF Reader
 
@@ -118,6 +118,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### goldendict: GoldenDict-ng
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
+Notes: 'on' installs vcredist14 first; goldendict-on-nodep skips it.
 
 ### googledrive: Google Drive
 
@@ -144,6 +145,7 @@ Notes: Accepts the 'fresh' task argument with any standard action (libreoffice-o
 ### mysql_server: MySQL Server
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
+Notes: 'on' installs vcredist14 first. Files only: no instance, service or data directory is configured.
 
 ### mysql_workbench: MySQL Workbench
 
@@ -259,7 +261,7 @@ Variables:
 - `win_workman_seb_client_settings` dict (default `(baseline lockdown preset)`): Full SEB client settings dict, replaced not merged when overridden. Key fields: startURL, allowQuit, allowVirtualMachine (true in the baseline, for test VMs), browserViewMode (1=fullscreen), createNewDesktop, killExplorerShell, allowScreenSharing (required for Veyon), sebServicePolicy (2=enforce), URLFilterEnable, URLFilterRules, clipboardPolicy, sendBrowserExamKey.
 - `win_workman_seb_client_settings_dest` str (default `C:\ProgramData\SafeExamBrowser\SebClientSettings.seb`): Destination path for the deployed .seb config file
 - `win_workman_seb_shortcuts` bool (default `False`): Create a Desktop shortcut for SEB
-Notes: 'on' installs SEB (and vcredist14) only; run 'deploy' as well to push the config. allowScreenSharing must be true when Veyon is used alongside SEB (prevents black screen). Accepts '32bit' task argument.
+Notes: 'on' installs SEB (and vcredist14) only; run 'deploy' as well to push the config. allowScreenSharing must be true when Veyon is used alongside SEB (prevents black screen). Accepts '32bit' task argument. 'on' and 'off' force-close a running SEB and SEB Config Tool first (an exam in progress ends).
 
 ### sketchup2026: SketchUp 2026
 
@@ -271,6 +273,8 @@ Variables:
 - `win_workman_sketchup2026_auth_code` str: Classic/network license authorization code (keep it in a vault)
 - `win_workman_sketchup2026_allow_reactivation` bool (default `True`): Add the allow_reactivation flag so a renewed license re-activates on its own
 - `win_workman_sketchup2026_program_data_dir` str (default `C:\ProgramData\SketchUp\SketchUp 2026`): Directory SketchUp reads activation_info.txt from
+- `win_workman_sketchup2026_activation_info_dest` str (default `{{ win_workman_sketchup2026_program_data_dir }}\activation_info.txt`): Path of the deployed activation_info.txt
+- `win_workman_sketchup2026_license_file` str (default `{{ win_workman_sketchup2026_program_data_dir }}\SketchUp.lic`): Activated license file, removed by 'license' when the credentials change and by 'unlicense'
 - `win_workman_sketchup2026_process_names` list (default `['SketchUp', 'LayOut', 'Style Builder']`): Processes whose presence blocks 'license' and 'unlicense' when a change is due
 - `win_workman_sketchup2026_force_close` bool (default `False`): 'license' and 'unlicense' fail on a host where SketchUp or LayOut is running and a license change is due; true kills the processes instead (unsaved work is lost)
 Notes: Trimble offers no command-line activation. The 'license' action deploys activation_info.txt; verified on SketchUp 2026, simply opening the application once per workstation then activates the license with no user interaction at all (Trimble's docs still describe a manual "Add License" click, which turns out not to be needed). The activated license lives in SketchUp.lic next to it and wins over activation_info.txt: 'license' removes it when the credentials change, which was verified to switch a workstation from one network license to another on the next launch. Trimble documents seat removal only through Help > License > Remove License. A seat extracted for offline use is not detected and stays taken until it expires. Run 'unlicense' before 'off': whether the uninstaller removes SketchUp.lic on its own has not been verified.
@@ -295,7 +299,8 @@ Variables:
 - `win_workman_veyon_no_log` bool (default `True`): Hide key material and fingerprints in the log
 - `win_workman_veyon_lab_force_replace` bool (default `False`): Remove and recreate each location instead of reconciling it in place
 - `win_workman_veyon_lab_prune` bool (default `False`): Also remove computers of the location that are not in the inventory group (by default they are kept and reported as unmanaged)
-Notes: 'on' installs the Master component only with the 'master' argument (veyon-on-master) or win_workman_veyon_master true; 'config' uses the variable only. The 'veyon' playbook (run_playbook) runs veyon and veyon-config on the whole lab. 'veyon-config' alone pushes config and key updates; it creates the keypair on the controller when missing.
+- `win_workman_veyon_cli_path` str: Path of veyon-cli.exe; empty means found on PATH or under Program Files
+Notes: 'on' installs the Master component only with the 'master' argument (veyon-on-master) or win_workman_veyon_master true; 'config' uses the variable only. On a host that already has this version, switching between agent and master needs veyon-off first: 'on' is a no-op at the same version. 'on' and 'off' force-close Veyon Master, Configurator, server and worker. The 'veyon' playbook (run_playbook) runs veyon and veyon-config on the whole lab. 'veyon-config' alone pushes config and key updates; it creates the keypair on the controller when missing.
 
 ### virtiogt: VirtIO Guest Tools
 

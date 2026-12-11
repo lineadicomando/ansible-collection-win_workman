@@ -109,16 +109,20 @@ run.
 | `win_workman_win_iso_prevent_bitlocker` | `true` | no automatic device encryption |
 | `win_workman_win_iso_computer_name` | `*` | `*` is random |
 | `win_workman_win_iso_setup_language` | `""` | Setup and UI language; empty: the ISO's |
-| `win_workman_win_iso_locale` / `_input_locale` / `_timezone` | `it-IT` / `0410:00000410` / `W. Europe Standard Time` | locale, keyboard, time zone |
+| `win_workman_win_iso_locale` | `it-IT` | system and user locale |
+| `win_workman_win_iso_input_locale` | `0410:00000410` | keyboard layout |
+| `win_workman_win_iso_timezone` | `W. Europe Standard Time` | time zone (Windows name) |
 | `win_workman_win_iso_organization` | `win_workman` | registered organisation |
-| `win_workman_win_iso_user` / `_password` | `{{ ansible_user }}` / `{{ ansible_password }}`, empty if undefined | local administrator created by Setup; `build` fails if one is empty |
+| `win_workman_win_iso_user` | `{{ ansible_user }}`, empty if undefined | local administrator created by Setup; `build` fails if empty |
+| `win_workman_win_iso_password` | `{{ ansible_password }}`, empty if undefined | its password, in clear in the ISO; `build` fails if empty |
 | `win_workman_win_iso_authorized_key_file` | `{{ ansible_ssh_pub_key_path \| default('') }}` | public key installed when the file exists |
 
 ## Notes
 
-- Controller: `7z`, `genisoimage`, `wimlib-imagex` (Fedora `dnf install 7zip genisoimage
-  wimlib-utils`; Debian `apt install 7zip genisoimage wimtools`), twice the ISO free in
-  the work directory; with `msi`, GitHub reachable the first time.
+- Controller: `7z`, `genisoimage`, `wimlib-imagex`, `blkid` (checked before the run;
+  Fedora `dnf install 7zip genisoimage wimlib-utils`; Debian `apt install 7zip
+  genisoimage wimtools`), twice the ISO free in the work directory; with `msi`, GitHub
+  reachable the first time.
 - The ISO holds the password in clear in `autounattend.xml`: keep it and the sticks made
   from it away from students. `wipe_disk: true` also means a PC booting from a forgotten
   stick reinstalls itself.

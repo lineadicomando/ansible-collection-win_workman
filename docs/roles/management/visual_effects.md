@@ -16,13 +16,14 @@ the Desktop Window Manager, which competes with applications for GPU and memory.
 | `off` | Alias of `reset` |
 | `info` | Report the preset each profile matches; changes nothing, no logoff |
 
-`set` and `reset` force a logoff first (`pkg_utils` `logoff`); profiles still loaded
-are skipped with a warning. `info` reads loaded hives in place, loads offline ones
-with `reg load` (`unavailable` if it cannot), and reports a preset name, `custom`
-(matches none, e.g. boxes changed by hand) or `unset` (neither `UserPreferencesMask`
-nor `VisualFXSetting` exists: never customised, Windows writes its defaults at first
-logon). A missing `VisualFXSetting` counts as `0`, so an untouched profile reports
-`default`.
+`set` and `reset` force a logoff first (`pkg_utils` `logoff`); profiles still loaded are
+skipped with a warning. They honour `win_workman_profiles_include` /
+`win_workman_profiles_exclude` (see `pkg_utils` `profiles`) to narrow the profiles
+written; `info` reports every profile. `info` reads loaded hives in place, loads offline
+ones with `reg load` (`unavailable` if it cannot), and reports a preset name, `custom`
+(matches none, e.g. boxes changed by hand) or `unset` (neither `UserPreferencesMask` nor
+`VisualFXSetting` exists: never customised, Windows writes its defaults at first logon).
+A missing `VisualFXSetting` counts as `0`, so an untouched profile reports `default`.
 
 ## Presets
 

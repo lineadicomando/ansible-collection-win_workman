@@ -27,6 +27,14 @@ defaults:
     type: str
     default: 'C:\ProgramData\SketchUp\SketchUp 2026'
     description: Directory SketchUp reads activation_info.txt from
+  - var: win_workman_sketchup2026_activation_info_dest
+    type: str
+    default: "{{ win_workman_sketchup2026_program_data_dir }}\\activation_info.txt"
+    description: Path of the deployed activation_info.txt
+  - var: win_workman_sketchup2026_license_file
+    type: str
+    default: "{{ win_workman_sketchup2026_program_data_dir }}\\SketchUp.lic"
+    description: Activated license file, removed by 'license' when the credentials change and by 'unlicense'
   - var: win_workman_sketchup2026_process_names
     type: list
     default: [SketchUp, LayOut, Style Builder]

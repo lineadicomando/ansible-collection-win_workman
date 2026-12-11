@@ -77,3 +77,8 @@ defaults:
     type: str
     default: "0"
     description: Tiling restored by reset
+notes: >-
+  Per-user settings written into each profile hive, Default profile included:
+  every action forces a logoff first and skips profiles still logged on.
+  win_workman_profiles_include / win_workman_profiles_exclude (name or
+  DOMAIN\name globs) narrow the profiles written.

@@ -12,4 +12,8 @@ defaults:
     type: int
     default: 300
     description: Seconds to wait for the host to answer on ansible_port (default 22)
-notes: "Requires MAC address in inventory. Use the dedicated 'wol' playbook for broadcast scenarios."
+notes: >-
+  Runs on the controller, without connecting to the host. Requires ansible_mac in the
+  inventory (fails without it); sends to ansible_broadcast when set, else the default
+  broadcast. Then waits for ansible_host on ansible_port (22 when unset, also on WinRM
+  hosts).

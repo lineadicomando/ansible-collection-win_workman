@@ -23,6 +23,10 @@ log off and collect the profiles once and pass `win_workman_wallpaper_profiles_r
 as an include var (not a fact, which would outlive the action and go stale after a
 restart).
 
+The profiles written can be narrowed with `win_workman_profiles_include` /
+`win_workman_profiles_exclude` (name or `DOMAIN\name` globs, see `pkg_utils`
+`profiles`), e.g. in extra vars; the logoff still ends every session.
+
 ## Variables
 
 | Variable | Default | Meaning |

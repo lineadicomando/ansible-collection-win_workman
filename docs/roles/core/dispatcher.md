@@ -3,7 +3,9 @@
 Parses `win_workman_tasks` with the `parse_tasks` filter and includes, for each task
 string, the role named by its first token. The playbook
 `lineadicomando.win_workman.win_workman` wraps it for the CLI (`-e '{"todo": "…"}'`);
-the task syntax is in [architecture](../../architecture.md#task-strings).
+the task syntax is in [architecture](../../architecture.md#task-strings). That playbook
+runs on `hosts: all` with `gather_facts: false`: narrow it with `-l`, and an empty
+`todo` does nothing.
 
 ```yaml
 - name: Manage workstations

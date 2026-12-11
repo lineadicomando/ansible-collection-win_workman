@@ -21,6 +21,7 @@ Toggles the OOBE privacy and first-logon screens through `HKLM` values: the
 
 Sets the `AllowNewsAndInterests` policy (`HKLM\SOFTWARE\Policies\Microsoft\Dsh`) after
 logging off every user session (`pkg_utils` `logoff`), so the change applies at once.
+The logoff happens on every run, even when the policy already has the value.
 
 | Action | Does |
 |---|---|
@@ -179,7 +180,7 @@ left. Session 0 (services, the Ansible SSH connection) and system accounts are l
 |---|---|
 | `on` *(default)* | `shutdown /s /f /t <win_workman_shutdown_timeout>`, then wait for the host to go offline; skipped when the connection port does not answer within 5 s |
 | `wait` / `no_wait` | as `on`, waiting regardless of `win_workman_shutdown_wait` / never waiting |
-| `if-nouser` | as `on` only when no user session is open; otherwise report who is logged on |
+| `if-nouser` | as `on` only when no user session is open; otherwise report who is logged on. The condition is required: a bare `if` fails |
 | `abort`, `a` | `shutdown /a` (never fails) |
 
 | Variable | Default | Meaning |
@@ -195,8 +196,8 @@ used, since many lab PCs do not answer it. A host going down returns as soon as 
 closes; the timeout is long because Windows installs pending updates in the preshutdown
 phase, before sshd stops. A host that stays on fails with `PC05 still answers on port 22
 900 s after the shutdown delay: shutdown cancelled (shutdown /a) or stuck`. A
-`shutdown.exe` refusing the command fails the task; exit code 1190 (a shutdown already
-scheduled) counts as success.
+`shutdown.exe` refusing the command fails the task; exit codes 1190 (a shutdown already
+scheduled) and 1115 (one in progress) count as success.
 
 `if-nouser` counts every session with a user, in any state (a locked workstation is
 Active, a switched-away or dropped RDP user Disconnected): both may hold unsaved work.

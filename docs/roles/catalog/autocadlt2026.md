@@ -47,11 +47,12 @@ not register in the uninstall hive.
   the uninstaller process alone, up to `win_workman_autocadlt2026_uninstall_timeout`
   (1800 s): `Start-Process -Wait` waits for the job object, which `ADPClientService.exe`
   keeps open for minutes after the removal.
-- `off-full` also removes Autodesk Access, Genuine Service, Identity Manager, "Open in
-  Desktop", "Save to Web & Mobile", and finally `C:\Program Files\Autodesk` and
-  `C:\ProgramData\Autodesk` wholesale. Use it only when no other Autodesk product
-  remains; never to tidy up before an install, since it wipes healthy components the
-  install has to put back.
+- `off-full` also force-closes the Autodesk Access, Identity Manager and Genuine Service
+  processes, disables their services, and removes Autodesk Access, Genuine Service,
+  Identity Manager, "Open in Desktop", "Save to Web & Mobile", and finally `C:\Program
+  Files\Autodesk` and `C:\ProgramData\Autodesk` wholesale. Use it only when no other
+  Autodesk product remains; never to tidy up before an install, since it wipes healthy
+  components the install has to put back.
 - The shared components are matched by display-name pattern, wildcarded to stay
   locale-independent (`Salva su Autodesk Web & Mobile` / `Save to Autodesk Web &
   Mobile`), and their GUIDs resolved at run time (`tasks/find_products.yaml`): pinned

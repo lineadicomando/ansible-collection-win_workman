@@ -233,7 +233,8 @@ for its full length.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_wu_pause_days` / `_pause_months` | `7` / `0` | duration of a bare `pause` |
+| `win_workman_wu_pause_days` | `7` | days of a bare `pause`, added to the months |
+| `win_workman_wu_pause_months` | `0` | calendar months of a bare `pause` |
 | `win_workman_wu_default_max_pause_days` | `35` | duration of `off`; cap when `FlightSettingsMaxPauseDays` is absent; target of `max_pause_days-0` |
 | `win_workman_wu_default_profile` | `security` | profile of a bare `run` |
 | `win_workman_wu_profiles` | `security`, `full`, `upgrades` | profiles: `categories` (aliases), `skip_optional` |

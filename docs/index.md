@@ -23,17 +23,17 @@ also what `get_role_info` returns.
 | Role | What | Extra actions / args |
 |---|---|---|
 | **Browsers** | | |
-| [`chrome`](roles/catalog/chrome.md) | Google Chrome Enterprise MSI, lockdown policies | `privacy`, `rm`; `32bit` |
-| [`firefox`](roles/catalog/firefox.md) | Mozilla Firefox per-language installer, lockdown policies | `privacy`, `rm`; language token |
-| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy`, `rm`; `32bit` |
+| [`chrome`](roles/catalog/chrome.md) | Google Chrome Enterprise MSI, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit` |
+| [`firefox`](roles/catalog/firefox.md) | Mozilla Firefox per-language installer, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit`, language token |
+| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy-on/off`, `rm-profile`; `off` is a no-op; `32bit` |
 | [`brave`](roles/catalog/brave.md) | Brave Browser | — |
 | [`opera`](roles/catalog/opera.md) | Opera Browser | — |
 | [`vivaldi`](roles/catalog/vivaldi.md) | Vivaldi | — |
-| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb` | `deploy`, `undeploy`, `config_key` |
+| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb` | `deploy`, `undeploy`, `config_key`; `32bit` |
 | **Classroom** | | |
 | [`veyon`](roles/catalog/veyon.md) | Veyon: install, keys, lab locations from the inventory | `config`; `on-master` |
 | [`galene`](roles/catalog/galene.md) | Galène server on the teacher PC, shortcuts on the students | `build`; own `on`/`off`/`info` |
-| [`gcpw`](roles/catalog/gcpw.md) | Google Credential Provider for Windows, allowed domains | `nodep` |
+| [`gcpw`](roles/catalog/gcpw.md) | Google Credential Provider for Windows, allowed domains | `nodep`, `32bit` |
 | **Development** | | |
 | [`vscode`](roles/catalog/vscode.md) | Visual Studio Code, machine-wide, on PATH | — |
 | [`zed`](roles/catalog/zed.md) | Zed editor, per-user only (`usr-*`) | — |
@@ -43,31 +43,31 @@ also what `get_role_info` returns.
 | [`orwell_devcpp`](roles/catalog/orwell_devcpp.md) | Orwell Dev-C++ 5.11 with TDM-GCC 4.9.2 (unmaintained) | — |
 | [`redpanda_cpp`](roles/catalog/redpanda_cpp.md) | Red Panda C++ with MinGW64 GCC | — |
 | [`laragon`](roles/catalog/laragon.md) | Laragon WAMP development environment | — |
-| [`mysql_server`](roles/catalog/mysql_server.md) | MySQL Server 9 binaries, no instance configured | — |
+| [`mysql_server`](roles/catalog/mysql_server.md) | MySQL Server 9 binaries, no instance configured; installs `vcredist14` first | — |
 | [`mysql_workbench`](roles/catalog/mysql_workbench.md) | MySQL Workbench 8.0 CE | — |
 | [`dbeaver`](roles/catalog/dbeaver.md) | DBeaver Community | — |
 | [`postman`](roles/catalog/postman.md) | Postman, portable, latest upstream build | — |
 | [`netbeans`](roles/catalog/netbeans.md) | Apache NetBeans with bundled JDK | — |
 | [`python310`](roles/catalog/python310.md) … [`python315`](roles/catalog/python315.md) | Python 3.10–3.15, all users (one role per minor: `python311`…`python314`) | — |
-| [`nodejs26`](roles/catalog/nodejs26.md) | Node.js 26 LTS, optional firewall rule | — |
+| [`nodejs26`](roles/catalog/nodejs26.md) | Node.js 26 LTS, optional firewall rule | `nodep` |
 | **Graphics, CAD, audio, video** | | |
 | [`gimp`](roles/catalog/gimp.md) | GIMP 3 | — |
 | [`inkscape`](roles/catalog/inkscape.md) | Inkscape (MSI) | — |
 | [`blender`](roles/catalog/blender.md) | Blender, one minor series per host | — |
 | [`sketchup2026`](roles/catalog/sketchup2026.md) | SketchUp 2026, classic or network licence | `license`, `unlicense` |
-| [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full` |
+| [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full`; `en`/`it` |
 | [`autocadlt2023`](roles/catalog/autocadlt2023.md) | removal of AutoCAD LT 2023, any locale | `off` only, `off-full` |
 | [`tinycad`](roles/catalog/tinycad.md) | TinyCAD schematic editor, portable | — |
-| [`vlc`](roles/catalog/vlc.md) | VLC media player | `rm-history`; `history-on/off` |
+| [`vlc`](roles/catalog/vlc.md) | VLC media player | `rm-history`, `history-on/off` |
 | [`puredata`](roles/catalog/puredata.md) | Pure Data | — |
 | [`audacity`](roles/catalog/audacity.md) | Audacity 4; removes 1.x–3.x first | — |
 | **Education and office** | | |
 | [`geogebra`](roles/catalog/geogebra.md) | GeoGebra Calculator Suite (Classic 6) | — |
 | [`geogebra5`](roles/catalog/geogebra5.md) | GeoGebra Classic 5 | — |
-| [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary | — |
+| [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary | `nodep` |
 | [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `rm_data`; `fresh` |
 | [`zoom`](roles/catalog/zoom.md) | Zoom Workplace (MSI) | — |
-| [`googledrive`](roles/catalog/googledrive.md) | Google Drive for desktop | — |
+| [`googledrive`](roles/catalog/googledrive.md) | Google Drive for desktop, installs Chrome first | `nodep` |
 | [`adobe_reader_dc`](roles/catalog/adobe_reader_dc.md) | Adobe Acrobat Reader 64-bit MUI | — |
 | [`foxit_pdf_reader`](roles/catalog/foxit_pdf_reader.md) | Foxit PDF Reader (Burn bundle) | — |
 | [`winmerge`](roles/catalog/winmerge.md) | WinMerge file and folder comparison | — |
@@ -105,7 +105,7 @@ also what `get_role_info` returns.
 | [`ps_policy`](roles/management/ps_policy.md) | machine-wide PowerShell 5.1 execution policy | `set`, `reset`, `on`, `off`, `info` |
 | [`oobe`](roles/management/system-tools.md#oobe) | show (`on`) or skip (`off`) the OOBE privacy and first-logon screens | `on`, `off` |
 | [`scoobe`](roles/management/scoobe.md) | suppress "finish setting up your device" after updates | `info`, `off`, `on` |
-| [`widgets`](roles/management/system-tools.md#widgets) | allow or disable Windows 11 Widgets by policy | `on`, `off` |
+| [`widgets`](roles/management/system-tools.md#widgets) | allow or disable Windows 11 Widgets by policy (logs users off) | `on`, `off` |
 | **Sessions and power** | | |
 | [`lock`](roles/management/lock.md) | maintenance mode: logon banner, restricted logon, logoff | `on`, `off`, `reset` |
 | [`autologon`](roles/management/autologon.md) | automatic logon for one account | `on`, `off` |

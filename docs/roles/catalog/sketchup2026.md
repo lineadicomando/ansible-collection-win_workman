@@ -19,6 +19,8 @@ license.
 | `win_workman_sketchup2026_auth_code` | `''` | Authorization code (vault); required by `license` |
 | `win_workman_sketchup2026_allow_reactivation` | `true` | Adds `allow_reactivation`, so a renewed license re-activates on its own |
 | `win_workman_sketchup2026_program_data_dir` | `C:\ProgramData\SketchUp\SketchUp 2026` | Where `activation_info.txt` and `SketchUp.lic` live |
+| `win_workman_sketchup2026_activation_info_dest` | `<program_data_dir>\activation_info.txt` | Path of the deployed pre-fill file |
+| `win_workman_sketchup2026_license_file` | `<program_data_dir>\SketchUp.lic` | Activated license file that `license` (on change) and `unlicense` remove |
 | `win_workman_sketchup2026_process_names` | `[SketchUp, LayOut, Style Builder]` | Processes that block a license change |
 | `win_workman_sketchup2026_force_close` | `false` | Kill those processes instead of failing (unsaved work is lost) |
 

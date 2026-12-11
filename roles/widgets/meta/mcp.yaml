@@ -2,7 +2,7 @@
 display_name: Windows Widgets
 custom_actions:
   - name: "on"
-    description: Enable Windows 11 Widgets panel
+    description: Log off every user session, then allow the Windows 11 Widgets panel (AllowNewsAndInterests=1)
   - name: "off"
-    description: Disable Windows 11 Widgets panel via policy
-notes: "Does not install software; manages policy/registry only."
+    description: Log off every user session, then disable the Windows 11 Widgets panel (AllowNewsAndInterests=0)
+notes: "Does not install software; manages policy/registry only. Both actions log users off on every run, even when the policy already has the value."

@@ -12,7 +12,7 @@ installs or removes it: OpenSSH gets on the hosts with the Windows installation
 | `info` *(default)* | report `source` (`msi`, `capability`, `unknown`, `none`), version, MSI ProductCode or capability name, `sshd` state and start mode, path of `sshd.exe`; changes nothing |
 | `update` | upgrade an MSI installation to the release of `vars/main/msi.yaml`; nothing when already there or later; refuses a capability: [below](#update) |
 | `harden` | key of `ansible_ssh_pub_key_path` in `administrators_authorized_keys`, `PubkeyAuthentication yes`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `AllowUsers <ansible_user>` |
-| `unharden` | remove those directives and the key, back to the defaults of `sshd_config` |
+| `unharden` | remove those directives and the key (only when `ansible_ssh_pub_key_path` is set: it names the key to remove), back to the defaults of `sshd_config` |
 | `on`, `off` | aliases of `harden`, `unharden`: they never install or uninstall |
 
 `harden`/`unharden` edit `C:\ProgramData\ssh\sshd_config` and
@@ -63,13 +63,24 @@ too, so ISO and `update` install the same version.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_openssh_manage_authorized_keys` | `true` | deploy the key of `ansible_ssh_pub_key_path` |
+| `win_workman_openssh_manage_authorized_keys` | `true` | deploy the key of `ansible_ssh_pub_key_path` (`harden` fails if that variable is not set) |
 | `win_workman_openssh_enable_pubkey_auth` | `true` | `PubkeyAuthentication yes` |
 | `win_workman_openssh_disable_password_auth` | `true` | `PasswordAuthentication no`, `KbdInteractiveAuthentication no` |
 | `win_workman_openssh_manage_allow_users` | `true` | `AllowUsers` with the account Ansible connects as (`ansible_user` or `--user`; without either `harden` fails before changing anything): every other account is refused |
 | `win_workman_openssh_update_up_timeout` | `600` | `update`: seconds to wait for `sshd` and the outcome |
 
-The four flags fall back on the `win_workman_secure_ssh_*` variable of the same name.
+Each flag set to `false` makes `harden` remove its setting, as `unharden` does, rather
+than leave it alone: with `manage_authorized_keys: false` the key goes (the next run
+needs `ansible_password`), with
+`disable_password_auth: false` the two directives go and `sshd_config` falls back on
+its default (passwords allowed).
+
+The four flags fall back on the variable of the same name of the old role, so an
+inventory written for `secure_ssh` keeps its overrides:
+`win_workman_secure_ssh_manage_authorized_keys`,
+`win_workman_secure_ssh_enable_pubkey_auth`,
+`win_workman_secure_ssh_disable_password_auth`,
+`win_workman_secure_ssh_manage_allow_users`. A `win_workman_openssh_*` value wins.
 
 ## Notes
 

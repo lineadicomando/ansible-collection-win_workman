@@ -42,10 +42,16 @@ defaults:
     type: bool
     default: false
     description: Also remove computers of the location that are not in the inventory group (by default they are kept and reported as unmanaged)
+  - var: win_workman_veyon_cli_path
+    type: str
+    default: ""
+    description: Path of veyon-cli.exe; empty means found on PATH or under Program Files
 notes: >
   'on' installs the Master component only with the 'master' argument
   (veyon-on-master) or win_workman_veyon_master true; 'config' uses the
-  variable only.
+  variable only. On a host that already has this version, switching between
+  agent and master needs veyon-off first: 'on' is a no-op at the same version.
+  'on' and 'off' force-close Veyon Master, Configurator, server and worker.
   The 'veyon' playbook (run_playbook) runs veyon and veyon-config on the whole lab.
   'veyon-config' alone pushes config and key updates; it creates the keypair
   on the controller when missing.

@@ -39,7 +39,7 @@ schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `package.version_like` | `-like` glob on `DisplayVersion`, default `*`: see below |
 | `package.exclusive` | remove the other versions of `searchName` before installing: see below |
 | `package.version_file` | executable whose file version, against the MSI's `ProductVersion`, skips the install: see below |
-| `package.provider` | `registry` (default) or `portable`; for registry packages it is also passed to `win_package` (absent: `auto`) |
+| `package.provider` | `msi`, `registry` or `portable`; passed to `win_package` on install (absent: `auto`, chosen from the file) and on uninstall (absent: the detected entry's provider) |
 | `package.install_args`, `uninstall_args` | list or string, `win_package` `arguments` |
 | `package.expected_return_code` | `win_package` return codes accepted on install |
 | `package.product_id` | uninstall by this id instead of the detected one (`detect`: use detection) |
@@ -147,11 +147,12 @@ keeps the leftovers; a package whose non-empty directory must go uses `cleanup_p
 
 Files meant for roles to include. Inputs go in `vars:` of the `include_role`; the
 `pkg_act_*`, `pkg_usr_*`, `pkg_workflow`, `pkg_exclusive`, `bundle_parts_off`,
-`info`, `win_extract` and `include_tasks` files are the workflow's own.
+`info`, `kill_declared`, `win_extract`, `include_tasks` and
+`restart_back`/`restart_watch` (parts of `restart`) files are the workflow's own.
 
 | tasks_from | Does | Inputs → output |
 |---|---|---|
-| `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single`, `_include_default` → `win_workman_profiles` |
+| `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single` (`true`: the first profile, or `false` when none), `_include_default` (`true`: add the Default profile, `SID` null, `HiveRoot` `HKLM:\ANSIBLE\`, so new users inherit the setting) → `win_workman_profiles` |
 | `logoff` | log off every user session (any WTS state, not session 0 or system accounts) and wait for them to end; fails on timeout | `win_workman_logoff_timeout_seconds` |
 | `user_sessions` | list user sessions (any state); fails rather than return a partial list | → `win_workman_user_sessions` (`SessionId`, `UserName`, `State`) |
 | `restart` | waits first for servicing a shutdown would wait on (automatic repair, DISM, sfc), then fails without rebooting if it lasts; sends `shutdown /r` (1190: abort and resend; 1115: watch the shutdown in progress); watches the shutdown from the controller, failing when TrustedInstaller holds it (PRESHUTDOWN) and TiWorker uses no CPU; back when the boot time is newer, sshd runs, uptime ≥ 60 s and TrustedInstaller/TiWorker idle for 20 s, riding out a second reboot of Windows | `win_workman_restart_timeout`, `_servicing_wait`, `_when_busy`, `_shutdown_timeout`, `_stuck_minutes` |
@@ -167,11 +168,11 @@ Files meant for roles to include. Inputs go in `vars:` of the `include_role`; th
 | `download` | fetch `win_workman_schema.files` to `win_workman_storage_path` on the controller, run once, 3 retries | `win_workman_schema` |
 | `win_copy` | copy the files (or `setup_file`) to `win_workman_remote_tmp` (portable: `win_workman_portable_path`, honouring `dest_dir`), extract `extract: 7z` entries, run `after_copy_ps_script` | `win_workman_schema` |
 | `win_clean_temp` | delete the copied files and `setup_dir` from `win_workman_remote_tmp`; a locked file is reported, not failed | `win_workman_schema` |
-| `7zip` | stage `7zr.exe` and 7-Zip Extra on the host and run `a`, `e` or `x` | `win_workman_7zip_command`, `_archive_path`, `_source_path` → `win_workman_7zip` |
+| `7zip` | stage `7zr.exe` and 7-Zip Extra on the host and run `a`, `e` or `x` | `win_workman_7zip_command`, `_archive_path`, `_source_path`; `win_workman_7zr_url` (default `https://7-zip.org/a/7zr.exe`, fetched into the storage when missing) → `win_workman_7zip` |
 | `win_path` | add or remove `portable_path\<dir>` for each `package.path_dirs` in the machine `PATH` | `win_workman_schema`, `win_workman_schema_win_path_state` |
 | `shortcuts` | create or remove `win_workman_schema.shortcuts` | `win_workman_schema`, `win_workman_schema_shortcuts_state` |
 | `shortcut_cleaner` | delete `.lnk` files in a folder whose target matches a regex and arguments a glob | `win_workman_shortcut_cleaner_path`, `_target_regex`, `_arguments_like` |
-| `start_process` | run an executable, check its exit code | `win_workman_exec_path`, `_args` (string or list), `_success_exit_codes` (default `[0]`), `_wait_tree` (default `true`: waits on the job object), `_timeout` → `win_workman_start_process_response` |
+| `start_process` | run an executable, check its exit code | `win_workman_exec_path`, `_args` (string or list), `_success_exit_codes` (default `[0]`), `_wait_tree` (default `true`: waits on the job object), `_timeout` (seconds, only with `_wait_tree: false`; default `0`, no limit) → `win_workman_start_process_response` |
 | `run_as_system` | run an executable as SYSTEM through a temporary scheduled task, removed afterwards | `win_workman_system_task_exe`, `_name`, `_args`, `_timeout` (180) → `win_workman_run_as_system_result` |
 | `wait_installer` | wait until no MSI holds `Global\_MSIExecute`; warns and goes on at timeout | `win_workman_installer_wait_timeout` |
 | `remote_tmp` | give the remote temporary directories the ACL below | `win_workman_remote_tmp`, `ansible_remote_tmp` |
@@ -190,7 +191,7 @@ see `CLAUDE.md`.
 | `win_workman_portable_path` | `C:\PortableApps` | root of portable packages and of `path_dirs` |
 | `win_workman_portable_marker_name` | `.win_workman_source` | marker of a portable install ([providers](../../architecture.md#providers)) |
 | `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles; `detect_lang` overwrites it |
-| `win_workman_restart` | `true` | roles may reboot (read by `wu` and `sfc`; `restart.yaml` does not check it) |
+| `win_workman_restart` | `true` | roles may reboot (read by `wu`, `sfc` and `wim`; `restart.yaml` does not check it) |
 | `win_workman_restart_timeout` | `600` | seconds `restart` waits for the host after the reboot, until it is ready |
 | `win_workman_restart_servicing_wait` | `1800` | seconds `restart` waits, before rebooting, for an automatic repair, DISM or sfc to end |
 | `win_workman_restart_when_busy` | `fail` | `force`: reboot without that wait |

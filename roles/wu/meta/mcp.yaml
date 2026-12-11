@@ -103,6 +103,16 @@ defaults:
     type: str
     default: security
     description: Profile used by a bare wu-run
+  - var: win_workman_wu_profiles
+    type: dict
+    default:
+      security: {categories: [security, critical, rollups, definitions], skip_optional: true}
+      full: {categories: [security, critical, rollups, definitions, updates, drivers, featurepacks, servicepacks, tools], skip_optional: false}
+      upgrades: {categories: [upgrades], skip_optional: false}
+    description: >-
+      Profiles of wu-run-<name>: categories (aliases) and skip_optional (drop
+      BrowseOnly updates; not the OptionalInstallation ones, which only
+      wu-run-optional-... reaches). A profile added here is run as wu-run-<name>
   - var: win_workman_wu_categories
     type: list
     default: []

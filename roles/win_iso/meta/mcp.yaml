@@ -68,11 +68,63 @@ defaults:
     type: str
     default: C:\win_iso
     description: ssh=dism, working folder on the target host, removed at the end
+  - var: win_workman_win_iso_dism_min_free_gib
+    type: int
+    default: 30
+    description: ssh=dism, free GiB the target host needs beyond the size of install.wim (checked before copying)
+  - var: win_workman_win_iso_dism_timeout
+    type: int
+    default: 3600
+    description: ssh=dism, seconds allowed to each edition (mount, add, commit)
+  - var: win_workman_win_iso_bypass_requirements
+    type: bool
+    default: true
+    description: Lift the TPM, Secure Boot and RAM checks of Setup
+  - var: win_workman_win_iso_prevent_bitlocker
+    type: bool
+    default: true
+    description: No automatic device encryption
+  - var: win_workman_win_iso_computer_name
+    type: str
+    default: "*"
+    description: Computer name given by Setup; '*' is random
+  - var: win_workman_win_iso_setup_language
+    type: str
+    default: ""
+    description: Language of Setup and of the installed UI. Empty means the one of the ISO.
+  - var: win_workman_win_iso_locale
+    type: str
+    default: it-IT
+    description: System and user locale
+  - var: win_workman_win_iso_input_locale
+    type: str
+    default: "0410:00000410"
+    description: Keyboard layout
+  - var: win_workman_win_iso_timezone
+    type: str
+    default: W. Europe Standard Time
+    description: Time zone, Windows name
+  - var: win_workman_win_iso_organization
+    type: str
+    default: win_workman
+    description: Registered organisation
+  - var: win_workman_win_iso_user
+    type: str
+    default: "{{ ansible_user }}"
+    description: Local administrator created by Setup (empty if ansible_user is undefined); build fails if empty
+  - var: win_workman_win_iso_password
+    type: str
+    default: "{{ ansible_password }}"
+    description: Its password, written in clear into the ISO (empty if ansible_password is undefined); build fails if empty
+  - var: win_workman_win_iso_authorized_key_file
+    type: str
+    default: "{{ ansible_ssh_pub_key_path }}"
+    description: Controller public key added to administrators_authorized_keys when the file exists
 notes: >-
   Runs on the controller; target exactly one host, which gives the credentials
   written into the ISO (ansible_user, ansible_password, so the ISO is per lab).
   With msi or none nothing connects to the host, which may be off. With dism the
   host must be a reachable Windows PC with about 40 GB free: install.wim goes
   there and back over SSH and DISM mounts each edition (several minutes each).
-  Long: start it with background=true. Needs 7z, genisoimage and wimlib-imagex on
+  Long: start it with background=true. Needs 7z, genisoimage, wimlib-imagex and blkid on
   the controller. The ISO holds the password in clear and is written mode 0600.

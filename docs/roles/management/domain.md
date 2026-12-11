@@ -36,4 +36,9 @@ for `leave`), and reboot the host when the change needs it.
   (`ansible_password`): keep it in a vault, never in extra vars. The membership tasks
   run with `no_log`.
 - `leave` does not put back the DNS servers `join` set.
+- The reboot is the module's own (`microsoft.ad.membership` `reboot`), not `pkg_utils`
+  `restart`: the global `win_workman_restart` does not stop it, and
+  `win_workman_domain_reboot: false` leaves the change pending until the host is
+  restarted (`restart`). `join` on a host already in the domain, or `leave` on one in
+  the workgroup, changes nothing.
 - Domain policies (drive maps, home drive) apply only after a new domain logon.

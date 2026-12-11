@@ -128,12 +128,15 @@ Defaults in `roles/pkg_utils/defaults/main.yaml`; role variables are
 | `win_workman_storage_path` | `$HOME/win_workman_storage` | controller-side installer storage |
 | `win_workman_remote_tmp` | `C:\Windows\Temp\ansible` | staging directory on the host |
 | `win_workman_portable_path` | `C:\PortableApps` | root of portable packages |
+| `win_workman_portable_marker_name` | `.win_workman_source` | marker file of a portable install ([providers](#providers)) |
 | `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles (some detect it) |
 | `win_workman_restart` | `true` | roles may reboot when needed |
 | `win_workman_restart_timeout` | `600` | seconds to wait for a reboot |
+| `win_workman_restart_servicing_wait`, `_when_busy`, `_shutdown_timeout`, `_stuck_minutes` | `1800`, `fail`, `1800`, `5` | how `restart` waits for servicing and for the shutdown ([pkg_utils](roles/core/pkg_utils.md#variables)) |
 | `win_workman_logoff_timeout_seconds` | `300` | wait for sessions to log off |
 | `win_workman_installer_wait_timeout` | `120` | wait for Windows Installer to be idle (`Global\_MSIExecute`) before an install |
 | `win_workman_installer_retry_codes` / `_retries` / `_retry_delay` | `[1601, 1618]` / `5` / `60` | retry an installer busy with another install |
+| `win_workman_7zr_url` | `https://7-zip.org/a/7zr.exe` | where `7zr.exe` is fetched for `extract: 7z` |
 | `win_workman_cleanup_uninstaller_dir` | `true` | after `off`, remove an install directory left with only the uninstaller's files (Inno's `unins000.exe`) |
 | `win_workman_usr_path`, `win_workman_usr_targets`, `win_workman_usr_timeout`, `win_workman_usr_apply_timeout` | see [pkg_utils](roles/core/pkg_utils.md#per-user-deferred-install-usr) | per-user install |
 

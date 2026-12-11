@@ -32,4 +32,6 @@ notes: >-
   Per-user setting written into each profile hive, so it applies at the next
   logon. Profiles of users currently logged in are skipped: set and reset force
   a logoff first. No reboot required. minimal is worth it on old hardware with
-  integrated graphics and little RAM.
+  integrated graphics and little RAM. win_workman_profiles_include /
+  win_workman_profiles_exclude (name or DOMAIN\name globs) narrow the
+  profiles set and reset write.

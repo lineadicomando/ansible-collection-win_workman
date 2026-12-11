@@ -1,2 +1,5 @@
 ---
 display_name: "MySQL Server"
+notes: >-
+  'on' installs vcredist14 first. Files only: no instance, service or data directory
+  is configured.

@@ -36,5 +36,5 @@ defaults:
 notes: >-
   Accepts the '32bit' task argument and a language token (firefox-on-de,
   firefox-on-en_GB); without a token the language is detected from the host
-  locale, falling back to win_workman_default_lang. Does not close a running
-  Firefox before install or uninstall.
+  locale, falling back to win_workman_default_lang. Force-closes a running
+  Firefox before install and uninstall (unsaved work is lost).

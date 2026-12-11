@@ -14,12 +14,13 @@ writing each profile hive. Takes effect at the next logon, no reboot.
 | `off` | Alias of `reset` |
 | `info` | Report per profile `LogPixels`, `Win8DpiScaling`, the effective scale (`<n>%` or `recommended`) and per-monitor overrides; changes nothing, no logoff |
 
-Supported percentages, the ones Settings offers: 100, 125, 150, 175, 200, 225, 250,
-300, 350, 400 (`LogPixels` = percent × 96 / 100). Any other value fails before the
-registry is touched. `set` and `reset` force a logoff first (`pkg_utils` `logoff`);
-profiles still loaded are skipped with a warning. `info` reads loaded hives in place,
-loads offline ones with `reg load`, and reports `unavailable` for a hive it cannot
-open.
+Supported percentages, the ones Settings offers: 100, 125, 150, 175, 200, 225, 250, 300,
+350, 400 (`LogPixels` = percent × 96 / 100). Any other value fails before the registry
+is touched. `set` and `reset` force a logoff first (`pkg_utils` `logoff`); profiles
+still loaded are skipped with a warning. They honour `win_workman_profiles_include` /
+`win_workman_profiles_exclude` (see `pkg_utils` `profiles`) to narrow the profiles
+written; `info` reports every profile. `info` reads loaded hives in place, loads offline
+ones with `reg load`, and reports `unavailable` for a hive it cannot open.
 
 ## Variables
 

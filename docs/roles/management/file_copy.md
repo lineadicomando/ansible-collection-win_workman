@@ -25,7 +25,7 @@ source confined to its own controller folder. No logoff needed.
 | Field | push / status / remove | pull |
 |---|---|---|
 | `src` | Controller path relative to `win_workman_file_copy_root`; a trailing `/` copies the contents of a directory, not the directory | Host path: absolute, or relative to the profile folder with `profile` |
-| `dest` | Host folder receiving `src`: absolute, or relative to the profile folder with `profile` | Controller subfolder of the pull root (optional) |
+| `dest` | Host folder receiving `src`: absolute, or relative to the profile folder with `profile` (omitted: the profile folder itself) | Controller subfolder of the pull root (optional) |
 | `profile` | A name, a list, a wildcard (`stud*`) or `all`; `DOMAIN\name` patterns as in `pkg_utils` `profiles` | same |
 | `folder` | Where a relative path starts: `desktop` (default), `documents`, `downloads`, `pictures`, `music`, `videos`, `profile` (the profile root) | same |
 | `include_default` | Also the Default profile, for users created later | same |

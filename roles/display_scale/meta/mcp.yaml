@@ -34,3 +34,5 @@ notes: >-
   The scale is a per-user setting written into each profile hive, so it applies
   at the next logon. Profiles of users currently logged in are skipped: the
   action forces a logoff first. A reboot is not required.
+  win_workman_profiles_include / win_workman_profiles_exclude (name or
+  DOMAIN\name globs) narrow the profiles set and reset write.

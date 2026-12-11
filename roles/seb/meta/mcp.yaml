@@ -35,4 +35,5 @@ defaults:
 notes: >
   'on' installs SEB (and vcredist14) only; run 'deploy' as well to push the
   config. allowScreenSharing must be true when Veyon is used alongside SEB
-  (prevents black screen). Accepts '32bit' task argument.
+  (prevents black screen). Accepts '32bit' task argument. 'on' and 'off'
+  force-close a running SEB and SEB Config Tool first (an exam in progress ends).

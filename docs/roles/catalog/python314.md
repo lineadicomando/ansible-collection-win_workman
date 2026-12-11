@@ -2,9 +2,9 @@
 
 Python 3.14 for all users from the python.org installer (a WiX Burn bundle), in
 `%ProgramFiles%\Python314`, on the system PATH, without the `py` launcher
-(`InstallAllUsers=1 PrependPath=1 Include_launcher=0`), with public desktop shortcuts
-to the interpreter and IDLE. No variables. `python310` … `python315` share this page's
-design; their pages say only what differs.
+(`InstallAllUsers=1 PrependPath=1 Include_launcher=0 Shortcuts=1`), with Start Menu
+entries and public desktop shortcuts to the interpreter and IDLE. No variables.
+`python310` … `python315` share this page's design; their pages say only what differs.
 
 ## Notes
 

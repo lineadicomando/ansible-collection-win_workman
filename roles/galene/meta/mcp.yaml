@@ -33,6 +33,18 @@ defaults:
     type: str
     default: lab
     description: Galène group (room) name
+  - var: win_workman_galene_group_display_name
+    type: str
+    default: Ascolto docente
+    description: Room title shown in the client
+  - var: win_workman_galene_max_clients
+    type: int
+    default: 60
+    description: Maximum clients in the room
+  - var: win_workman_galene_master_username
+    type: str
+    default: Docente
+    description: Name the master joins with, shown to the clients
   - var: win_workman_galene_http_port
     type: int
     default: 8443
@@ -45,10 +57,46 @@ defaults:
     type: str
     default: LocalSubnet
     description: Remote addresses allowed by the firewall rules (LocalSubnet, Any or a list)
+  - var: win_workman_galene_firewall_profiles
+    type: list
+    default: [domain, private, public]
+    description: Firewall profiles of the rules
+  - var: win_workman_galene_install_dir
+    type: str
+    default: 'C:\Program Files\Galene'
+    description: Install directory on the master (removed by off)
+  - var: win_workman_galene_service_name
+    type: str
+    default: Galene
+    description: Windows service name on the master
   - var: win_workman_galene_secret_file
     type: str
     default: "{{ win_workman_storage_path }}/galene/<inventory>_secret"
     description: Controller file of the secret the tokens are derived from, created on first use
+  - var: win_workman_galene_token_expires
+    type: str
+    default: "2099-12-31T23:59:59Z"
+    description: Expiry of the access tokens
+  - var: win_workman_galene_browser
+    type: str
+    default: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+    description: Browser the shortcuts open (Chromium flags --app and --new-window)
+  - var: win_workman_galene_master_shortcut
+    type: str
+    default: Ascolto docente - Trasmetti
+    description: Name of the master's Public Desktop shortcut, without .lnk
+  - var: win_workman_galene_master_shortcut_description
+    type: str
+    default: Trasmetti schermo e audio agli studenti
+    description: Comment of the master's shortcut
+  - var: win_workman_galene_client_shortcut
+    type: str
+    default: Ascolto docente
+    description: Name of the clients' Public Desktop shortcut, without .lnk
+  - var: win_workman_galene_client_shortcut_description
+    type: str
+    default: Guarda e ascolta lo schermo del docente
+    description: Comment of the clients' shortcut
 notes: >
   The master must be the teacher PC: the teacher opens http://localhost, a secure context,
   so screen and audio sharing work without a certificate. In the browser choose the whole
