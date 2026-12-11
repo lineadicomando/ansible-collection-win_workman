@@ -7,7 +7,7 @@ Opera, 64-bit system-level install (`registry` provider, `/allusers=1`) under
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_opera_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts (`Browser Opera.lnk`) |
+| `win_workman_opera_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts (`Browser Opera.lnk`); `off` removes them whatever the value |
 | `win_workman_opera_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_opera_shortcut_no_first_run` | `true` | Add `--disable-search-engine-choice-screen --no-default-browser-check --no-first-run` to the shortcut |
 

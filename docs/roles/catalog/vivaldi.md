@@ -7,7 +7,7 @@ mini-installer.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_vivaldi_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts |
+| `win_workman_vivaldi_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts; `off` removes them whatever the value |
 | `win_workman_vivaldi_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_vivaldi_shortcut_no_first_run` | `true` | Add `--no-default-browser-check --no-first-run` to the shortcut |
 

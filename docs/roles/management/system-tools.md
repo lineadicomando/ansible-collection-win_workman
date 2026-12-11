@@ -10,7 +10,9 @@ Toggles the OOBE privacy and first-logon screens through `HKLM` values: the
 `DisablePrivacyExperience` policy (`Policies\Microsoft\Windows\OOBE`) and, under
 `CurrentVersion\OOBE`, `DisablePrivacyExperience`, `PrivacyConsentStatus`,
 `CompletedPrivacyConsent`, `DisableVoice`, `SkipPrivacySettings`, `SkipMachineOOBE`,
-`SkipUserOOBE` (1) and `SystemSetupInProgress` (0).
+`SkipUserOOBE` (1). Releases before 0.19.3 also wrote `SystemSetupInProgress` (0) under
+`CurrentVersion\OOBE`, where Windows does not read it (its value lives in
+`HKLM\SYSTEM\Setup`): both actions now remove it.
 
 | Action | Does |
 |---|---|

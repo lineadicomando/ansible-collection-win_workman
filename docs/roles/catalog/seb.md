@@ -21,7 +21,7 @@ dict and deploy it, separately from the install.
 |---|---|---|
 | `win_workman_seb_client_settings` | baseline lockdown, see `defaults/main.yaml` | Settings dict serialised as an XML plist into the `.seb` |
 | `win_workman_seb_client_settings_dest` | `C:\ProgramData\SafeExamBrowser\SebClientSettings.seb` | Path of the deployed file; its directory is created |
-| `win_workman_seb_shortcuts` | `false` | Create a Public Desktop shortcut |
+| `win_workman_seb_shortcuts` | `false` | Create a Public Desktop shortcut; `off` removes them whatever the value |
 
 The baseline: start page `safeexambrowser.org`, no quit, logging to
 `C:\ProgramData\SafeExamBrowser\Logs`, fullscreen, pop-ups blocked, separate desktop

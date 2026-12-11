@@ -12,6 +12,11 @@
     - win_workman_schema.shortcuts is defined
     - win_workman_schema.shortcuts is not none
     - win_workman_schema_shortcuts_state is defined
+    # shortcuts_create: false keeps the list for removal only, so that `off`
+    # still removes the shortcuts an earlier run created with it true.
+    - >-
+      win_workman_schema_shortcuts_state != 'present'
+      or (win_workman_schema.shortcuts_create | default(true) | bool)
   loop: "{{ win_workman_schema.shortcuts | default([]) }}"
   loop_control:
     loop_var: win_workman_schema_shortcut

@@ -48,9 +48,5 @@ win_workman_brave_schema:
   files:
     - filename: "brave_installer-x64.exe"
       url: "https://brave-browser-downloads.s3.brave.com/latest/brave_installer-x64.exe"
-  shortcuts: >-
-    {{
-      win_workman_brave_shortcuts_schema if (
-        win_workman_brave_shortcuts | bool | default(false)
-      ) else []
-    }}
+  shortcuts: "{{ win_workman_brave_shortcuts_schema }}"
+  shortcuts_create: "{{ win_workman_brave_shortcuts | bool }}"

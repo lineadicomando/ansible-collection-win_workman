@@ -33,29 +33,27 @@ win_workman_edge_checksum:
   64bit: sha256:9c8bfc0a2b32eb8843732d334fae4de72fb6801b5e0f8d45461d4a6244a2ab9c
   32bit: sha256:6c8dc2fcd7ed82d81e98129330b6a61dbd447b4c1dfa94238bffa6d9317b84a2
 
-# Edge installs under the x86 program directory on 64-bit Windows whatever the
-# installer architecture: the x64 MSI still lands in
-# "Program Files (x86)\\Microsoft\\Edge\\Application". Only a 32-bit Windows, which
-# has no "Program Files (x86)", puts it under %ProgramFiles%. Mapping this the
-# way chrome does (64bit -> %ProgramFiles%) pointed the shortcuts at a path that
-# does not exist.
-win_workman_edge_program_file:
-  64bit: "%ProgramFiles(x86)%"
-  32bit: "%ProgramFiles%"
+# Edge installs under the x86 program directory whatever the installer
+# architecture: the x64 MSI and the x86 one (32bit) both land in
+# "Program Files (x86)\\Microsoft\\Edge\\Application". Windows 11 has no 32-bit
+# edition, so there is no other place. Mapping it the way chrome does
+# (64bit -> %ProgramFiles%, 32bit -> %ProgramFiles%) pointed the shortcuts and
+# version_file at a path that does not exist.
+win_workman_edge_program_file: "%ProgramFiles(x86)%"
 
 win_workman_edge_shortcuts_schema:
   - description: "Microsoft Edge"
-    src: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe"
+    src: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\msedge.exe"
     arguments: "{{ win_workman_edge_shortcut_arguments }}"
     dest: "%Public%\\Desktop\\Microsoft Edge.lnk"
-    icon: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe,0"
-    directory: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\"
+    icon: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\msedge.exe,0"
+    directory: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\"
   - description: "Microsoft Edge"
-    src: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe"
+    src: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\msedge.exe"
     arguments: "{{ win_workman_edge_shortcut_arguments }}"
     dest: "%ProgramData%\\Microsoft\\Windows\\Start Menu\\Programs\\Microsoft Edge.lnk"
-    icon: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe,0"
-    directory: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\"
+    icon: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\msedge.exe,0"
+    directory: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\"
 
 win_workman_edge_schema:
   name: Microsoft Edge
@@ -67,16 +65,12 @@ win_workman_edge_schema:
     version: 159.0.4402.55
     # Edge updates itself past the pinned MSI; with no uninstall entry left,
     # compare against msedge.exe rather than reinstalling an older build.
-    version_file: "{{ win_workman_edge_program_file[win_workman_edge_arch] }}\\Microsoft\\Edge\\Application\\msedge.exe"
+    version_file: "{{ win_workman_edge_program_file }}\\Microsoft\\Edge\\Application\\msedge.exe"
   kill_processes:
     - msedge
   files:
     - filename: "{{ win_workman_edge_setup_file[win_workman_edge_arch] }}"
       url: "{{ win_workman_edge_url[win_workman_edge_arch] }}"
       checksum: "{{ win_workman_edge_checksum[win_workman_edge_arch] }}"
-  shortcuts: >-
-    {{
-      win_workman_edge_shortcuts_schema if (
-        win_workman_edge_shortcuts | bool | default(false)
-      ) else []
-    }}
+  shortcuts: "{{ win_workman_edge_shortcuts_schema }}"
+  shortcuts_create: "{{ win_workman_edge_shortcuts | bool }}"

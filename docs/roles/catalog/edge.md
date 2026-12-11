@@ -18,7 +18,7 @@ profile removal.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_edge_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts |
+| `win_workman_edge_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts; `off` is a no-op, so turning it back to `false` leaves them: delete them by hand |
 | `win_workman_edge_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_edge_shortcut_no_first_run` | `true` | Add `--disable-search-engine-choice-screen --no-default-browser-check --no-first-run` to the shortcut |
 | `win_workman_edge_extension_allowlist` | `[]` | With `privacy-on`, IDs users may still install despite the blocklist (`ExtensionInstallAllowlist`) |
@@ -34,9 +34,9 @@ profile removal.
 - Unlike chrome, the blocklist is always set with `privacy-on` and cookies are always
   cleared on exit; there is no variable to opt out.
 - `msedge.exe` is force-killed before install (`kill_processes`); unsaved work is lost.
-- Edge installs under `%ProgramFiles(x86)%` on 64-bit Windows whatever the MSI
-  architecture; the shortcut paths follow that (mapping it like chrome pointed them at
-  a path that does not exist).
+- Edge installs under `%ProgramFiles(x86)%` whatever the MSI architecture, `32bit`
+  included (Windows 11 has no 32-bit edition); the shortcut paths and `version_file`
+  follow that (mapping it like chrome pointed them at a path that does not exist).
 - Edge updates itself past the pinned MSI: `version_file` is `msedge.exe`, so `on`
   skips an older MSI instead of reinstalling it. See
   [pkg_utils](../core/pkg_utils.md#programs-that-update-themselves-version_file).

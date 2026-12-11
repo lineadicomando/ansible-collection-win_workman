@@ -7,7 +7,7 @@ Brave Browser, 64-bit system-level install (`registry` provider) from the vendor
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_brave_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts |
+| `win_workman_brave_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts; `off` removes them whatever the value |
 | `win_workman_brave_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_brave_shortcut_no_first_run` | `true` | Add `--disable-search-engine-choice-screen --no-default-browser-check --no-first-run` to the shortcut |
 

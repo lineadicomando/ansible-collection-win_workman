@@ -9,11 +9,10 @@
 #
 # The role therefore installs and upgrades Edge but never removes it. To reset
 # user state instead, use the 'privacy' action (clears history, cache and
-# cookies) or 'rm' (removes one user's profile directory).
+# cookies) or 'rm-profile' (removes the Edge profile data of every user).
 - name: Skip uninstall (Edge cannot be removed without destabilizing Windows)
   ansible.builtin.debug:
     msg: >-
       Action 'off' is not supported for Microsoft Edge: Windows components
       depend on it and removing it leaves the system unstable. Use 'privacy'
-      or 'rm' to reset user data instead.
-    verbosity: 1
+      or 'rm-profile' to reset user data instead.

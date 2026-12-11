@@ -18,7 +18,7 @@ per-host profile removal.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_firefox_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts |
+| `win_workman_firefox_shortcuts` | `false` | Create the Public Desktop and Start Menu shortcuts; `off` removes them whatever the value |
 | `win_workman_firefox_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_firefox_private` | `false` | Add `--private-window` to the shortcut |
 | `win_workman_firefox_kiosk` | `false` | Add `--kiosk` to the shortcut |

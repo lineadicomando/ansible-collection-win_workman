@@ -102,9 +102,5 @@ win_workman_opera_schema:
       # Bump it with win_workman_opera_version: Opera publishes it next to the
       # installer, at the same URL plus ".sha256sum".
       checksum: "sha256:6f8d0340ebf5f494bf307399e70c8bf727a0e30c6421cc9d1b47bb5df9adc465"
-  shortcuts: >-
-    {{
-      win_workman_opera_shortcuts_schema if (
-        win_workman_opera_shortcuts | bool | default(false)
-      ) else []
-    }}
+  shortcuts: "{{ win_workman_opera_shortcuts_schema }}"
+  shortcuts_create: "{{ win_workman_opera_shortcuts | bool }}"

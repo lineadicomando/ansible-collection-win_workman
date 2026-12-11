@@ -7,7 +7,7 @@ Setup), `registry` provider.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_vscode_shortcuts` | `false` | Manage `%Public%\Desktop\Visual Studio Code.lnk` through the schema's `shortcuts` |
+| `win_workman_vscode_shortcuts` | `false` | Manage `%Public%\Desktop\Visual Studio Code.lnk` through the schema's `shortcuts`; `off` removes them whatever the value |
 
 ## Notes
 
