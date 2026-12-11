@@ -1,0 +1,176 @@
+---
+# A running VLC writes its recent list back to vlc-qt-interface.ini when it exits,
+# undoing the cleanup; a forced close skips that write.
+- name: Force close VLC if active
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: kill
+  vars:
+    win_workman_kill_process_name: "vlc"
+    win_workman_kill_force: true
+
+- name: Get SID and localpath of local users
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: profiles
+
+- name: Remove VLC history from every profile
+  ansible.windows.win_powershell:
+    parameters:
+      ProfilePaths: "{{ win_workman_profiles | map(attribute='LocalPath') | list }}"
+      JumpListIds: "{{ win_workman_vlc_jumplist_ids }}"
+    script: |
+      param(
+        [string[]]$ProfilePaths = @(),
+        [string[]]$JumpListIds = @()
+      )
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $utf8 = New-Object System.Text.UTF8Encoding $false
+
+      # Keys of vlc-qt-interface.ini that record what was opened. A whole section
+      # when the key is '*'. RecentsMRL holds the Media > Open Recent Media list and
+      # the resume positions; the others the last folder of the file dialog, the URL
+      # history of the Network tab and the file dialog state (its folder history).
+      $drop = @(
+        @{ Section = 'RecentsMRL'; Key = '*' },
+        @{ Section = 'General'; Key = 'filedialog-path' },
+        @{ Section = 'OpenDialog'; Key = 'netMRL' },
+        @{ Section = '*'; Key = 'file-dialog-state' }
+      )
+
+      # QSettings writes a string list as comma-separated values, quoting a value
+      # that holds a comma or a quote, and escapes non-ASCII as \xNNNN.
+      function ConvertFrom-QSettingsList([string]$raw) {
+        $items = @()
+        $sb = New-Object System.Text.StringBuilder
+        $quoted = $false
+        for ($i = 0; $i -lt $raw.Length; $i++) {
+          $c = $raw[$i]
+          if ($c -eq '"') { $quoted = -not $quoted; continue }
+          if ($c -eq '\' -and $i + 1 -lt $raw.Length) {
+            $n = $raw[$i + 1]
+            if ($n -eq 'x') {
+              $m = [regex]::Match($raw.Substring($i + 2), '^[0-9a-fA-F]{1,4}')
+              if ($m.Success) {
+                [void]$sb.Append([char][Convert]::ToInt32($m.Value, 16))
+                $i += 1 + $m.Length
+                continue
+              }
+            }
+            [void]$sb.Append($n); $i++; continue
+          }
+          if ($c -eq ',' -and -not $quoted) {
+            $items += $sb.ToString().Trim(); [void]$sb.Clear(); continue
+          }
+          [void]$sb.Append($c)
+        }
+        if ($sb.Length -gt 0) { $items += $sb.ToString().Trim() }
+        return $items | Where-Object { $_ -and $_ -ne '@Invalid()' }
+      }
+
+      function Test-Meaningful([string]$v) {
+        return ($null -ne $v -and $v.Trim() -ne '' -and $v.Trim() -ne '@Invalid()')
+      }
+
+      $shell = New-Object -ComObject WScript.Shell
+      $report = @()
+
+      foreach ($profilePath in $ProfilePaths) {
+        $roaming = Join-Path $profilePath 'AppData\Roaming'
+        $ini = Join-Path $roaming 'vlc\vlc-qt-interface.ini'
+        $recentDir = Join-Path $roaming 'Microsoft\Windows\Recent'
+        $removed = @()
+
+        # 1. Read the recent list and the ini, then rewrite the ini without the keys.
+        # A key left empty or @Invalid() (what VLC writes with qt-recentplay off)
+        # holds nothing: it stays, so that a second run changes nothing.
+        $paths = @()
+        if (Test-Path -LiteralPath $ini) {
+          $text = [IO.File]::ReadAllText($ini)
+          $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
+          $lines = $text -split "\r?\n"
+          # Whole sections to drop: only those with something in them.
+          $dropSections = @{}
+          $section = ''
+          foreach ($line in $lines) {
+            if ($line -match '^\s*\[(.+)\]\s*$') { $section = $Matches[1]; continue }
+            if ($line -match '^[^=]+=(.*)$' -and (Test-Meaningful $Matches[1]) -and
+                ($drop | Where-Object { $_.Section -eq $section -and $_.Key -eq '*' })) {
+              $dropSections[$section] = $true
+            }
+          }
+          $section = ''
+          $kept = New-Object System.Collections.Generic.List[string]
+          foreach ($line in $lines) {
+            if ($line -match '^\s*\[(.+)\]\s*$') {
+              $section = $Matches[1]
+              if (-not $dropSections.ContainsKey($section)) { $kept.Add($line) }
+              continue
+            }
+            $key = if ($line -match '^([^=]+)=(.*)$') { $Matches[1].Trim() } else { $null }
+            $value = if ($key) { $Matches[2] } else { $null }
+            if ($section -eq 'RecentsMRL' -and $key -eq 'list') {
+              foreach ($mrl in (ConvertFrom-QSettingsList $value)) {
+                try {
+                  # Media > Open Folder records directory:// addresses.
+                  $uri = [Uri]($mrl -replace '^directory://', 'file://')
+                  if ($uri.IsFile) { $paths += $uri.LocalPath.TrimEnd('\') }
+                } catch { }
+              }
+            }
+            $hit = $dropSections.ContainsKey($section) -or ((Test-Meaningful $value) -and ($drop | Where-Object {
+              ($_.Section -eq $section -or $_.Section -eq '*') -and $_.Key -eq $key
+            }))
+            if ($hit) {
+              if ($key) { $removed += "ini:$section/$key" }
+              continue
+            }
+            $kept.Add($line)
+          }
+          $new = ($kept -join $nl)
+          if ($new -cne $text) {
+            [IO.File]::WriteAllText($ini, $new, $utf8)
+          }
+        }
+
+        # 2. Shortcuts that SHAddToRecentDocs left in Recent: to an opened file or
+        # folder, or to the folder that holds one (Windows adds that too). Only
+        # those, other programs' recent items stay.
+        if ($paths.Count -gt 0 -and (Test-Path -LiteralPath $recentDir)) {
+          $targets = @{}
+          foreach ($p in $paths) {
+            $targets[$p.ToLowerInvariant()] = $true
+            $parent = Split-Path -Path $p -Parent
+            if ($parent) { $targets[$parent.TrimEnd('\').ToLowerInvariant()] = $true }
+          }
+          foreach ($lnk in (Get-ChildItem -LiteralPath $recentDir -Filter '*.lnk' -File -Force)) {
+            try { $target = $shell.CreateShortcut($lnk.FullName).TargetPath } catch { continue }
+            if ($target -and $targets.ContainsKey($target.TrimEnd('\').ToLowerInvariant())) {
+              Remove-Item -LiteralPath $lnk.FullName -Force
+              $removed += "lnk:$($lnk.Name)"
+            }
+          }
+        }
+
+        # 3. VLC's own jump list (the Recent list of its taskbar icon).
+        foreach ($id in $JumpListIds) {
+          $jl = Join-Path $recentDir "AutomaticDestinations\$id.automaticDestinations-ms"
+          if (Test-Path -LiteralPath $jl) {
+            Remove-Item -LiteralPath $jl -Force
+            $removed += "jumplist:$id"
+          }
+        }
+
+        if ($removed.Count -gt 0) {
+          $Ansible.Changed = $true
+          $report += [pscustomobject]@{ Profile = $profilePath; Removed = $removed }
+        }
+      }
+      [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+      $Ansible.Result = $report
+  register: win_workman_vlc_rm_history_result
+
+- name: Report removed VLC history
+  ansible.builtin.debug:
+    msg: "{{ win_workman_vlc_rm_history_result.result }}"

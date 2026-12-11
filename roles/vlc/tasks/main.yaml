@@ -1,7 +1,20 @@
 ---
+- name: Dispatch action rm
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.vlc
+    tasks_from: act_rm
+  when: win_workman_action == "rm"
+
+- name: Dispatch action history
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.vlc
+    tasks_from: act_history
+  when: win_workman_action == "history"
+
 - name: Dispatch to package workflow
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.pkg_utils
     tasks_from: pkg_workflow
   vars:
     win_workman_schema: "{{ win_workman_vlc_schema }}"
+  when: win_workman_action not in ["rm", "history"]

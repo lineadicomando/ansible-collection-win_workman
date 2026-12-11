@@ -1,0 +1,80 @@
+---
+- name: Validate vlc-history argument
+  ansible.builtin.assert:
+    that:
+      - win_workman_task_argv[2] is defined
+      - win_workman_task_argv[2] in ['on', 'off']
+    fail_msg: "vlc-history requires an argument. Supported: on, off"
+
+- name: Get SID and localpath of local users
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: profiles
+  vars:
+    win_workman_profiles_include_default: "{{ win_workman_vlc_history_include_default }}"
+
+# VLC reads vlcrc only from the user's profile: there is no machine-wide setting.
+# A running VLC keeps its value in memory and writes vlcrc back only when the user
+# saves the preferences, so it is not closed: the setting applies at its next start.
+- name: Set qt-recentplay in vlcrc of every profile
+  ansible.windows.win_powershell:
+    parameters:
+      ProfilePaths: "{{ win_workman_profiles | map(attribute='LocalPath') | list }}"
+      Value: "{{ '1' if win_workman_task_argv[2] == 'on' else '0' }}"
+    script: |
+      param(
+        [string[]]$ProfilePaths = @(),
+        [string]$Value
+      )
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $utf8 = New-Object System.Text.UTF8Encoding $false
+      $line = "qt-recentplay=$Value"
+      $report = @()
+
+      foreach ($profilePath in $ProfilePaths) {
+        $dir = Join-Path $profilePath 'AppData\Roaming\vlc'
+        $rc = Join-Path $dir 'vlcrc'
+        $state = 'unchanged'
+
+        if (-not (Test-Path -LiteralPath $rc)) {
+          # VLC's own default is on: nothing to write for a profile without vlcrc.
+          if ($Value -eq '1') {
+            $report += [pscustomobject]@{ Profile = $profilePath; State = 'default' }
+            continue
+          }
+          if (-not (Test-Path -LiteralPath $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          }
+          [IO.File]::WriteAllText($rc, "[qt]`n$line`n", $utf8)
+          $report += [pscustomobject]@{ Profile = $profilePath; State = 'created' }
+          $Ansible.Changed = $true
+          continue
+        }
+
+        $text = [IO.File]::ReadAllText($rc)
+        $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
+        # The '=' right after the name keeps qt-recentplay-filter out.
+        $pattern = '(?m)^#?qt-recentplay=[^\r\n]*'
+        if ($text -match $pattern) {
+          $new = [regex]::Replace($text, $pattern, $line)
+        } elseif ($text -match '(?m)^\[qt\][ \t]*\r?$') {
+          $new = ([regex]'(?m)^\[qt\][ \t]*(?=\r?$)').Replace($text, "[qt]$nl$line", 1)
+        } else {
+          if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += $nl }
+          $new = $text + "[qt]$nl$line$nl"
+        }
+
+        if ($new -cne $text) {
+          [IO.File]::WriteAllText($rc, $new, $utf8)
+          $state = 'updated'
+          $Ansible.Changed = $true
+        }
+        $report += [pscustomobject]@{ Profile = $profilePath; State = $state }
+      }
+      $Ansible.Result = $report
+  register: win_workman_vlc_history_result
+
+- name: Report VLC history setting
+  ansible.builtin.debug:
+    msg: "{{ win_workman_vlc_history_result.result }}"

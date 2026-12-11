@@ -58,7 +58,7 @@ also what `get_role_info` returns.
 | [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full` |
 | [`autocadlt2023`](roles/catalog/autocadlt2023.md) | removal of AutoCAD LT 2023, any locale | `off` only, `off-full` |
 | [`tinycad`](roles/catalog/tinycad.md) | TinyCAD schematic editor, portable | — |
-| [`vlc`](roles/catalog/vlc.md) | VLC media player | — |
+| [`vlc`](roles/catalog/vlc.md) | VLC media player | `rm-history`; `history-on/off` |
 | [`puredata`](roles/catalog/puredata.md) | Pure Data | — |
 | [`audacity`](roles/catalog/audacity.md) | Audacity 4; removes 1.x–3.x first | — |
 | **Education and office** | | |

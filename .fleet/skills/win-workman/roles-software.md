@@ -312,6 +312,11 @@ Variables:
 ### vlc: VLC Media Player
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
+- `vlc-rm`: Requires the 'history' argument (vlc-rm-history). Force-closes VLC, then in every local profile removes the recent media list and resume positions, the last file dialog folder and the network URL history from AppData\Roaming\vlc\vlc-qt-interface.ini, the shortcuts in the Windows Recent folder that point to those files and to their folders, and VLC's jump list. Other programs' recent items and the rest of VLC's settings are kept. Affects all local users, not a single one.
+- `vlc-history`: Requires an 'on' or 'off' argument (vlc-history-off). Sets qt-recentplay in AppData\Roaming\vlc\vlcrc of every local profile and of the Default profile: 'off' stops VLC from recording recent media, resume positions and Windows recent items, and makes it clear its own list at the next start; 'on' turns recording back on. A running VLC applies it at its next start. Users can change it back in VLC's preferences. Combine with rm-history to also remove what is already recorded (vlc-history-off,vlc-rm-history).
+Variables:
+- `win_workman_vlc_jumplist_ids` list (default `['faef7def55a1d4b']`): Jump list ids (Recent\AutomaticDestinations\<id>.automaticDestinations-ms) that vlc-rm-history deletes. Windows derives the id from the path of vlc.exe; the default is that of %ProgramFiles%\VideoLAN\VLC\vlc.exe, where the role installs it.
+- `win_workman_vlc_history_include_default` bool (default `True`): vlc-history-on/off also write the Default profile, so that new users start with the setting.
 
 ### vscode: Visual Studio Code
 

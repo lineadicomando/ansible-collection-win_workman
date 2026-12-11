@@ -1,0 +1,13 @@
+---
+- name: Validate vlc-rm argument
+  ansible.builtin.assert:
+    that:
+      - win_workman_task_argv[2] is defined
+      - win_workman_task_argv[2] in ['history']
+    fail_msg: "vlc-rm requires a target argument. Supported: history"
+
+- name: Remove VLC recent media history
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.vlc
+    tasks_from: rm_history
+  when: win_workman_task_argv[2] == 'history'
