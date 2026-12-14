@@ -286,8 +286,8 @@ Notes: Per-user setting written into each profile hive, so it applies at the nex
 
 ### w32time: Windows Time
 
-- `w32time-info`: Read only (default action): mode, source, offset measured against it, last sync, clock jumps since boot and a verdict (ok, offset, stale, cmos, unreachable, dc_no_ntp, policy)
-- `w32time-on`: Configure the time source for the host (ntp servers in client mode on a workgroup host, the domain hierarchy on a domain member), set the service to automatic (delayed start), then resync. A mode can be passed as argument, e.g. w32time-on-ntp
+- `w32time-info`: Read only (default action): mode, source, offset measured against it, last sync, clock jumps since boot and a verdict (ok, offset, stale, cmos, unreachable, dc_not_found, secure_channel, dc_no_ntp, policy); on a domain member also the DC, the secure channel and the DNS servers
+- `w32time-on`: Configure the time source for the host (ntp servers in client mode on a workgroup host, the domain hierarchy on a domain member), set the service to automatic (delayed start), then resync. A mode can be passed as argument, e.g. w32time-on-ntp. In auto, a member that cannot use its DC (not found, secure channel refused) fails and keeps its time source
 - `w32time-resync`: Resync now and wait until the offset is within win_workman_w32time_max_offset; corrects any offset by stepping the clock, moving the phase limits of W32Time for the resync only
 - `w32time-off`: Back to the Windows defaults for the host (time.windows.com on a workgroup host, the domain hierarchy on a member)
 Variables:
@@ -295,9 +295,10 @@ Variables:
 - `win_workman_w32time_servers` list (default `['time.windows.com']`): NTP servers of the ntp mode; a comma-separated string also works
 - `win_workman_w32time_poll_interval` int (default `3600`): Longest interval between polls in the ntp mode, seconds (64-65536), rounded down to a power of two
 - `win_workman_w32time_override_domain` bool (default `False`): Allow the ntp mode on a domain member
+- `win_workman_w32time_domain_fallback` str (default `none`): auto on a member that cannot use its DC and has no working time source: none leaves it as it is, ntp sets the NTP servers. It fails either way
 - `win_workman_w32time_max_offset` int (default `2`): Seconds of offset above which info reports the host out of sync and resync fails
 - `win_workman_w32time_resync_timeout` int (default `60`): Seconds resync waits for the clock to come within the offset
-Notes: Domain members keep the domain hierarchy unless ntp is asked with win_workman_w32time_override_domain: a DC that gives no time is a DC problem (chrony or ntpd with ntp_signd on a Samba DC), reported by info as dc_no_ntp. With web_lock on, a server outside the lab network is blocked: allow it or use one inside. Group Policy on W32Time wins: on and off then write nothing.
+Notes: Domain members keep the domain hierarchy unless ntp is asked with win_workman_w32time_override_domain: a DC that gives no time is a DC problem (chrony or ntpd with ntp_signd on a Samba DC), reported by info as dc_no_ntp. A DC the host cannot find (dc_not_found: its DNS servers are not the domain's) or that refuses its computer account (secure_channel) is a host problem: auto then leaves the time source as it is. With web_lock on, a server outside the lab network is blocked: allow it or use one inside. Group Policy on W32Time wins: on and off then write nothing.
 
 ### wallpaper: Wallpaper Management
 

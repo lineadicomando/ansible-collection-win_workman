@@ -10,11 +10,12 @@
       - win_workman_w32time_poll_interval | int <= 65536
       - win_workman_w32time_max_offset | float > 0
       - win_workman_w32time_resync_timeout | int > 0
+      - win_workman_w32time_domain_fallback in ['none', 'ntp']
     fail_msg: >-
       w32time: the mode must be one of {{ win_workman_w32time_modes | join(', ') }}
       (got '{{ win_workman_w32time_requested_mode }}'), the servers host names or
       addresses (got {{ win_workman_w32time_server_list }}), the poll interval
-      64-65536 s, max_offset and resync_timeout above 0.
+      64-65536 s, max_offset and resync_timeout above 0, domain_fallback none or ntp.
     quiet: true
 
 - name: Run the Windows Time action
@@ -28,6 +29,7 @@
       OverrideDomain: "{{ win_workman_w32time_override_domain | bool }}"
       MaxOffset: "{{ win_workman_w32time_max_offset | float }}"
       ResyncTimeout: "{{ win_workman_w32time_resync_timeout | int }}"
+      DomainFallback: "{{ win_workman_w32time_domain_fallback }}"
       Defaults: "{{ win_workman_w32time_windows_defaults }}"
     error_action: stop
   register: win_workman_w32time_result
@@ -42,6 +44,10 @@
   ansible.builtin.debug:
     msg: >-
       {{ _wt.membership }}{{ (' ' ~ _wt.domain) if _wt.domain else '' }},
+      {%- if _wt.dc is defined and _wt.dc %} DC {{ _wt.dc.name | default('not found', true) }}
+      {%- if _wt.dc.name and _wt.dc.secure_channel %} (secure channel {{ _wt.dc.secure_channel.code }} {{ _wt.dc.secure_channel.name }}){% endif %},
+      DNS {{ ([_wt.dns] if _wt.dns is string else (_wt.dns | default([], true))) | join(' ') | default('none', true) }},
+      {%- endif %}
       {%- if _wt.error and not _wt.mode %} {{ _wt.error }}
       {%- else %} mode {{ _wt.mode }}{{ (' (' ~ _wt.config.servers ~ ')') if _wt.config.servers else '' }};
       source {{ _wt.source | default('none', true) }},

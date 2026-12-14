@@ -5,13 +5,15 @@ custom_actions:
     description: >-
       Read only (default action): mode, source, offset measured against it, last
       sync, clock jumps since boot and a verdict (ok, offset, stale, cmos,
-      unreachable, dc_no_ntp, policy)
+      unreachable, dc_not_found, secure_channel, dc_no_ntp, policy); on a domain
+      member also the DC, the secure channel and the DNS servers
   - name: "on"
     description: >-
       Configure the time source for the host (ntp servers in client mode on a
       workgroup host, the domain hierarchy on a domain member), set the service to
       automatic (delayed start), then resync. A mode can be passed as argument,
-      e.g. w32time-on-ntp
+      e.g. w32time-on-ntp. In auto, a member that cannot use its DC (not found,
+      secure channel refused) fails and keeps its time source
   - name: resync
     description: >-
       Resync now and wait until the offset is within win_workman_w32time_max_offset;
@@ -42,6 +44,12 @@ defaults:
     type: bool
     default: false
     description: Allow the ntp mode on a domain member
+  - var: win_workman_w32time_domain_fallback
+    type: str
+    default: none
+    description: >-
+      auto on a member that cannot use its DC and has no working time source:
+      none leaves it as it is, ntp sets the NTP servers. It fails either way
   - var: win_workman_w32time_max_offset
     type: int
     default: 2
@@ -56,5 +64,8 @@ notes: >-
   Domain members keep the domain hierarchy unless ntp is asked with
   win_workman_w32time_override_domain: a DC that gives no time is a DC problem
   (chrony or ntpd with ntp_signd on a Samba DC), reported by info as dc_no_ntp.
+  A DC the host cannot find (dc_not_found: its DNS servers are not the
+  domain's) or that refuses its computer account (secure_channel) is a host
+  problem: auto then leaves the time source as it is.
   With web_lock on, a server outside the lab network is blocked: allow it or use
   one inside. Group Policy on W32Time wins: on and off then write nothing.

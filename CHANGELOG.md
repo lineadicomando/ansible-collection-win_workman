@@ -5,6 +5,12 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.21.0** — `w32time` checks a domain member's DC before it uses it. In `auto`,
+  a member whose DC is not found (its DNS servers are not the domain's) or refuses its
+  computer account is no longer switched to the domain hierarchy: it keeps its time
+  source and fails with the new verdicts `dc_not_found` or `secure_channel`, where it
+  used to fail with `dc_no_ntp`. `win_workman_w32time_domain_fallback: ntp` gives
+  such a host with no working source the NTP servers.
 - **v0.18.0** — `restart`, and every role that reboots through it (`wu-run`, `sfc`,
   `wim-repair`, `autologon`, `gcpw`), no longer uses `win_reboot`. Before rebooting it
   waits up to `win_workman_restart_servicing_wait` (1800 s) for an automatic repair,
