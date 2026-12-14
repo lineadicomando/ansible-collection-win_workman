@@ -3,7 +3,8 @@
 # that were set and, for PendingFileRenameOperations, the file operations
 # queued. Those are consumed by the reboot itself, so the run log is the only
 # place left to read them afterwards. Only the first entries are listed, since
-# servicing can queue hundreds.
+# servicing can queue hundreds. With win_workman_pending_restart_check_only
+# true it only reads and reports, and the caller decides.
 - name: Check Pending Reboot and Reboot if needed (or set)
   ansible.windows.win_powershell:
     script: |
@@ -78,3 +79,4 @@
     tasks_from: restart
   when:
     - win_workman_pending_restart.result.pending | default(false) | bool
+    - not (win_workman_pending_restart_check_only | default(false) | bool)

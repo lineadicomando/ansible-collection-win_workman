@@ -32,3 +32,19 @@ win_workman_usr_verbs:
     description: Run the agent now for the targets that are logged on
   - name: purge
     description: Remove the policy and the staged installer; installed copies are left alone
+
+# Readiness test of a host after a boot, shared by restart.yaml and
+# restart_settle.yaml (through restart_back.yaml): sshd running, up for
+# _win_workman_restart_min_uptime seconds (60), and component servicing
+# (TrustedInstaller, TiWorker) idle for 20 seconds. Exit code 0 when ready.
+_win_workman_restart_test: |
+  function Test-Servicing {
+    (Get-Service -Name TrustedInstaller).Status -ne 'Stopped' -or
+      [bool](Get-Process -Name TiWorker -ErrorAction SilentlyContinue)
+  }
+  if ((Get-Service -Name sshd).Status -ne 'Running') { exit 1 }
+  if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime -gt (Get-Date).AddSeconds(-{{ _win_workman_restart_min_uptime | default(60) | int }})) { exit 1 }
+  if (Test-Servicing) { exit 1 }
+  Start-Sleep -Seconds 20
+  if (Test-Servicing) { exit 1 }
+  exit 0

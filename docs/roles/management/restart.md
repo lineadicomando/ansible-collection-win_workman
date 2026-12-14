@@ -8,6 +8,7 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
 |---|---|
 | `on` *(default)* | reboot unconditionally |
 | `if-pending` | reboot only when a reboot is pending: CBS `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations` or `WinSxS\pending.xml`; a bare `if` or another condition fails |
+| `settle` | for a host just switched on: wait until it is ready, riding out the reboots Windows makes on its own, then reboot while a reboot is pending (at most `win_workman_restart_settle_rounds` times) |
 
 ## Variables
 
@@ -18,6 +19,10 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
 | `win_workman_restart_when_busy` | `fail` | `force`: reboot without that wait |
 | `win_workman_restart_shutdown_timeout` | `1800` | seconds the host may take to go down once the reboot is sent |
 | `win_workman_restart_stuck_minutes` | `5` | minutes TiWorker may use no CPU while it holds the shutdown before the host fails |
+| `win_workman_restart_settle_timeout` | `1800` | `settle`: seconds the host has to be ready; not ready then, it fails saying what servicing was doing |
+| `win_workman_restart_settle_uptime` | `180` | `settle`: seconds the host must have been up to count as ready, also after the restarts it makes |
+| `win_workman_restart_settle_pending` | `restart` | `settle`, with a reboot pending: `restart`, or `fail` the host without restarting it |
+| `win_workman_restart_settle_rounds` | `3` | `settle`: most restarts; a reboot still pending then fails the host, `PendingFileRenameOperations` alone is only reported |
 
 ## Notes
 
@@ -45,6 +50,18 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
   and may reboot again on its own once the logon screen is up, and the next task would
   run into that reboot. A connection lost meanwhile only makes it wait again, until
   `win_workman_restart_timeout`; past it the host fails saying what servicing was doing.
+- **`settle`, after Wake-on-LAN.** Windows completes at boot the updates it prepared
+  before the shutdown, and some cumulative updates take a second reboot that
+  TrustedInstaller makes on its own (event 1074, "Operating System: Upgrade (Planned)")
+  2–4 minutes after boot, when sshd already answers and the first maintenance task has
+  started: the host drops out of the run as unreachable. A Fast Startup shutdown
+  completes nothing, so a reboot pending then is still pending at the next boot.
+  `settle` waits until the host is ready as after a `restart` (sshd up, up
+  `win_workman_restart_settle_uptime`, TrustedInstaller and TiWorker idle for 20 s), a
+  reboot meanwhile only making it wait again, then checks the reboot flags of
+  `if-pending` and restarts while one is set. Windows Update downloading and installing
+  on its own (paused updates expired) keeps TrustedInstaller busy: the wait can take
+  minutes, and the host fails after `win_workman_restart_settle_timeout`.
 - Set `ansible_ssh_common_args: "-o ServerAliveInterval=15 -o ServerAliveCountMax=4"`
   (next to any other `-o`) in the inventory: a command on a connection that a host drops
   without FIN or RST waits forever unless the client probes it.

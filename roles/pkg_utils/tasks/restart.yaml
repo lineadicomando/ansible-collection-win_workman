@@ -37,17 +37,6 @@
     _win_workman_restart_holding: >-
       {{ _win_workman_restart_servicing.result.reasons | default([])
          | select('search', '(?i)^(automatic repair|(dism|dismhost|sfc)[.]exe running)') | list }}
-    _win_workman_restart_test: |
-      function Test-Servicing {
-        (Get-Service -Name TrustedInstaller).Status -ne 'Stopped' -or
-          [bool](Get-Process -Name TiWorker -ErrorAction SilentlyContinue)
-      }
-      if ((Get-Service -Name sshd).Status -ne 'Running') { exit 1 }
-      if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime -gt (Get-Date).AddSeconds(-60)) { exit 1 }
-      if (Test-Servicing) { exit 1 }
-      Start-Sleep -Seconds 20
-      if (Test-Servicing) { exit 1 }
-      exit 0
   block:
     - name: Wait for servicing that the shutdown would wait on
       ansible.windows.win_powershell:

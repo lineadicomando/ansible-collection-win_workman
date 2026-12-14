@@ -1,0 +1,67 @@
+---
+# Waits until a host that was just switched on (Wake-on-LAN, power button) has
+# settled, and closes the reboots it still has pending, so that the tasks
+# after it do not run into a reboot of Windows.
+#
+# Windows completes at boot the updates it prepared before the shutdown, and
+# some take a second reboot: TrustedInstaller restarts the host on its own a
+# few minutes after sshd already answers. A Fast Startup shutdown completes
+# nothing, so a reboot pending at shutdown is still pending at the next boot,
+# and the next restart, whoever sends it, comes in the middle of other work.
+#
+# 1. Ready: sshd running, up for win_workman_restart_settle_uptime seconds
+#    (180) and component servicing (TrustedInstaller, TiWorker) idle for 20
+#    seconds; a reboot of Windows meanwhile only makes it wait again. Not
+#    ready after win_workman_restart_settle_timeout (1800), the host fails
+#    with what servicing was doing.
+# 2. Reboot pending (pending_restart.yaml): with
+#    win_workman_restart_settle_pending restart (the default) the host is
+#    restarted through restart.yaml, which waits for it to be ready again, and
+#    checked again, at most win_workman_restart_settle_rounds times (3): a
+#    cumulative update may want more than one. With fail, the host fails
+#    without being restarted, saying why.
+- name: Settle the host
+  vars:
+    _win_workman_restart_min_uptime: "{{ win_workman_restart_settle_uptime | default(180) | int }}"
+  block:
+    - name: Check the settle options
+      ansible.builtin.assert:
+        that: win_workman_restart_settle_pending | default('restart') in ['restart', 'fail']
+        fail_msg: >-
+          win_workman_restart_settle_pending must be restart or fail, not
+          {{ win_workman_restart_settle_pending | default('restart') }}
+        quiet: true
+
+    # Any boot counts: restart_back.yaml checks the boot time against this
+    - name: Set how long the host has to settle
+      ansible.builtin.set_fact:
+        _win_workman_restart_boot:
+          stdout: "0"
+        _win_workman_restart_back_deadline: "{{ now().timestamp() | int + win_workman_restart_settle_timeout | default(1800) | int }}"
+        _win_workman_restart_settle_done: 0
+
+    - name: Wait for the host to be ready
+      ansible.builtin.include_tasks: restart_back.yaml
+
+    - name: Read what keeps the host from being ready
+      ansible.windows.win_powershell:
+        script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"
+      register: _win_workman_restart_after
+      changed_when: false
+      failed_when: false
+      ignore_unreachable: true
+      timeout: 120
+      when: _win_workman_restart_back.rc | default(1) | int != 0
+
+    - name: Fail when the host has not settled
+      ansible.builtin.fail:
+        msg: >-
+          The host was not ready within {{ win_workman_restart_settle_timeout | default(1800) }} s
+          (sshd up, up {{ _win_workman_restart_min_uptime }} s, TrustedInstaller and TiWorker idle).
+          {{ ('Component servicing busy: ' ~ (_win_workman_restart_after.result.reasons | join('; ')) ~ '.')
+             if _win_workman_restart_after.result.reasons | default([]) | length > 0
+             else ('Unreachable.' if _win_workman_restart_after.unreachable | default(false) else '') }}
+      when: _win_workman_restart_back.rc | default(1) | int != 0
+
+    - name: Close the reboots pending
+      ansible.builtin.include_tasks: restart_settle_round.yaml

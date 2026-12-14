@@ -189,12 +189,17 @@ Notes: Windows PowerShell 5.1 only; PowerShell 7 defaults to RemoteSigned on its
 
 - `restart-on`: Restart the host immediately
 - `restart-if`: Restart only if the condition holds; the condition is required, and the only one supported is pending: restart-if-pending restarts when a reboot is pending (CBS, WUA, PendingFileRenameOperations, WinSxS). A bare restart-if fails validation
+- `restart-settle`: For a host just switched on (Wake-on-LAN): wait until it is ready (sshd up, up 180 s, TrustedInstaller and TiWorker idle), riding out the reboots Windows makes on its own to complete updates, then restart it while a reboot is pending, at most 3 times. Run it before maintenance tasks, so that they do not run into a reboot of Windows
 Variables:
 - `win_workman_restart_timeout` int (default `600`): Seconds to wait for the host after the reboot, until it is ready (sshd up, servicing idle).
 - `win_workman_restart_servicing_wait` int (default `1800`): Seconds to wait, before rebooting, for an automatic repair, DISM or sfc to end: a shutdown would wait on them. Still busy then, the host fails and does not reboot.
 - `win_workman_restart_when_busy` str (default `fail`): force: reboot without waiting for that servicing.
 - `win_workman_restart_shutdown_timeout` int (default `1800`): Seconds the host may take to go down once the reboot is sent (updates installed at shutdown take minutes).
 - `win_workman_restart_stuck_minutes` int (default `5`): Minutes TiWorker may use no CPU while TrustedInstaller holds the shutdown (PRESHUTDOWN) before the host fails as held by stuck servicing.
+- `win_workman_restart_settle_timeout` int (default `1800`): settle: seconds the host has to be ready; not ready then, it fails with what servicing was doing.
+- `win_workman_restart_settle_uptime` int (default `180`): settle: seconds the host must have been up to count as ready (also after its own restarts).
+- `win_workman_restart_settle_pending` str (default `restart`): settle, with a reboot pending: restart, or fail the host without restarting it.
+- `win_workman_restart_settle_rounds` int (default `3`): settle: most restarts; a reboot still pending then fails the host (PendingFileRenameOperations alone is only reported).
 Notes: Does not install software. Use 'restart-if-pending' after updates or installs that require a reboot.
 
 ### scoobe: SCOOBE (finish setting up your device)
