@@ -18,8 +18,9 @@
 # is no sign of progress: a stuck download logs the same line every 2 seconds.
 #
 # After: the host counts as back once sshd runs, it has been up a minute and
-# component servicing has stayed idle for 20 seconds: no TrustedInstaller, no
-# TiWorker. After updates, Windows finishes their install at boot and may
+# component servicing is idle: TrustedInstaller and TiWorker stopped for 20
+# seconds, or TiWorker without CPU for 20 seconds and CBS.log untouched for 2
+# minutes (TrustedInstaller may stay running long after its work). After updates, Windows finishes their install at boot and may
 # reboot again on its own once the logon screen is already there; waiting for
 # servicing to be idle keeps the next task from running into that reboot.
 #

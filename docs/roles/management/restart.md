@@ -45,8 +45,10 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
   same line every 2 seconds. A shutdown already in progress (1115) is watched the same
   way; a scheduled one (1190) is aborted and the reboot sent again.
 - **After the reboot**, the host counts as back when its boot time is newer than before,
-  `sshd` runs, it has been up for 60 s and component servicing (TrustedInstaller,
-  TiWorker) has stayed idle for 20 s: after updates Windows finishes installing at boot
+  `sshd` runs, it has been up for 60 s and component servicing is idle: TrustedInstaller
+  and TiWorker stopped through 20 s, or, since TrustedInstaller can stay running long
+  after its work, TiWorker using under a second of CPU in 20 s and `CBS.log` not
+  written for 2 minutes: after updates Windows finishes installing at boot
   and may reboot again on its own once the logon screen is up, and the next task would
   run into that reboot. A connection lost meanwhile only makes it wait again, until
   `win_workman_restart_timeout`; past it the host fails saying what servicing was doing.
@@ -57,7 +59,7 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
   started: the host drops out of the run as unreachable. A Fast Startup shutdown
   completes nothing, so a reboot pending then is still pending at the next boot.
   `settle` waits until the host is ready as after a `restart` (sshd up, up
-  `win_workman_restart_settle_uptime`, TrustedInstaller and TiWorker idle for 20 s), a
+  `win_workman_restart_settle_uptime`, component servicing idle), a
   reboot meanwhile only making it wait again, then checks the reboot flags of
   `if-pending` and restarts while one is set. Windows Update downloading and installing
   on its own (paused updates expired) keeps TrustedInstaller busy: the wait can take

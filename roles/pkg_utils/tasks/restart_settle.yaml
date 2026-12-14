@@ -10,8 +10,9 @@
 # and the next restart, whoever sends it, comes in the middle of other work.
 #
 # 1. Ready: sshd running, up for win_workman_restart_settle_uptime seconds
-#    (180) and component servicing (TrustedInstaller, TiWorker) idle for 20
-#    seconds; a reboot of Windows meanwhile only makes it wait again. Not
+#    (180) and component servicing idle as after restart.yaml (TrustedInstaller
+#    and TiWorker stopped, or TiWorker without CPU and CBS.log quiet for 2
+#    minutes); a reboot of Windows meanwhile only makes it wait again. Not
 #    ready after win_workman_restart_settle_timeout (1800), the host fails
 #    with what servicing was doing.
 # 2. Reboot pending (pending_restart.yaml): with
@@ -57,7 +58,7 @@
       ansible.builtin.fail:
         msg: >-
           The host was not ready within {{ win_workman_restart_settle_timeout | default(1800) }} s
-          (sshd up, up {{ _win_workman_restart_min_uptime }} s, TrustedInstaller and TiWorker idle).
+          (sshd up, up {{ _win_workman_restart_min_uptime }} s, component servicing idle).
           {{ ('Component servicing busy: ' ~ (_win_workman_restart_after.result.reasons | join('; ')) ~ '.')
              if _win_workman_restart_after.result.reasons | default([]) | length > 0
              else ('Unreachable.' if _win_workman_restart_after.unreachable | default(false) else '') }}

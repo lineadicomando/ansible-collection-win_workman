@@ -189,7 +189,7 @@ Notes: Windows PowerShell 5.1 only; PowerShell 7 defaults to RemoteSigned on its
 
 - `restart-on`: Restart the host immediately
 - `restart-if`: Restart only if the condition holds; the condition is required, and the only one supported is pending: restart-if-pending restarts when a reboot is pending (CBS, WUA, PendingFileRenameOperations, WinSxS). A bare restart-if fails validation
-- `restart-settle`: For a host just switched on (Wake-on-LAN): wait until it is ready (sshd up, up 180 s, TrustedInstaller and TiWorker idle), riding out the reboots Windows makes on its own to complete updates, then restart it while a reboot is pending, at most 3 times. Run it before maintenance tasks, so that they do not run into a reboot of Windows
+- `restart-settle`: For a host just switched on (Wake-on-LAN): wait until it is ready (sshd up, up 180 s, component servicing idle: TiWorker without CPU, CBS.log quiet), riding out the reboots Windows makes on its own to complete updates, then restart it while a reboot is pending, at most 3 times. Run it before maintenance tasks, so that they do not run into a reboot of Windows
 Variables:
 - `win_workman_restart_timeout` int (default `600`): Seconds to wait for the host after the reboot, until it is ready (sshd up, servicing idle).
 - `win_workman_restart_servicing_wait` int (default `1800`): Seconds to wait, before rebooting, for an automatic repair, DISM or sfc to end: a shutdown would wait on them. Still busy then, the host fails and does not reboot.

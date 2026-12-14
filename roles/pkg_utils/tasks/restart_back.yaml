@@ -3,9 +3,9 @@
 # test, until _win_workman_restart_back_deadline (epoch seconds). Windows may
 # reboot again on its own after updates: a connection lost during the test
 # ends an until loop at once, so this file includes itself to wait again.
-- name: Drop the connection used before
-  ansible.builtin.meta: reset_connection
-
+# wait_for_connection resets the connection before each attempt: no
+# meta reset_connection here (it would also warn about the when inherited
+# from the caller, which meta ignores).
 - name: Wait for the host to answer on a new connection
   ansible.builtin.wait_for_connection:
     sleep: 5

@@ -12,7 +12,7 @@ custom_actions:
   - name: settle
     description: >-
       For a host just switched on (Wake-on-LAN): wait until it is ready (sshd up,
-      up 180 s, TrustedInstaller and TiWorker idle), riding out the reboots Windows
+      up 180 s, component servicing idle: TiWorker without CPU, CBS.log quiet), riding out the reboots Windows
       makes on its own to complete updates, then restart it while a reboot is
       pending, at most 3 times. Run it before maintenance tasks, so that they do not
       run into a reboot of Windows
