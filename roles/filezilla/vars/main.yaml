@@ -38,7 +38,9 @@ win_workman_filezilla_schema:
   package:
     setup_dir: FileZilla
     setup_file: 'tools\FileZilla_3.72.1_win64-setup.exe'
-    searchName: "FileZilla*"
+    # The client registers as "FileZilla <version>"; "FileZilla*" also matched
+    # FileZilla Server, which off would then uninstall.
+    searchName: "FileZilla [0-9]*"
     version: "3.72.1"
     install_args: /S
     uninstall_args: /S
