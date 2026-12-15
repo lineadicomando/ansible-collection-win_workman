@@ -10,8 +10,11 @@
         [string]$Root, [string]$Schema, [string]$UninstallKey,
         [string]$TaskPath, [string]$TaskName, [string]$FilterJson
       )
+      {{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/hive.ps1') }}
+
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
+      $hivesLeft = @()
 
       $wellKnown = @{ 'users' = 'S-1-5-32-545'; 'builtin\users' = 'S-1-5-32-545' }
       function Resolve-TargetSid([string]$Name) {
@@ -59,8 +62,7 @@
           $hivePath = Join-Path $p.LocalPath 'NTUSER.DAT'
           if (-not (Test-Path -LiteralPath $hivePath)) { $entry.error = 'no NTUSER.DAT'; [pscustomobject]$entry; continue }
           $hiveName = "wm_usr_info_$($p.SID)"
-          $null = reg.exe load "HKU\$hiveName" $hivePath 2>&1
-          if ($LASTEXITCODE -ne 0) { $entry.error = 'hive locked, could not be loaded'; [pscustomobject]$entry; continue }
+          if (-not (Mount-WinWorkmanHive HKU $hiveName $hivePath)) { $entry.error = 'hive locked, could not be loaded'; [pscustomobject]$entry; continue }
           $loadedHere = $true
         }
         try {
@@ -72,9 +74,9 @@
           if ($agent) { $entry.last_run = $agent.LastRun }
         }
         finally {
-          if ($loadedHere) {
-            [GC]::Collect(); [GC]::WaitForPendingFinalizers()
-            $null = reg.exe unload "HKU\$hiveName" 2>&1
+          if ($loadedHere -and -not (Dismount-WinWorkmanHive HKU $hiveName)) {
+            $entry.error = 'hive left loaded'
+            $hivesLeft += $p.LocalPath
           }
         }
         [pscustomobject]$entry
@@ -101,6 +103,7 @@
         agent_task_registered = $null -ne (Get-ScheduledTask -TaskPath $TaskPath -TaskName $TaskName -ErrorAction SilentlyContinue)
         users = @($users) + @($pendingUsers)
       }
+      if ($hivesLeft) { throw (Get-WinWorkmanHiveLeftMessage $hivesLeft) }
     parameters:
       Root: "{{ win_workman_usr_path }}"
       Schema: "{{ win_workman_usr_schema }}"

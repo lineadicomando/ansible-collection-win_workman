@@ -4,7 +4,8 @@
 #   win_workman_system_task_exe   - full path to the executable
 #   win_workman_system_task_name  - unique scheduled task name (cleaned up on exit)
 # Optional vars:
-#   win_workman_system_task_args    - argument string (default: "")
+#   win_workman_system_task_args    - argument string (default: ""); not echoed in the
+#                                     result, since it may hold a licence key
 #   win_workman_system_task_timeout - seconds to wait for completion (default: 180)
 # Result registered as: win_workman_run_as_system_result
 - name: Run command as SYSTEM via Scheduled Task
@@ -67,7 +68,6 @@
         }
 
         Add-Info "Executable: $ExePath"
-        Add-Info "Arguments:  $ExeArgs"
 
         $taskRemovedBefore = Remove-TaskIfExists -Name $TaskName
 
@@ -133,7 +133,6 @@
 
       $Ansible.Result = @{
         exe_path             = $ExePath
-        exe_args             = $ExeArgs
         task_name            = $TaskName
         timeout_seconds      = [int]$TimeoutSec
         task_registered      = [bool]$taskRegistered

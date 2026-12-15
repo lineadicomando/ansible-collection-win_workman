@@ -8,6 +8,8 @@
         [bool]$IncludeDefault = $true
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/hive.ps1') }}
+
       $Ansible.Changed = $false
       $Ansible.Failed = $false
 
@@ -108,6 +110,7 @@
 
       $rows = @()
       $tempHive = 'WIN_WORKMAN_DPI'
+      $hivesLeft = @()
 
       foreach ($target in $targets) {
         $mounted = $false
@@ -124,8 +127,7 @@
         else {
           $hivePath = Join-Path $target.LocalPath 'NTUSER.DAT'
           if (Test-Path -LiteralPath $hivePath) {
-            $null = & reg.exe load "HKU\$tempHive" $hivePath 2>&1
-            if ($LASTEXITCODE -eq 0) {
+            if (Mount-WinWorkmanHive HKU $tempHive $hivePath) {
               $keyRoot = "Registry::HKEY_USERS\$tempHive"
               $loadedHere = $true
             }
@@ -142,12 +144,11 @@
           continue
         }
 
-        $values = Read-DpiValues -KeyRoot $keyRoot
-
-        if ($loadedHere) {
-          [gc]::Collect()
-          [gc]::WaitForPendingFinalizers()
-          $null = & reg.exe unload "HKU\$tempHive" 2>&1
+        try {
+          $values = Read-DpiValues -KeyRoot $keyRoot
+        }
+        finally {
+          if ($loadedHere -and -not (Dismount-WinWorkmanHive HKU $tempHive)) { $hivesLeft += $target.LocalPath }
         }
 
         $rows += [pscustomobject]@{
@@ -163,6 +164,7 @@
       }
 
       $Ansible.Result = @{ profiles = @($rows) }
+      if ($hivesLeft) { throw (Get-WinWorkmanHiveLeftMessage $hivesLeft) }
   register: win_workman_display_scale_info
 
 - name: Show the display scale per profile

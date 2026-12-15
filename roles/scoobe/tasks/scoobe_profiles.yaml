@@ -16,9 +16,12 @@
         [bool]$IncludeDefault = $true
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/hive.ps1') }}
+
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
       $tempHive = 'WIN_WORKMAN_SCOOBE'
+      $hivesLeft = @()
 
       $targets = @()
       foreach ($p in @(Get-CimInstance -ClassName Win32_UserProfile |
@@ -51,8 +54,7 @@
         } else {
           $hivePath = Join-Path $t.LocalPath 'NTUSER.DAT'
           if (Test-Path -LiteralPath $hivePath) {
-            $null = & reg.exe load "HKU\$tempHive" $hivePath 2>&1
-            if ($LASTEXITCODE -eq 0) {
+            if (Mount-WinWorkmanHive HKU $tempHive $hivePath) {
               $hiveName = $tempHive
               $loadedHere = $true
               $row.Hive = 'offline'
@@ -85,11 +87,7 @@
           }
         }
         finally {
-          if ($loadedHere) {
-            [gc]::Collect()
-            [gc]::WaitForPendingFinalizers()
-            $null = & reg.exe unload "HKU\$tempHive" 2>&1
-          }
+          if ($loadedHere -and -not (Dismount-WinWorkmanHive HKU $tempHive)) { $hivesLeft += $t.LocalPath }
         }
         $row.State = $states -join ' '
         if ($row.Changed) { $Ansible.Changed = $true }
@@ -97,6 +95,7 @@
       }
 
       $Ansible.Result = @($rows)
+      if ($hivesLeft) { throw (Get-WinWorkmanHiveLeftMessage $hivesLeft) }
   register: win_workman_scoobe_result
 
 - name: Report SCOOBE settings per profile

@@ -45,6 +45,8 @@
         [hashtable]$Folders = @{}
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/hive.ps1') }}
+
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
       $Profiles = @($Profiles | Where-Object { $null -ne $_ })
@@ -64,14 +66,8 @@
       $folderCache = @{}
       $folderSource = @{}
 
-      # reg.exe writes to stderr when a hive is in use, which Windows PowerShell
-      # turns into a terminating error under 'Stop': run it under 'Continue'
-      # and judge by the exit code alone.
-      function Invoke-Reg {
-        $ErrorActionPreference = 'Continue'
-        $null = & reg.exe @args 2>&1
-        return $LASTEXITCODE -eq 0
-      }
+      # Filled inside Get-ProfileFolder: a list, so the function needs no scope modifier
+      $hivesLeft = [System.Collections.Generic.List[string]]::new()
 
       function Get-ProfileFolder {
         param($Prof, [string]$FolderKey)
@@ -90,7 +86,7 @@
           $source = 'loaded hive'
         }
         elseif ($Prof.HiveExists) {
-          if (Invoke-Reg load "HKU\$tempHive" (Join-Path $Prof.LocalPath 'NTUSER.DAT')) {
+          if (Mount-WinWorkmanHive HKU $tempHive (Join-Path $Prof.LocalPath 'NTUSER.DAT')) {
             $keyRoot = "Registry::HKEY_USERS\$tempHive"
             $loadedHere = $true
             $source = 'offline hive'
@@ -107,10 +103,8 @@
           catch {
             $raw = $null
           }
-          if ($loadedHere) {
-            [gc]::Collect()
-            [gc]::WaitForPendingFinalizers()
-            $null = Invoke-Reg unload "HKU\$tempHive"
+          if ($loadedHere -and -not (Dismount-WinWorkmanHive HKU $tempHive)) {
+            $hivesLeft.Add($Prof.LocalPath)
           }
         }
 
@@ -200,6 +194,7 @@
       }
 
       $Ansible.Result = @{ targets = @($targets) }
+      if ($hivesLeft) { throw (Get-WinWorkmanHiveLeftMessage $hivesLeft) }
   register: win_workman_file_copy_resolved
 
 - name: Keep the resolved paths

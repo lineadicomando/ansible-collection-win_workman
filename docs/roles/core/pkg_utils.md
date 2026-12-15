@@ -191,6 +191,16 @@ An `HKCU` setting for every profile, users who never logged on included, as
 `Loaded == false and HiveExists == true`, loop `win_regedit` over
 `profiles | product(entries)` under each `HiveRoot`.
 
+A role that loads offline hives in its own PowerShell instead pastes
+`files/hive.ps1` after its `param()` block (`{{ lookup('ansible.builtin.file',
+role_path ~ '/../pkg_utils/files/hive.ps1') }}`, as `scoobe`, `display_scale`,
+`visual_effects`, `wallpaper`, `file_copy` and `usr-info` do) and uses
+`Mount-WinWorkmanHive` / `Dismount-WinWorkmanHive`: `reg.exe` runs where its stderr
+cannot become a terminating error, a hive left under the same name by an earlier run is
+unloaded first, the unload retries for 5 s. A hive that still will not unload keeps
+`NTUSER.DAT` open and gives its user a temporary profile at the next logon: the caller
+fails with `Get-WinWorkmanHiveLeftMessage` (restart the host before that user logs on).
+
 ## Variables
 
 | Variable | Default | Meaning |

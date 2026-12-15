@@ -30,6 +30,8 @@
         [string]$DefaultTile = '0'
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/hive.ps1') }}
+
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
 
@@ -40,6 +42,7 @@
       $transcodedRel = 'AppData\Roaming\Microsoft\Windows\Themes\TranscodedWallpaper'
       $noExpand = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
       $mountName = 'WinWorkmanWallpaper'
+      $hivesLeft = @()
 
       $profilesDir = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList').ProfilesDirectory
       $profilesDir = [Environment]::ExpandEnvironmentVariables($profilesDir).TrimEnd('\') + '\'
@@ -101,8 +104,9 @@
           if ([bool]$p.HiveMounted -and $p.SID) {
             $root = [Microsoft.Win32.Registry]::Users.OpenSubKey([string]$p.SID, $true)
           } else {
-            $out = & reg.exe load "HKLM\$mountName" ([string]$p.HivePath) 2>&1
-            if ($LASTEXITCODE -ne 0) { throw "reg load $($p.HivePath) failed: $out" }
+            if (-not (Mount-WinWorkmanHive HKLM $mountName ([string]$p.HivePath))) {
+              throw "could not load the hive $($p.HivePath) (in use?)"
+            }
             $mounted = $true
             $root = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($mountName, $true)
           }
@@ -194,21 +198,14 @@
         }
         finally {
           if ($root) { $root.Close() }
-          if ($mounted) {
-            [gc]::Collect()
-            [gc]::WaitForPendingFinalizers()
-            for ($i = 0; $i -lt 5; $i++) {
-              & reg.exe unload "HKLM\$mountName" 2>&1 | Out-Null
-              if ($LASTEXITCODE -eq 0) { break }
-              Start-Sleep -Milliseconds 500
-            }
-          }
+          if ($mounted -and -not (Dismount-WinWorkmanHive HKLM $mountName)) { $hivesLeft += $localPath }
         }
       }
 
       # Failures are reported per profile and turned into a task failure by
       # the assert below, so the report of the other profiles still shows.
       $Ansible.Result = $results
+      if ($hivesLeft) { throw (Get-WinWorkmanHiveLeftMessage $hivesLeft) }
     parameters:
       Profiles: "{{ win_workman_wallpaper_profiles_target }}"
       OnlyLocked: "{{ win_workman_wallpaper_lock_only_locked | default(false) | bool }}"
