@@ -17,6 +17,10 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
+| P1 | Review 2026-12: security and lock-out (`usr`/`remote_tmp` ACL owner, MCP extra vars templated, `openssh-harden`, `autologon` defaults) | [review-2026-12](docs/todo/review-2026-12.md) | ACLs and extra vars first, then `openssh-harden` |
+| P1 | Review 2026-12: wrong result with no error (empty action runs `on`, pinned `product_id`, `privacy-off`, `shutdown` 1190, `wu` retry, PFRO reboots, …) | [review-2026-12](docs/todo/review-2026-12.md) | `parse_tasks` and `product_id` first |
+| P2 | Review 2026-12: known-case failures (`usr`, hives left loaded, WinRM readiness, MCP server, …) | [review-2026-12](docs/todo/review-2026-12.md) | After the P1 sections |
+| P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump zed 1.29.3 → upstream latest (1.32.0 on 2026-12-15) and test it as the upgrade on a VM with 1.29.3 |
 | P2 | `wu-run`: retry paths not exercised (event codes, download retry, a full retried run) | [management](docs/todo/management.md) | On a VM: a competing `UsoClient StartInstall` (busy), HTTPS blocked *after* the search (download) |
