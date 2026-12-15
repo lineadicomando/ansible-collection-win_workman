@@ -186,7 +186,7 @@
     _message: >-
       {{ win_workman_sfc.result.Message
          | default('sfc did not finish within ' ~ win_workman_sfc_timeout ~ ' s; it keeps running on the host until it ends.'
-                   if _timed_out | bool
+                   if _timed_out
                    else win_workman_sfc.msg | default('no result')) }}
     # Read just above only when sfc did not scan: otherwise it may be left over
     # from an earlier task of the run
