@@ -28,6 +28,17 @@
   ansible.windows.win_file:
     path: "{{ win_workman_remote_extract_path }}"
     state: directory
+  when: win_workman_schema.package.provider | default('') != 'portable'
+
+# Created in C:\ the portable directory would inherit Modify for Authenticated Users:
+# any user could replace a program others run, or plant a DLL in a PATH directory.
+- name: Secure the portable directory
+  ansible.builtin.include_tasks: secure_dir.yaml
+  vars:
+    win_workman_secure_dirs:
+      - path: "{{ win_workman_portable_path }}"
+        users: rx
+  when: win_workman_schema.package.provider | default('') == 'portable'
 
 - name: Ensure per-file Windows destination directory exists
   ansible.windows.win_file:

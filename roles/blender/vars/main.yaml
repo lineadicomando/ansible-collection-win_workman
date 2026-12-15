@@ -20,7 +20,6 @@ win_workman_blender_schema:
     version: "5.3.0"
     version_like: "5.3*"
     exclusive: true
-    product_id: "{BCCBDF6A-9448-4838-944B-2CB9539D572E}"
   files:
     - filename: blender-5.3.0-windows-x64.msi
       url: https://ftp.halifax.rwth-aachen.de/blender/release/Blender5.3/blender-5.3.0-windows-x64.msi

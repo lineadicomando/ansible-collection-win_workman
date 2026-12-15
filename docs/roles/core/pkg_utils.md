@@ -178,6 +178,7 @@ workflow's own files are not listed: `pkg_act_*`, `pkg_usr_*`, `pkg_workflow`,
 | `run_as_system` | run an executable as SYSTEM through a temporary scheduled task, removed afterwards | `win_workman_system_task_exe`, `_name`, `_args`, `_timeout` (180) → `win_workman_run_as_system_result` |
 | `wait_installer` | wait until no MSI holds `Global\_MSIExecute`; warns and goes on at timeout | `win_workman_installer_wait_timeout` |
 | `remote_tmp` | give the remote temporary directories the ACL below | `win_workman_remote_tmp`, `ansible_remote_tmp` |
+| `secure_dir` | make machine-wide directories writable by SYSTEM and Administrators only, optionally readable by Users; a directory with a foreign owner is taken back with its content | `win_workman_secure_dirs` (list of `path`, `users`: `none` or `rx`) |
 
 `start_process` has no caller in the collection today. With `_wait_tree: true`,
 `Start-Process -Wait` waits on the job object, i.e. every descendant: bootstrapper
@@ -196,7 +197,7 @@ An `HKCU` setting for every profile, users who never logged on included, as
 |---|---|---|
 | `win_workman_storage_path` | `$HOME/win_workman_storage` | controller-side installer storage |
 | `win_workman_remote_tmp` | `C:\Windows\Temp\ansible` | staging directory on the host |
-| `win_workman_portable_path` | `C:\PortableApps` | root of portable packages and of `path_dirs` |
+| `win_workman_portable_path` | `C:\PortableApps` | root of portable packages and of `path_dirs`; `win_copy` gives it `secure_dir` with Users read-only (created in `C:\` it would inherit Modify for Authenticated Users) |
 | `win_workman_portable_marker_name` | `.win_workman_source` | marker of a portable install ([providers](../../architecture.md#providers)) |
 | `win_workman_tasks` | `[]` | task strings for the dispatcher (its own default) |
 | `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles; `detect_lang` overwrites it |
@@ -228,7 +229,10 @@ not run as that user then fails there: `become_user: SYSTEM` (the optional updat
 path: SYSTEM and Administrators full control, inherited, no inheritance from
 `C:\Windows\Temp`, nothing else. Users get nothing: installers run as SYSTEM from there,
 so a user able to replace one would run code as SYSTEM. The `ansible-moduletmp-*`
-directories keep their own ACL, private to the connecting user. The
+directories keep their own ACL, private to the connecting user. Users may create
+folders in `C:\Windows\Temp` and own what they create, so a directory whose owner is
+not SYSTEM, Administrators, TrustedInstaller or the connecting account is handed to
+Administrators, and its content goes back to inheriting (`secure_dir`). The
 [dispatcher](dispatcher.md#notes) runs it once per run; roles included without it can
 include `tasks_from: remote_tmp` themselves. It reports a change only when the ACL
 differed. `win_iso` creates the directory with this ACL during Setup.
@@ -259,6 +263,9 @@ works (`+` cannot occur in an account name, `,` separates tasks in `todo`). With
 targets `on` uses `win_workman_usr_targets`. `on` and `off` merge into the policy:
 `zed-usr-on` then `zed-usr-off-student-bob` means every member of `BUILTIN\Users` except
 student-bob, who uninstalls at next logon.
+
+Users read and run the tree, never write it, and a tree or parent created first by a
+user is taken back (`secure_dir`; the parent only when it is named `win_workman`).
 
 ```
 C:\ProgramData\win_workman\usr\

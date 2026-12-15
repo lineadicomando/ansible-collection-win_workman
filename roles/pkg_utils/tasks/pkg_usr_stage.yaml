@@ -6,24 +6,28 @@
 # Users run the agent and the staged installers under their own identity, so
 # they must be able to read this tree and never to write it: a writable payload
 # or policy would let one user run code as every user who logs on after.
+# The parent too, when it is the collection's own (C:\ProgramData\win_workman by
+# default): a user owning it could rename this tree away and put their own in its
+# place. A parent shared with others (C:\ProgramData itself) is left alone.
+# secure_dir.yaml takes back a directory a user created first.
 - name: Ensure usr directory tree and ACL
-  ansible.windows.win_powershell:
-    script: |
-      param([string]$Root)
-      $ErrorActionPreference = 'Stop'
-      $Ansible.Changed = $false
-      $existed = Test-Path -LiteralPath $Root
-      foreach ($dir in @($Root, (Join-Path $Root 'policies'), (Join-Path $Root 'payload'))) {
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
-      }
-      $before = (Get-Acl -LiteralPath $Root).Sddl
-      # SYSTEM and Administrators full control, Users read and execute, no inheritance.
-      $null = icacls $Root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX'
-      if ($LASTEXITCODE -ne 0) { throw "icacls failed on $Root with exit code $LASTEXITCODE" }
-      $after = (Get-Acl -LiteralPath $Root).Sddl
-      $Ansible.Changed = (-not $existed) -or ($before -ne $after)
-    parameters:
-      Root: "{{ win_workman_usr_path }}"
+  ansible.builtin.include_tasks: secure_dir.yaml
+  vars:
+    _win_workman_usr_parent: "{{ win_workman_usr_path | win_dirname }}"
+    win_workman_secure_dirs: >-
+      {{
+        ([{'path': _win_workman_usr_parent, 'users': 'rx'}]
+          if (_win_workman_usr_parent | win_basename | lower) == 'win_workman' else [])
+        + [{'path': win_workman_usr_path, 'users': 'rx'}]
+      }}
+
+- name: Ensure usr policy and payload directories
+  ansible.windows.win_file:
+    path: "{{ win_workman_usr_path }}\\{{ item }}"
+    state: directory
+  loop:
+    - policies
+    - payload
 
 - name: Deploy usr agent
   ansible.windows.win_copy:

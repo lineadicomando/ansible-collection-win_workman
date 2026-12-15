@@ -64,7 +64,7 @@ package roles `install_scopes` (`sys`, `usr`), and `usr_actions` when `usr` is o
 | `t` | required | task strings, e.g. `["chrome-info", "vlc-off"]` |
 | `l` | `win_managed` | limit (host or group); `lab_win` in an inventory that still has only the old name. `all` reaches every host of the inventory, a DC too: only when asked |
 | `inventory` | `school` | name under `inventories/` (`<name>/hosts.yaml`) |
-| `extra_vars` | — | role variables as extra vars; `t`, `todo`, `ansible_*` and names that are not identifiers refused |
+| `extra_vars` | — | role variables as extra vars, every string passed `!unsafe` (data, never templated); `t`, `todo`, `todo_list`, `win_workman_tasks`, names starting with `_`, `ansible_*` and names that are not identifiers refused |
 | `sensitive_vars` | — | like `extra_vars`, for secrets: passed in a private temp file, masked in log, output and preview |
 | `forks` | Ansible's (5) | hosts in parallel (1–100); set it to the host count for a whole lab |
 | `preview` | `false` | return the command, run nothing |

@@ -1,0 +1,82 @@
+---
+# Give machine-wide directories of the collection an ACL that only SYSTEM and
+# Administrators can change. Input: win_workman_secure_dirs, a list of
+#   path:  directory, created when missing
+#   users: none (default) or rx, read and execute for BUILTIN\Users
+# Reports a change only when something was different.
+#
+# Users may create folders in C:\ (Authenticated Users get Modify on what is created
+# there, by inheritance), in C:\ProgramData and in C:\Windows\Temp, and own what they
+# create. One who creates a directory of ours before Ansible does keeps the right to
+# rewrite its ACL, whatever entries Ansible grants: so a directory with a foreign owner
+# is handed to Administrators, with everything inside it, and what is inside goes back
+# to inheriting. Trusted owners: SYSTEM, Administrators, TrustedInstaller and the
+# account Ansible connects as (Ansible creates its remote_tmp as that account).
+# icacls rather than Set-Acl, which writes the owner back too and can be refused;
+# /setowner rather than takeown, whose /D answer is localised.
+- name: Secure the machine-wide directories
+  ansible.windows.win_powershell:
+    parameters:
+      ItemsJson: "{{ win_workman_secure_dirs | to_json }}"
+    script: |
+      param([string]$ItemsJson)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $self = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+      $trusted = @('S-1-5-18', 'S-1-5-32-544',
+        'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464', $self)
+      $inherit = 'ContainerInherit, ObjectInherit'
+      $fixed = @(); $owners = @()
+      foreach ($item in (ConvertFrom-Json -InputObject $ItemsJson)) {
+        $path = [string]$item.path
+        $users = if ($item.users) { [string]$item.users } else { 'none' }
+        if ($users -notin 'none', 'rx') { throw "users must be none or rx, not '$users' ($path)" }
+        if (-not (Test-Path -LiteralPath $path)) {
+          New-Item -ItemType Directory -Path $path | Out-Null
+        }
+        $acl = Get-Acl -LiteralPath $path
+        $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+        $changed = $false
+        if ($owner -notin $trusted) {
+          $null = icacls $path /setowner '*S-1-5-32-544' /T /C /Q
+          if ($LASTEXITCODE -ne 0) { throw "icacls /setowner failed on $path with exit code $LASTEXITCODE" }
+          if (Get-ChildItem -LiteralPath $path -Force | Select-Object -First 1) {
+            $null = icacls (Join-Path $path '*') /reset /T /C /Q
+            if ($LASTEXITCODE -ne 0) { throw "icacls /reset failed inside $path with exit code $LASTEXITCODE" }
+          }
+          $owners += [ordered]@{ path = $path; owner = $owner }
+          $changed = $true
+          $acl = Get-Acl -LiteralPath $path
+        }
+        $want = @(
+          "S-1-5-18|FullControl|$inherit|None|Allow",
+          "S-1-5-32-544|FullControl|$inherit|None|Allow"
+        )
+        $grants = @('*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F')
+        if ($users -eq 'rx') {
+          $want += "S-1-5-32-545|ReadAndExecute, Synchronize|$inherit|None|Allow"
+          $grants += '*S-1-5-32-545:(OI)(CI)RX'
+        }
+        $rules = @($acl.Access | Where-Object { -not $_.IsInherited } | ForEach-Object {
+          '{0}|{1}|{2}|{3}|{4}' -f $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value,
+            $_.FileSystemRights, $_.InheritanceFlags, $_.PropagationFlags, $_.AccessControlType
+        } | Sort-Object)
+        if (-not $acl.AreAccessRulesProtected -or (($rules -join ';') -ne (($want | Sort-Object) -join ';'))) {
+          # /reset would bring back what the parent grants; /inheritance:r and the
+          # grants, then the removal of every other explicit entry, leave exactly $want.
+          $null = icacls $path /inheritance:r /grant:r @grants
+          if ($LASTEXITCODE -ne 0) { throw "icacls failed on $path with exit code $LASTEXITCODE" }
+          $keep = @($want | ForEach-Object { $_.Split('|')[0] })
+          $others = @((Get-Acl -LiteralPath $path).Access | Where-Object { -not $_.IsInherited } |
+            ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } |
+            Where-Object { $_ -notin $keep } | Sort-Object -Unique)
+          foreach ($sid in $others) {
+            $null = icacls $path /remove:g "*$sid"
+            if ($LASTEXITCODE -ne 0) { throw "icacls /remove:g *$sid failed on $path with exit code $LASTEXITCODE" }
+          }
+          $changed = $true
+        }
+        if ($changed) { $fixed += $path }
+      }
+      $Ansible.Changed = $fixed.Count -gt 0
+      $Ansible.Result = @{ fixed = $fixed; foreign_owners = $owners }

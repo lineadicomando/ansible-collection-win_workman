@@ -5,12 +5,15 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 import os
+import re
 
 from ansible.errors import AnsibleFilterError
 
 _ROLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "roles")
 # Reachable by name, but not meant to be dispatched to
 _INTERNAL_ROLES = ("dispatcher", "pkg_utils")
+# Role names: lower case, digits and underscores (never a dash, never a path)
+_ROLE_NAME = re.compile(r"[a-z0-9_]+")
 
 DOCUMENTATION = r"""
   name: parse_tasks
@@ -23,6 +26,8 @@ DOCUMENTATION = r"""
       schema role resolves its own default action via its schema vars.
     - Fails on a task whose first token is not a role of the collection, naming
       the task, instead of leaving it to a role-not-found error downstream.
+    - Fails on an empty token, as in C(chrome--off) or C(chrome-), since an
+      empty action would otherwise fall back to the default action, usually C(on).
   options:
     value:
       description: Task string or list of task strings.
@@ -65,7 +70,15 @@ def parse_tasks(value):
         argv = item.split("-")
         argc = len(argv)
         schema = argv[0]
-        if schema in _INTERNAL_ROLES or not os.path.isdir(os.path.join(_ROLES_DIR, schema)):
+        if "" in argv:
+            raise AnsibleFilterError(
+                "Invalid win_workman task '%s': empty part between dashes" % item
+            )
+        if (
+            not _ROLE_NAME.fullmatch(schema)
+            or schema in _INTERNAL_ROLES
+            or not os.path.isdir(os.path.join(_ROLES_DIR, schema))
+        ):
             raise AnsibleFilterError(
                 "Unknown win_workman task '%s': there is no role named '%s'" % (item, schema)
             )

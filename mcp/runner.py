@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator
 
 import yaml
 
-from runlog import NotifyFn, RunStatus, await_run, read_log, redactor, run_logged_async, secret_strings, start_logged
+from runlog import NotifyFn, RunStatus, await_run, read_log, redactor, run_logged_async, secret_strings, start_logged, unsafe_extra_vars
 
 
 def _project_root() -> Path:
@@ -63,8 +63,10 @@ def validate_extra_vars(extra_vars) -> str | None:
     for name in extra_vars:
         if not isinstance(name, str) or not _EXTRA_VAR_NAME.match(name):
             return f"invalid variable name in extra_vars: {name!r}"
-        if name in ("t", "todo"):
+        if name in ("t", "todo", "todo_list", "win_workman_tasks"):
             return f"extra_vars cannot set '{name}': pass the tasks in the t parameter"
+        if name.startswith("_"):
+            return f"extra_vars cannot set '{name}': names starting with _ are internal"
         if name.startswith("ansible_"):
             return f"extra_vars cannot set connection variables ({name})"
     try:
@@ -113,7 +115,7 @@ def build_wm_command(
         cmd += ["-l", l]
     if forks is not None:
         cmd += ["-f", str(forks)]
-    cmd += ["-e", json.dumps({**(extra_vars or {}), "todo": ",".join(t)})]
+    cmd += ["-e", unsafe_extra_vars({**(extra_vars or {}), "todo": ",".join(t)})]
     return cmd
 
 
