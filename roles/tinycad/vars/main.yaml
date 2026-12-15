@@ -12,6 +12,9 @@ win_workman_tinycad_schema:
   package:
     provider: portable
     portable_dir: TinyCAD
+  # A running TinyCAD holds its files: the portable delete of off would fail.
+  kill_processes:
+    - TinyCAD
   files:
     # The x64-only installer: the plain one is universal and carries both
     # app-64.7z and app-arm64.7z, which extract over each other.

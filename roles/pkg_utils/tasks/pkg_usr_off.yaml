@@ -16,6 +16,7 @@
     win_workman_usr_policy_state: absent
     win_workman_usr_policy_names: "{{ win_workman_usr_inline_targets }}"
     win_workman_usr_policy_all: "{{ not (win_workman_usr_inline | bool) }}"
+    win_workman_usr_policy_keep_base: true
 
 - name: Per-user uninstall policy
   ansible.builtin.debug:

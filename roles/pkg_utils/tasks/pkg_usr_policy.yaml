@@ -5,6 +5,10 @@
 #   win_workman_usr_policy_names  - target names to set to that state
 # Optional vars:
 #   win_workman_usr_policy_all    - set every existing entry to the state instead (default false)
+#   win_workman_usr_policy_keep_base - keep the version and payload of a policy already on
+#                                   the host (default false). usr-off stages no payload: after
+#                                   a version bump the role's base would point the targets
+#                                   still present at a payload that is not there.
 # Result registered as: win_workman_usr_policy_result (result.policy, result.written)
 #
 # Targets are stored by SID, resolved here on the host, so the agent compares
@@ -15,7 +19,8 @@
     script: |
       param(
         [string]$Root, [string]$Schema, [string]$BaseJson,
-        [string]$NamesJson, [string]$State, [bool]$All = $false
+        [string]$NamesJson, [string]$State, [bool]$All = $false,
+        [bool]$KeepBase = $false
       )
       $ErrorActionPreference = 'Stop'
       $Ansible.Changed = $false
@@ -97,7 +102,8 @@
       }
 
       $policy = [ordered]@{}
-      foreach ($p in (ConvertFrom-Json -InputObject $BaseJson).PSObject.Properties) { $policy[$p.Name] = $p.Value }
+      $base = if ($KeepBase -and $current) { ConvertFrom-Json -InputObject $current } else { ConvertFrom-Json -InputObject $BaseJson }
+      foreach ($p in $base.PSObject.Properties) { if ($p.Name -ne 'targets') { $policy[$p.Name] = $p.Value } }
       $policy['targets'] = @($targets.Keys | Sort-Object | ForEach-Object { $targets[$_] })
       $json = ConvertTo-Json -InputObject $policy -Depth 5
 
@@ -118,6 +124,7 @@
       NamesJson: "{{ win_workman_usr_policy_names | default([]) | to_json }}"
       State: "{{ win_workman_usr_policy_state }}"
       All: "{{ win_workman_usr_policy_all | default(false) | bool }}"
+      KeepBase: "{{ win_workman_usr_policy_keep_base | default(false) | bool }}"
     # The default depth of 2 flattens nested results into their type name.
     depth: 5
   register: win_workman_usr_policy_result

@@ -123,10 +123,17 @@
   when:
     - win_workman_pkg_portable | bool
 
+# A file can stay locked for some seconds after its program was closed: an
+# Electron app (Postman) just extracted failed here twice with access denied on a
+# native module that no process held a moment later. Try again before failing.
 - name: Remove portable package directories
   ansible.windows.win_file:
     path: "{{ win_workman_portable_path }}\\{{ win_workman_portable_cleanup_dir }}"
     state: absent
+  register: win_workman_portable_cleanup_result
+  retries: 5
+  delay: 6
+  until: win_workman_portable_cleanup_result is succeeded
   loop: "{{ win_workman_portable_cleanup_dirs | default([]) }}"
   loop_control:
     loop_var: win_workman_portable_cleanup_dir

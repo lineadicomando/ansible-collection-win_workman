@@ -13,6 +13,9 @@ win_workman_ntop_schema:
     provider: portable
     path_dirs:
       - NTop
+  # A running NTop holds its executable: the portable delete of off would fail.
+  kill_processes:
+    - NTop
   files:
     - filename: NTop.exe
       url: https://github.com/gsass1/NTop/releases/download/v0.3.21/NTop.exe

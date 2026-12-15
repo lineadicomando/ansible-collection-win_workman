@@ -2,7 +2,7 @@
 # <schema>-usr-apply[-<targets>]: start the agent now in the sessions of the
 # users who are logged on, instead of waiting for their next logon, and wait
 # for it to finish. With targets, it runs only if at least one of them is logged
-# on. The agent is the same one that runs at logon: it applies every policy on
+# on (with a group among them: if anyone is). The agent is the same one that runs at logon: it applies every policy on
 # the host to every logged-on user, which is harmless because it is idempotent;
 # the outcome reported here is the one for this schema.
 - name: Apply usr policy to logged-on users
@@ -43,7 +43,36 @@
       }
       $filter = @{}
       foreach ($name in (ConvertFrom-Json -InputObject $FilterJson)) { $filter[(Resolve-TargetSid ([string]$name))] = $true }
-      $waitFor = @($loggedOn.Keys | Where-Object { $filter.Count -eq 0 -or $filter.ContainsKey($_) })
+      # A target that is not a user is a group (Users, a domain group): which
+      # logged-on users belong to it shows only in their own token, which the
+      # agent reads. So wait for every logged-on user; the receipts written by
+      # this run tell who was targeted.
+      if (-not ('WinWorkmanSidLookup' -as [type])) {
+        Add-Type -TypeDefinition @"
+      using System;
+      using System.Runtime.InteropServices;
+      using System.Text;
+      public static class WinWorkmanSidLookup {
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool LookupAccountSid(string system, byte[] sid, StringBuilder name,
+          ref int nameLen, StringBuilder domain, ref int domainLen, out int use);
+        public static int Use(byte[] sid) {
+          var name = new StringBuilder(256); var domain = new StringBuilder(256);
+          int nameLen = 256, domainLen = 256, use;
+          return LookupAccountSid(null, sid, name, ref nameLen, domain, ref domainLen, out use) ? use : 0;
+        }
+      }
+      "@
+      }
+      $anyGroup = $false
+      foreach ($sid in @($filter.Keys)) {
+        $sidObject = New-Object Security.Principal.SecurityIdentifier($sid)
+        $bytes = New-Object byte[] $sidObject.BinaryLength
+        $sidObject.GetBinaryForm($bytes, 0)
+        # SID_NAME_USE 1 is a user; anything else (group, alias, unknown) may hold users.
+        if ([WinWorkmanSidLookup]::Use($bytes) -ne 1) { $anyGroup = $true }
+      }
+      $waitFor = @($loggedOn.Keys | Where-Object { $filter.Count -eq 0 -or $anyGroup -or $filter.ContainsKey($_) })
 
       $Ansible.Changed = $false
       if ($waitFor.Count -eq 0) {

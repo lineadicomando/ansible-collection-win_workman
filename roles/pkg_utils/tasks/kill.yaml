@@ -88,6 +88,8 @@
           throw "kill_process_name or kill_image_name must be provided."
       }
 
+      $stopped = @()
+
       foreach ($kill_process_name in ($kill_process_names | Select-Object -Unique)) {
           $processes = @(Get-Process -Name $kill_process_name -IncludeUserName -ErrorAction SilentlyContinue)
           if ($kill_user_names) {
@@ -107,5 +109,17 @@
           if ($processes) {
               Stop-Process -InputObject $processes -Force:$kill_force
               $Ansible.Changed = $true
+              $stopped += $processes
+          }
+      }
+
+      # Stop-Process returns before the processes are gone, and a process on its
+      # way out still holds its files: the portable delete right after failed
+      # on an Electron app. Wait for them to exit.
+      if ($stopped) {
+          $stopped | Wait-Process -Timeout 30 -ErrorAction SilentlyContinue
+          $left = @($stopped | Where-Object { try { -not $_.HasExited } catch { $false } })
+          if ($left) {
+              throw "still running 30 s after being stopped: $(($left | ForEach-Object { "$($_.Name) ($($_.Id))" }) -join ', ')"
           }
       }

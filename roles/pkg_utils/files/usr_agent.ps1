@@ -65,11 +65,15 @@ function Compare-PkgVersion {
 }
 
 function Invoke-Setup {
-  param([string]$Path, [object[]]$Arguments, [int]$TimeoutSec)
-  $argLine = (@($Arguments) | ForEach-Object {
-    $a = [string]$_
-    if ($a -match '\s' -and $a -notmatch '^".*"$') { '"' + $a + '"' } else { $a }
-  }) -join ' '
+  param([string]$Path, [object]$Arguments, [int]$TimeoutSec)
+  # A list is one argument per item, quoted when it holds a space; a string is
+  # a command line already, passed as it is.
+  $argLine = if ($Arguments -is [string]) { $Arguments } else {
+    (@($Arguments) | ForEach-Object {
+      $a = [string]$_
+      if ($a -match '\s' -and $a -notmatch '^".*"$') { '"' + $a + '"' } else { $a }
+    }) -join ' '
+  }
   $startArgs = @{ FilePath = $Path; PassThru = $true; WindowStyle = 'Hidden' }
   if ($argLine) { $startArgs['ArgumentList'] = $argLine }
   $proc = Start-Process @startArgs
@@ -134,7 +138,7 @@ try {
           if ($hash -ne ([string]$policy.sha256).ToUpperInvariant()) { throw "checksum mismatch for $setup" }
         }
         Write-Log "${schema}: installing $($policy.version) (installed: '$installed')"
-        $code = Invoke-Setup -Path $setup -Arguments @($policy.install_args) -TimeoutSec $timeout
+        $code = Invoke-Setup -Path $setup -Arguments $policy.install_args -TimeoutSec $timeout
         if ($successCodes -notcontains $code) { throw "installer exited with code $code" }
         $entry = Get-UninstallEntry -Key $policy.uninstall_key
         if (-not $entry) { throw "installer exited with code $code but uninstall key '$($policy.uninstall_key)' is missing" }
@@ -149,7 +153,7 @@ try {
         $uninstaller = Split-CommandPath ([string]$entry.UninstallString)
         if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw "uninstaller not found: $uninstaller" }
         Write-Log "${schema}: uninstalling $installed"
-        $code = Invoke-Setup -Path $uninstaller -Arguments @($policy.uninstall_args) -TimeoutSec $timeout
+        $code = Invoke-Setup -Path $uninstaller -Arguments $policy.uninstall_args -TimeoutSec $timeout
         if ($successCodes -notcontains $code) { throw "uninstaller exited with code $code" }
         # Inno Setup and NSIS uninstallers relaunch themselves from %TEMP% and
         # return at once: the uninstall key going away is the real completion.

@@ -71,6 +71,10 @@ win_workman_postman_schema:
         exit_code = $exitCode
         output = ($output | Out-String).Trim()
       }
+  # A running Postman holds its files: the portable delete of off and of an
+  # upgrade would fail.
+  kill_processes:
+    - Postman
   files:
     - filename: Postman_64bit.exe
       url: https://dl.pstmn.io/download/latest/win64

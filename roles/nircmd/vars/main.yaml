@@ -13,6 +13,9 @@ win_workman_nircmd_schema:
     provider: portable
     path_dirs:
       - NirCmd
+  # A running nircmd holds its executable: the portable delete of off would fail.
+  kill_processes:
+    - nircmd
   files:
     - filename: nircmd-x64.zip
       url: https://www.nirsoft.net/utils/nircmd-x64.zip
