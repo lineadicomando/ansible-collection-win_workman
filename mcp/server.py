@@ -8,7 +8,7 @@ from mcp.types import TextContent, Tool, CallToolResult, ListToolsResult, Pagina
 
 from roles import get_role_info, list_roles, pkg_actions
 from runlog import NotifyFn, done_path, format_status
-from runner import MAX_FORKS, build_wm_command, validate_arguments, default_limit, format_command, merge_sensitive_vars, validate_extra_vars, validate_forks, run_command, run_status, start_run, wait_run
+from runner import MAX_FORKS, build_wm_command, validate_arguments, validate_inventory, default_limit, format_command, merge_sensitive_vars, validate_extra_vars, validate_forks, run_command, run_status, start_run, wait_run
 
 app = Server("win-workman")
 
@@ -220,6 +220,11 @@ def _get_tools() -> list[Tool]:
     ]
 
 
+def _error(text: str) -> CallToolResult:
+    """A refused or failed call, marked as an error for the client."""
+    return CallToolResult(content=[TextContent(type="text", text=f"Error: {text}")], isError=True)
+
+
 def _progress_notifier(ctx: ServerRequestContext) -> NotifyFn | None:
     """Relay a run's output as progress notifications, if the client wants them.
 
@@ -251,23 +256,26 @@ async def handle_call_tool(ctx: ServerRequestContext, params: CallToolRequestPar
 
     error = validate_arguments(_get_tools(), name, arguments)
     if error:
-        return CallToolResult(content=[TextContent(type="text", text=f"Error: {error}")], isError=True)
+        return _error(f"{error}")
 
     if name == "get_role_info":
         role = arguments.get("role", "")
         if not role:
-            return CallToolResult(content=[TextContent(type="text", text="Error: role is required")])
+            return _error("role is required")
         try:
             data = get_role_info(role)
         except FileNotFoundError as e:
-            return CallToolResult(content=[TextContent(type="text", text=f"Error: {e}")])
+            return _error(f"{e}")
         return CallToolResult(content=[TextContent(type="text", text=json.dumps(data, indent=2))])
 
     if name == "run_tasks":
         t: list[str] = arguments.get("t", [])
         if not t:
-            return CallToolResult(content=[TextContent(type="text", text="Error: t (tasks) is required")])
+            return _error("t (tasks) is required")
         inventory: str = arguments.get("inventory", "school")
+        error = validate_inventory(inventory)
+        if error:
+            return _error(error)
         l: str = arguments.get("l") or default_limit(inventory)
         preview: bool = arguments.get("preview", False)
         extra_vars = arguments.get("extra_vars")
@@ -279,7 +287,7 @@ async def handle_call_tool(ctx: ServerRequestContext, params: CallToolRequestPar
             or validate_forks(forks)
         )
         if error:
-            return CallToolResult(content=[TextContent(type="text", text=f"Error: {error}")])
+            return _error(f"{error}")
 
         extra_vars, redact = merge_sensitive_vars(extra_vars, sensitive_vars)
         cmd = build_wm_command(t, l, inventory, extra_vars, forks)
@@ -317,7 +325,7 @@ async def handle_call_tool(ctx: ServerRequestContext, params: CallToolRequestPar
                 int(arguments.get("max_lines", 200)),
             )
         except FileNotFoundError as e:
-            return CallToolResult(content=[TextContent(type="text", text=f"Error: {e}")])
+            return _error(f"{e}")
         return CallToolResult(content=[TextContent(type="text", text=format_status(status))])
 
     if name == "wait_run":
@@ -330,13 +338,13 @@ async def handle_call_tool(ctx: ServerRequestContext, params: CallToolRequestPar
                 _progress_notifier(ctx),
             )
         except FileNotFoundError as e:
-            return CallToolResult(content=[TextContent(type="text", text=f"Error: {e}")])
+            return _error(f"{e}")
         # Still running means the wait expired, not that anything is wrong:
         # point back at wait_run so the caller can simply wait again.
         tool = "wait_run" if status.running else "run_status"
         return CallToolResult(content=[TextContent(type="text", text=format_status(status, tool))])
 
-    return CallToolResult(content=[TextContent(type="text", text=f"Unknown tool: {name}")])
+    return _error(f"Unknown tool: {name}")
 
 
 app.add_request_handler("tools/list", PaginatedRequestParams, handle_list_tools)

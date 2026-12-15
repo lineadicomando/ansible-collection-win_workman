@@ -42,9 +42,11 @@ Python 3.12+, `pip install -r mcp/requirements.txt` (`mcp`, `jsonschema`, `pyyam
 ```
 
 Each run writes `<logs>/<timestamp>-<label>.log` while it runs, repoints
-`<logs>/latest.log` at it, and creates `<log>.done` when it ends (what a client waits
-on). The directory and the logs are private to their owner (`0700`); the last 50 runs
-are kept, older logs and their `.done` are deleted as new runs start. Secrets passed as
+`<logs>/latest.log` at it as soon as it starts, and creates `<log>.done` when it ends
+(what a client waits on). While it runs, `<log>.pid` names its runner: a log whose
+runner died before the end marker reads as ended (exit code -1, `runner gone`), not as
+running forever. The directory and the logs are private to their owner (`0700`); the last 50 runs
+are kept, older logs with their `.done` and `.pid` are deleted as new runs start. Secrets passed as
 `sensitive_vars` are masked in the log. A background run is supervised by a detached
 process, so it goes on (and gets its `.done`) if the server stops.
 
@@ -63,7 +65,7 @@ package roles `install_scopes` (`sys`, `usr`), and `usr_actions` when `usr` is o
 |---|---|---|
 | `t` | required | task strings, e.g. `["chrome-info", "vlc-off"]` |
 | `l` | `win_managed` | limit (host or group); `lab_win` in an inventory that still has only the old name. `all` reaches every host of the inventory, a DC too: only when asked |
-| `inventory` | `school` | name under `inventories/` (`<name>/hosts.yaml`) |
+| `inventory` | `school` | name under `inventories/` (`<name>/hosts.yaml`); a path or a missing inventory is refused with the list of inventories. Every refusal comes back marked `isError` |
 | `extra_vars` | — | role variables as extra vars, every string passed `!unsafe` (data, never templated); `t`, `todo`, `todo_list`, `win_workman_tasks`, names starting with `_`, `ansible_*` and names that are not identifiers refused |
 | `sensitive_vars` | — | like `extra_vars`, for secrets: passed in a private temp file, masked in log, output and preview |
 | `forks` | Ansible's (5) | hosts in parallel (1–100); set it to the host count for a whole lab |

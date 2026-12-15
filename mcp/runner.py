@@ -45,6 +45,26 @@ def default_limit(inventory: str = "school") -> str:
     return MANAGED_GROUP
 
 
+_INVENTORY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def validate_inventory(inventory) -> str | None:
+    """Return an error message if inventory is not a usable inventory name, else None.
+
+    An inventory is a directory directly under inventories/ holding hosts.yaml,
+    named by its directory name alone: a name with a separator or '..' would
+    reach files outside it, and a missing one used to run anyway, ending with
+    "no hosts matched" and exit code 0, which reads as success.
+    """
+    directory = _project_root() / "inventories"
+    available = ", ".join(sorted(p.name for p in directory.iterdir() if (p / "hosts.yaml").is_file())) if directory.is_dir() else ""
+    if not isinstance(inventory, str) or not _INVENTORY_NAME.match(inventory) or ".." in inventory:
+        return f"invalid inventory name {inventory!r}. Available: {available or 'none'}"
+    if not (directory / inventory / "hosts.yaml").is_file():
+        return f"Inventory {inventory!r} not found. Available: {available or 'none'}"
+    return None
+
+
 _EXTRA_VAR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
