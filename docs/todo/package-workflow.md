@@ -61,20 +61,3 @@ To decide when it matters: either have `off` fall back on the vendor's own
 uninstaller next to `version_file` (Chrome's `setup.exe --uninstall
 --system-level`), or report the program as present-but-unmanaged in `info` so
 the gap is visible before anyone relies on `off`.
-
-## Remote tmp ACL: exercise the `win_iso` path, not run yet
-
-**Priority:** P2 — merged in `22ec497`, one consumer not run since  
-**Status:** `wu` path done 2026-12-15; `win_iso` not run
-
-`pkg_utils/tasks/remote_tmp.yaml`, run by the dispatcher, gives
-`win_workman_remote_tmp` (and `ansible_remote_tmp`) SYSTEM and Administrators full
-control, no inheritance; Ansible creates the directory readable by the connecting user
-alone. Tested on VMs: become to SYSTEM fails with the old ACL and works after, a SYSTEM
-scheduled task runs a staged script, `openssh-update` reads its MSI from there, and
-(2026-12-15) `wu-run-optional-updates` installed a preview cumulative as SYSTEM through
-`run_optional.yaml`, with no `ansible_remote_tmp` override.
-
-Left: a `win_iso` build, whose `setup.ps1.j2` now creates the directory with that ACL
-during Setup (template rendering checked only). Build one, install a VM from it, then
-check the ACL of the directory and run a become task before any other run touches it.
