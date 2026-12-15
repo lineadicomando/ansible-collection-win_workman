@@ -2,20 +2,6 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
-## `pkg_act_off` does not stop declared services
-
-**Priority:** P2 — every uninstall relies on the vendor uninstaller stopping its own service  
-**Status:** found 2026-09-28 while testing the Veyon cleanup on `teacher`
-
-`pkg_act_on` stops the services under `services:` before the preliminary
-uninstall of an upgrade, but an explicit `<role>-off` goes straight to
-`pkg_act_off`, which never does. Veyon gets away with it because its uninstaller
-stops the service through `veyon-cli`; when `veyon-cli` could not start (a test
-held `veyon-core.dll` open exclusively), `VeyonService` kept running, the
-uninstaller removed the registry entry and left 48 files behind. Move the
-`services_stop` include into `pkg_act_off`, before *Uninstall package*; the
-upgrade path then gets it for free and the call in `pkg_act_on` can go.
-
 ## Wait mode for the helper uninstall in `pkg_act_off`
 
 **Priority:** P3 — do it when a hang is actually observed; the current default is the right one  

@@ -41,7 +41,7 @@ nothing left to delete: the Veyon uninstaller removes the whole directory, unkno
 read-only files included. It cannot remove files that a running process holds open,
 and an installer laid over those mixes two releases: 4.10.0 → 4.11.2 left stale DLLs
 that failed every binary with `0xC0000139` and took the service down. With
-`kill_processes` the upgrade and `off` first stop `VeyonService` (upgrade only) and
+`kill_processes` the upgrade and `off` first stop `VeyonService` and
 force-close `veyon-master`, `veyon-configurator`, `veyon-server` and `veyon-worker`, so
 a Master left open no longer holds the DLLs. Anything else still holding a file (a
 program outside Veyon, an antivirus scan) stops the run at the cleanup step

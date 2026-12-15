@@ -223,6 +223,22 @@
     - win_workman_needs_action | default(false) | bool
     - win_workman_uninstall_args is defined
 
+# Not every uninstaller stops its own service, and one that does can fail to
+# (Veyon's goes through veyon-cli): a running service then keeps its files
+# locked and the uninstaller leaves them behind. On the upgrade path pkg_act_on
+# has already stopped them and this finds them stopped.
+- name: Stop declared services before uninstall
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: services_stop
+  when:
+    - not (win_workman_pkg_portable | bool)
+    - win_workman_needs_action | default(false) | bool
+    - win_workman_schema.services is defined
+    - win_workman_schema.services is not none
+
+# After the services, so that a process they own is not started again behind
+# the kill.
 - name: Close declared processes before uninstall
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.pkg_utils
