@@ -28,6 +28,7 @@ win_workman_foxit_pdf_reader_uninstall_script: |
       # Wait on the bundle process only: Start-Process -Wait waits for the
       # whole job object, which a leftover child can keep open.
       $p = Start-Process -FilePath $Matches[1] -ArgumentList $Matches[2] -PassThru
+      $null = $p.Handle  # with -NoNewWindow, ExitCode is $null without it
       if (-not $p.WaitForExit(600000)) { throw "Bundle uninstall did not finish in 10 minutes" }
       if ($p.ExitCode -notin @(0, 3010)) { throw "Bundle uninstall failed with exit code $($p.ExitCode)" }
       $Ansible.Changed = $true
@@ -35,6 +36,7 @@ win_workman_foxit_pdf_reader_uninstall_script: |
       $msi = $entries | Where-Object { $_.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$' -and $_.WindowsInstaller -eq 1 } | Select-Object -First 1
       if ($msi) {
           $p = Start-Process "MsiExec.exe" -ArgumentList "/X$($msi.PSChildName) /quiet /norestart" -PassThru
+          $null = $p.Handle  # with -NoNewWindow, ExitCode is $null without it
           $p.WaitForExit()
           if ($p.ExitCode -notin @(0, 1605, 3010)) { throw "MsiExec /X failed with exit code $($p.ExitCode)" }
           $Ansible.Changed = $true

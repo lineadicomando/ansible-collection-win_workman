@@ -61,7 +61,9 @@ win_workman_web_lock_inbound:
 - **SSH and the listed ports stay in.** Turning a profile on could cut inbound
   connections whose rules do not cover that profile, and with SSH the way back
   (`web_lock-off`). So, before any profile is turned on, the role allows inbound TCP
-  to the port of sshd (from `SSH_CONNECTION`, else 22) from anywhere, and the ports
+  to the port of sshd (from `SSH_CONNECTION`, else 22; over WinRM or PSRP the port
+  Ansible connects to, `ansible_port` or 5986, not tested on a WinRM host) from
+  anywhere, and the ports
   of `win_workman_web_lock_inbound`. SSH is not limited to the controller's address:
   the controller may be a laptop that moves. The controller need not be allowed out
   either: replies to an accepted connection are not new outbound connections, so

@@ -185,6 +185,7 @@
       try {
         # No -Wait: it waits for the whole job object, stray helpers included.
         $proc = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -ErrorAction Stop
+        $null = $proc.Handle  # with -NoNewWindow, ExitCode is $null without it
       } catch {
         $Ansible.Failed = $true
         $Ansible.Result = @{ msg = "Exception while running uninstaller: " + $_.Exception.Message }

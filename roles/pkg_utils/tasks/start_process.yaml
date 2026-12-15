@@ -52,6 +52,7 @@
           if ($WaitTree -ne 0) { $startArgs['Wait'] = $true }
 
           $proc = Start-Process @startArgs
+          $null = $proc.Handle  # with -NoNewWindow, ExitCode is $null without it
 
           if ($WaitTree -eq 0) {
               if ($TimeoutSec -gt 0) {

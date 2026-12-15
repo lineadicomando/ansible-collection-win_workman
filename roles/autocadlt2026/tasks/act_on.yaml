@@ -112,6 +112,7 @@
         # the ODIS bundle manifest are present, then kill db-bootstrap.exe
         # so the SFX can exit cleanly.
         $proc = Start-Process -FilePath $ExePath -ArgumentList "-q" -PassThru -ErrorAction Stop
+        $null = $proc.Handle  # with -NoNewWindow, ExitCode is $null without it
 
         $start          = Get-Date
         $acadInstalled  = $false

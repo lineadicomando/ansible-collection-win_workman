@@ -34,6 +34,7 @@ win_workman_opera_uninstall_ps_script: |
   # Not Start-Process -Wait: it waits for the whole job object, and a process
   # the uninstaller leaves behind kept it waiting until the session dropped.
   $p = Start-Process -FilePath $installer -ArgumentList '--uninstall --runimmediately --deleteuserprofile=0' -PassThru
+  $null = $p.Handle  # with -NoNewWindow, ExitCode is $null without it
   if (-not $p.WaitForExit(120000)) {
     $Ansible.Failed = $true
     $Ansible.Result = @{ installer = $installer; timeout = $true }
