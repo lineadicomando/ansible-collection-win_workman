@@ -17,7 +17,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1 | Review 2026-12: security and lock-out (`openssh-harden`, `autologon` defaults, `web_lock` over WinRM) | [review-2026-12](docs/todo/review-2026-12.md) | `openssh-harden`: lower-case `AllowUsers`, restore on a failed `sshd -t`, prove key login |
+| P1 | Review 2026-12: security and lock-out (`autologon` defaults, `web_lock` over WinRM) | [review-2026-12](docs/todo/review-2026-12.md) | `autologon`: no default account, refuse an administrator unless forced |
 | P1 | Review 2026-12: wrong result with no error (`off` never verifies, `$proc.ExitCode`, `filezilla`, pinned `product_id` of `sketchup2026`/`gimp`) | [review-2026-12](docs/todo/review-2026-12.md) | `$null = $proc.Handle`, then the `off` verify |
 | P2 | Review 2026-12: known-case failures (`usr`, hives left loaded, WinRM readiness, MCP server, …) | [review-2026-12](docs/todo/review-2026-12.md) | After the P1 sections |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |

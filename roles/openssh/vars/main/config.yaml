@@ -6,6 +6,9 @@ win_workman_openssh_schema:
 
 win_workman_openssh_auth_keys_path: C:\ProgramData\ssh\administrators_authorized_keys
 win_workman_openssh_config_path: C:\ProgramData\ssh\sshd_config
+# harden/unharden: the file before the change, and the SYSTEM task that puts it back
+win_workman_openssh_config_prev: C:\ProgramData\ssh\sshd_config.win_workman_prev
+win_workman_openssh_rollback_task: win_workman_openssh_rollback
 
 # The sshd_config directives harden manages. enabled: true writes the line, false
 # removes it, so unharden only needs to set the flags to false.

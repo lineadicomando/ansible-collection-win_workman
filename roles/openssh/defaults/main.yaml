@@ -7,5 +7,10 @@ win_workman_openssh_enable_pubkey_auth: "{{ win_workman_secure_ssh_enable_pubkey
 win_workman_openssh_disable_password_auth: "{{ win_workman_secure_ssh_disable_password_auth | default(true) }}"
 win_workman_openssh_manage_allow_users: "{{ win_workman_secure_ssh_manage_allow_users | default(true) }}"
 
+# harden/unharden over SSH: seconds after the sshd restart at which the host puts
+# the previous sshd_config back by itself, unless Ansible has connected again with
+# the new one by then (it tries for this long minus 30 s).
+win_workman_openssh_rollback_seconds: 120
+
 # update: seconds to wait for sshd and the outcome of the upgrade once it has started.
 win_workman_openssh_update_up_timeout: 600

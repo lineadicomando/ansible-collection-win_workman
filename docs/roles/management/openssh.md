@@ -11,25 +11,36 @@ installs or removes it: OpenSSH gets on the hosts with the Windows installation
 |---|---|
 | `info` *(default)* | report `source` (`msi`, `capability`, `unknown`, `none`), version, MSI ProductCode or capability name, `sshd` state and start mode, path of `sshd.exe`; changes nothing |
 | `update` | upgrade an MSI installation to the release of `vars/main/msi.yaml`; nothing when already there or later; refuses a capability: [below](#update) |
-| `harden` | key of `ansible_ssh_pub_key_path` in `administrators_authorized_keys`, `PubkeyAuthentication yes`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `AllowUsers <ansible_user>` |
+| `harden` | key of `ansible_ssh_pub_key_path` in `administrators_authorized_keys`, `PubkeyAuthentication yes`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `AllowUsers <ansible_user>` (lower case, a domain account as `user?domain*`, the only form Win32-OpenSSH matches) |
 | `unharden` | remove those directives and the key (only when `ansible_ssh_pub_key_path` is set: it names the key to remove), back to the defaults of `sshd_config` |
 | `on`, `off` | aliases of `harden`, `unharden`: they never install or uninstall |
 
 `harden`/`unharden` edit `C:\ProgramData\ssh\sshd_config` and
 `administrators_authorized_keys` with `win_lineinfile`, keeping a backup of each file
-changed. Only when something changed:
+changed, and the file as it was in `sshd_config.win_workman_prev`. Only when something
+changed:
 
 - **`sshd -t`** checks the configuration: a directive the installed version does not
   know (`KbdInteractiveAuthentication` needs OpenSSH 8.7+) would keep `sshd` from
-  starting and leave the host out of reach, so the task fails and the service keeps the
-  configuration it has loaded;
-- **`sshd` restarts**, since it reads `sshd_config` only at start; the play's session
-  survives.
+  starting and leave the host out of reach, so the previous file is put back at once,
+  the service keeps the configuration it has loaded, and the task fails with the
+  error of `sshd -t`;
+- over SSH, a **rollback** is armed: a SYSTEM scheduled task
+  (`win_workman_openssh_rollback`) that puts the previous file back and restarts `sshd`
+  `win_workman_openssh_rollback_seconds` (120) after the restart;
+- **`sshd` restarts**, since it reads `sshd_config` only at start;
+- Ansible **connects again** with the new configuration (the session of the play would
+  survive the restart and prove nothing). When it gets in, the rollback is removed;
+  when it does not (a key that is not the one used, `AllowUsers` refusing the
+  account), the task fails with the time at which the host puts the previous
+  configuration back by itself. Tested on a test VM with `AllowUsers nobody`: back in
+  about two minutes, without the console.
 
 The directives are written above the first `Match` line: a global directive after it
 belongs to that block. `secure_ssh` appended `AllowUsers` at the end, inside `Match Group
 administrators`, where it restricted administrators only; `harden`/`unharden` first
-remove the managed directives from every `Match` block. After `unharden` the key no longer
+remove the managed directives from every `Match` block, and from the global part a
+directive found more than once (`sshd` uses the first, `win_lineinfile` edits the last). After `unharden` the key no longer
 opens a session: the next run needs `ansible_password`.
 
 ## update
@@ -67,6 +78,7 @@ too, so ISO and `update` install the same version.
 | `win_workman_openssh_enable_pubkey_auth` | `true` | `PubkeyAuthentication yes` |
 | `win_workman_openssh_disable_password_auth` | `true` | `PasswordAuthentication no`, `KbdInteractiveAuthentication no` |
 | `win_workman_openssh_manage_allow_users` | `true` | `AllowUsers` with the account Ansible connects as (`ansible_user` or `--user`; without either `harden` fails before changing anything): every other account is refused |
+| `win_workman_openssh_rollback_seconds` | `120` | `harden`/`unharden` over SSH: seconds after the restart at which the host puts the previous `sshd_config` back, unless Ansible has connected again by then |
 | `win_workman_openssh_update_up_timeout` | `600` | `update`: seconds to wait for `sshd` and the outcome |
 
 Each flag set to `false` makes `harden` remove its setting, as `unharden` does, rather

@@ -1,0 +1,122 @@
+---
+# Included by harden_handler.yaml when sshd_config changed: test it, arm the rollback,
+# restart sshd, prove a new connection, disarm. A separate file because
+# meta: reset_connection takes no condition: here it runs only when included.
+# A fact rather than the registered restart: a second harden or unharden in the same
+# play would otherwise read the restart of the first.
+- name: Note that sshd has not been restarted yet
+  ansible.builtin.set_fact:
+    _win_workman_openssh_restart_sent: false
+
+- name: Apply the new configuration
+  vars:
+    _win_workman_openssh_over_ssh: "{{ ansible_connection | default('ssh') in ['ssh', 'ansible.builtin.ssh', 'paramiko', 'ansible.builtin.paramiko_ssh'] }}"
+  block:
+    # Output to files: read through a pipe, sshd -t rejecting the file never exits
+    # (Windows PowerShell 5.1, OpenSSH 9.5); a run that still hangs counts as rejected.
+    - name: Test the configuration before restarting sshd
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $Ansible.Changed = $false
+          $exe = (Get-CimInstance Win32_Service -Filter "Name='sshd'").PathName.Trim('"')
+          $base = Join-Path $env:TEMP ('sshd-t-' + [guid]::NewGuid())
+          try {
+            $proc = Start-Process -FilePath $exe -ArgumentList '-t' -NoNewWindow -PassThru `
+              -RedirectStandardOutput "$base.out" -RedirectStandardError "$base.err"
+            $null = $proc.Handle
+            if (-not $proc.WaitForExit(30000)) {
+              $proc.Kill()
+              $Ansible.Result = 'sshd -t did not finish within 30 s'
+              $Ansible.Failed = $true
+            } elseif ($proc.ExitCode -ne 0) {
+              $Ansible.Result = ((Get-Content -LiteralPath "$base.err" -Raw) + '').Trim()
+              $Ansible.Failed = $true
+            }
+          } finally {
+            Remove-Item -LiteralPath "$base.out", "$base.err" -ErrorAction SilentlyContinue
+          }
+
+    # Runs as SYSTEM whatever happens to the connection: puts the previous file back
+    # and restarts sshd, unless the new connection below removes it first.
+    - name: Arm the rollback of the configuration
+      ansible.windows.win_powershell:
+        parameters:
+          Name: "{{ win_workman_openssh_rollback_task }}"
+          Seconds: "{{ win_workman_openssh_rollback_seconds | int }}"
+          Path: "{{ win_workman_openssh_config_path }}"
+          Previous: "{{ win_workman_openssh_config_prev }}"
+        script: |
+          param([string]$Name, [int]$Seconds, [string]$Path, [string]$Previous)
+          $ErrorActionPreference = 'Stop'
+          $rollback = @"
+          Copy-Item -LiteralPath '$($Previous.Replace("'", "''"))' -Destination '$($Path.Replace("'", "''"))' -Force
+          Restart-Service -Name sshd -Force
+          Unregister-ScheduledTask -TaskName '$Name' -Confirm:`$false
+          "@
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($rollback))
+          $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -EncodedCommand $encoded"
+          $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds($Seconds)
+          $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+          $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+          Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+          $Ansible.Result = @{ fires_at = (Get-Date).AddSeconds($Seconds).ToString('HH:mm:ss') }
+      register: win_workman_openssh_rollback_armed
+      when: _win_workman_openssh_over_ssh | bool
+
+    - name: Restart sshd to load the new configuration
+      ansible.windows.win_service:
+        name: sshd
+        state: restarted
+
+    - name: Note that sshd was restarted
+      ansible.builtin.set_fact:
+        _win_workman_openssh_restart_sent: true
+
+    # The session the play runs on survives the restart: only a new connection proves
+    # that the new configuration lets Ansible in.
+    - name: Drop the connection opened with the old configuration
+      ansible.builtin.meta: reset_connection
+
+    - name: Connect again with the new configuration
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ [win_workman_openssh_rollback_seconds | int - 30, 15] | max }}"
+      when: _win_workman_openssh_over_ssh | bool
+
+    - name: Disarm the rollback
+      ansible.windows.win_powershell:
+        parameters:
+          Name: "{{ win_workman_openssh_rollback_task }}"
+        script: |
+          param([string]$Name)
+          $Ansible.Changed = $false
+          Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction SilentlyContinue
+      when: _win_workman_openssh_over_ssh | bool
+
+  rescue:
+    # Not restarted yet: sshd still runs the old configuration, put the file back.
+    - name: Put the previous configuration back
+      ansible.windows.win_powershell:
+        parameters:
+          Path: "{{ win_workman_openssh_config_path }}"
+          Previous: "{{ win_workman_openssh_config_prev }}"
+          Name: "{{ win_workman_openssh_rollback_task }}"
+        script: |
+          param([string]$Path, [string]$Previous, [string]$Name)
+          $ErrorActionPreference = 'Stop'
+          Copy-Item -LiteralPath $Previous -Destination $Path -Force
+          Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction SilentlyContinue
+      when: not (_win_workman_openssh_restart_sent | bool)
+
+    - name: Fail with the configuration put back
+      ansible.builtin.fail:
+        msg: >-
+          {{ 'sshd -t rejected the new sshd_config: the previous one was put back and sshd
+          keeps running it.'
+          if not (_win_workman_openssh_restart_sent | bool)
+          else 'Ansible could not connect again after sshd restarted with the new
+          sshd_config (AllowUsers ' ~ win_workman_openssh_allow_user ~ ', key login, password
+          login). The host puts the previous configuration back by itself at '
+          ~ (win_workman_openssh_rollback_armed.result.fires_at | default('?'))
+          ~ ' (host time) and restarts sshd.' }}
+          {{ ansible_failed_result.result | default(ansible_failed_result.msg | default('')) }}

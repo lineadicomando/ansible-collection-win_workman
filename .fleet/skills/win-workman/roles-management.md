@@ -154,10 +154,11 @@ Notes: Does not install software; manages registry keys that control the OOBE fl
 - `openssh-off`: Alias for unharden; it never uninstalls OpenSSH
 Variables:
 - `win_workman_openssh_update_up_timeout` int (default `600`): update: seconds to wait for sshd and for the outcome of the upgrade once it has started
+- `win_workman_openssh_rollback_seconds` int (default `120`): harden/unharden over SSH: seconds after the sshd restart at which the host puts the previous sshd_config back, unless Ansible has connected again with the new one
 - `win_workman_openssh_manage_authorized_keys` bool (default `True`): Deploy authorized_keys from ansible_ssh_pub_key_path
 - `win_workman_openssh_enable_pubkey_auth` bool (default `True`): Enable public key authentication
 - `win_workman_openssh_disable_password_auth` bool (default `True`): Disable password-based SSH authentication
-- `win_workman_openssh_manage_allow_users` bool (default `True`): Restrict SSH access to ansible_user (AllowUsers)
+- `win_workman_openssh_manage_allow_users` bool (default `True`): Restrict SSH access to ansible_user (AllowUsers, written in lower case, a domain account as user?domain*)
 Notes: Requires OpenSSH Server to be already installed. Roll out update on one host first, then the lab: a host whose sshd does not come back needs console access. Replaces the secure_ssh role, which is kept as a deprecated alias: secure_ssh and secure_ssh-on run openssh-harden, secure_ssh-off runs openssh-unharden, and the win_workman_secure_ssh_* variables are still honoured as fallbacks.
 
 ### optimize: Disk Optimization

@@ -22,6 +22,10 @@ defaults:
     type: int
     default: 600
     description: "update: seconds to wait for sshd and for the outcome of the upgrade once it has started"
+  - var: win_workman_openssh_rollback_seconds
+    type: int
+    default: 120
+    description: "harden/unharden over SSH: seconds after the sshd restart at which the host puts the previous sshd_config back, unless Ansible has connected again with the new one"
   - var: win_workman_openssh_manage_authorized_keys
     type: bool
     default: true
@@ -37,7 +41,7 @@ defaults:
   - var: win_workman_openssh_manage_allow_users
     type: bool
     default: true
-    description: Restrict SSH access to ansible_user (AllowUsers)
+    description: Restrict SSH access to ansible_user (AllowUsers, written in lower case, a domain account as user?domain*)
 notes: >
   Requires OpenSSH Server to be already installed. Roll out update on one host first,
   then the lab: a host whose sshd does not come back needs console access. Replaces the secure_ssh role, which
