@@ -12,10 +12,10 @@ row and its section; when you touch one, update its **Status** line with the dat
 - **P1** — affects the labs in production or is a correctness bug; do next.
 - **P2** — merged or written code that has never been exercised; do before relying on it.
 - **P3** — improvements, refactoring, work that waits on something else.
+- **On hold** — suspended: nothing can be done until the condition in the entry changes.
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1/P3 | AutoCAD: end-to-end validation on a real host (P1 only before a rollout) | [autocad](docs/todo/autocad.md) | `autocadlt2026-on`, `autocadlt2023-off-full`, `autocadlt2026-off-full` on a real host |
 | P2 | `pkg_act_off` does not stop declared services | [package-workflow](docs/todo/package-workflow.md) | Call `services_stop` in `pkg_act_off` as `pkg_act_on` does |
 | P2 | Remote tmp ACL: exercise the paths not run yet | [package-workflow](docs/todo/package-workflow.md) | One `wu` optional-update run, one `win_iso` build |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | At the next Win32-OpenSSH release: VM, one PC, then the lab |
@@ -36,7 +36,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `usr`: `usr-purge` with copies still installed | [usr](docs/todo/usr.md) | Refuse while profiles still hold the package; `win_workman_usr_purge_force` to override |
 | P3 | `usr`: agent log rotation | [usr](docs/todo/usr.md) | Small; not urgent |
 | P3 | `usr`: adopt more per-user packages | [usr](docs/todo/usr.md) | On demand |
-| P3 | AutoCAD: promote `odis_uninstall` and `find_products` to `pkg_utils` | [autocad](docs/todo/autocad.md) | After the end-to-end validation |
 | P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `optimize`: an analysis alone, without defragmenting HDDs | [management](docs/todo/management.md) | An action `optimize-analyze` (`Optimize-Volume -Analyze`), then the skills of win_edulab |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
@@ -48,3 +47,5 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.14.0): remove it in the next minor, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Pass `timeout` to `start_run` (project repo `mcp/`) |
+| On hold | AutoCAD: end-to-end validation on a real host | [autocad](docs/todo/autocad.md) | No host with AutoCAD left; resume only if a lab needs it again |
+| On hold | AutoCAD: promote `odis_uninstall` and `find_products` to `pkg_utils` | [autocad](docs/todo/autocad.md) | After the end-to-end validation |

@@ -4,8 +4,8 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
 ## Promote `odis_uninstall` and `find_products` to `pkg_utils`
 
-**Priority:** P3 — refactoring; waits for the end-to-end validation below  
-**Status:** proposed
+**Priority:** on hold — refactoring; waits for the end-to-end validation below  
+**Status:** suspended with it (2026-12-15)
 
 `roles/autocadlt2023/tasks/` and `roles/autocadlt2026/tasks/` carry byte-identical
 copies of `odis_uninstall.yaml` (run an ODIS uninstall waiting on the launched
@@ -21,9 +21,9 @@ roles include them from there.
 
 ## End-to-end validation on a real host
 
-**Priority:** P1 if AutoCAD LT 2026 is to be rolled out to a lab, P3 otherwise  
-**Status:** blocking before lab-wide use — no run found in the project logs as
-of 2026-10-31
+**Priority:** on hold — back to P1 if AutoCAD LT is to be rolled out to a lab again  
+**Status:** suspended (2026-12-15): no host with AutoCAD is left to validate on;
+no run found in the project logs as of 2026-10-31
 
 - `autocadlt2026-on` has never been run end to end since `9304d43` rewrote its
   presence detection. The install path — 2.7 GB per host, the `db-bootstrap`
