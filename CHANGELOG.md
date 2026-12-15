@@ -5,6 +5,11 @@ Releases are the `v*` tags, made by `tools/release.sh`; what each contains is
 
 ## Upgrade notes
 
+- **v0.22.0** — `restart-settle` no longer restarts a host whose only pending
+  reboot is `PendingFileRenameOperations`: it reports it, and the workflow's last
+  `restart` (or `restart-if-pending`) consumes it. `win_workman_restart_settle_uptime`
+  (180 s) now applies only while CBS `RebootPending`, WU `RebootRequired` or
+  `WinSxS\pending.xml` is set; without them the host is ready once servicing is idle.
 - **v0.21.0** — `w32time` checks a domain member's DC before it uses it. In `auto`,
   a member whose DC is not found (its DNS servers are not the domain's) or refuses its
   computer account is no longer switched to the domain hierarchy: it keeps its time

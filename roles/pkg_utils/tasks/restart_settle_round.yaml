@@ -2,14 +2,19 @@
 # Part of restart_settle.yaml: one check for a reboot pending, and a restart
 # when there is one; includes itself after the restart, until nothing is
 # pending or win_workman_restart_settle_rounds restarts have been made.
+# PendingFileRenameOperations alone is reported, never restarted for (see
+# restart_settle.yaml).
 - name: Check for a reboot pending
   ansible.builtin.include_tasks: pending_restart.yaml
   vars:
     win_workman_pending_restart_check_only: true
 
-- name: Note whether the restarts are used up
+- name: Note whether the restarts are used up and what a restart would close
   ansible.builtin.set_fact:
     _win_workman_restart_settle_last: "{{ _win_workman_restart_settle_done | int >= win_workman_restart_settle_rounds | default(3) | int }}"
+    _win_workman_restart_settle_flags: >-
+      {{ win_workman_pending_restart.result.reasons | default([])
+         | reject('eq', 'PendingFileRenameOperations') | list }}
 
 - name: Fail when a reboot is pending and restarting is not allowed
   ansible.builtin.fail:
@@ -17,11 +22,9 @@
       Reboot pending ({{ win_workman_pending_restart.result.reasons | join(', ') }}), not restarted:
       win_workman_restart_settle_pending is fail.
   when:
-    - win_workman_pending_restart.result.pending | default(false) | bool
+    - _win_workman_restart_settle_flags | length > 0
     - win_workman_restart_settle_pending | default('restart') == 'fail'
 
-# Some software queues a file operation at every boot: after the restarts,
-# PendingFileRenameOperations alone is reported, not failed
 - name: Fail when a reboot is still pending after the restarts
   ansible.builtin.fail:
     msg: >-
@@ -29,20 +32,21 @@
       after {{ _win_workman_restart_settle_done }} restart(s).
   when:
     - _win_workman_restart_settle_last | bool
-    - win_workman_pending_restart.result.reasons | default([]) | reject('eq', 'PendingFileRenameOperations') | list | length > 0
+    - _win_workman_restart_settle_flags | length > 0
 
-- name: Report the file operations still queued after the restarts
+- name: Report the file operations left for the next restart
   ansible.builtin.debug:
     msg: >-
-      PendingFileRenameOperations still set after {{ _win_workman_restart_settle_done }} restart(s):
-      something queues file operations at every boot. Not restarted again.
+      PendingFileRenameOperations alone (after {{ _win_workman_restart_settle_done }} restart(s)):
+      not restarted for, Windows does not reboot on its own for it; the next
+      restart consumes it.
   when:
-    - _win_workman_restart_settle_last | bool
     - win_workman_pending_restart.result.pending | default(false) | bool
+    - _win_workman_restart_settle_flags | length == 0
 
 - name: Restart and check again
   when:
-    - win_workman_pending_restart.result.pending | default(false) | bool
+    - _win_workman_restart_settle_flags | length > 0
     - not (_win_workman_restart_settle_last | bool)
   block:
     - name: Restart

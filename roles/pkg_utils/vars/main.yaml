@@ -36,6 +36,10 @@ win_workman_usr_verbs:
 # Readiness test of a host after a boot, shared by restart.yaml and
 # restart_settle.yaml (through restart_back.yaml): sshd running, up for
 # _win_workman_restart_min_uptime seconds (60), and component servicing idle.
+# With _win_workman_restart_uptime_if_pending true (restart_settle.yaml) the
+# uptime counts only while a reboot flag is set (CBS RebootPending, WU
+# RebootRequired, WinSxS\pending.xml): Windows reboots on its own after
+# updates only with one of them, and a host without any is not kept waiting.
 # Idle: TrustedInstaller stopped and no TiWorker, at the start and at the end
 # of a 20 s window; or, since TrustedInstaller may stay running long after its
 # work, TiWorker using under a second of CPU in that window and CBS.log not
@@ -54,7 +58,18 @@ _win_workman_restart_test: |
       -not [bool](Get-Process -Name TiWorker -ErrorAction SilentlyContinue)
   }
   if ((Get-Service -Name sshd).Status -ne 'Running') { exit 1 }
-  if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime -gt (Get-Date).AddSeconds(-{{ _win_workman_restart_min_uptime | default(60) | int }})) { exit 1 }
+  function Test-RebootFlag {
+    (Test-Path -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+      (Test-Path -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or
+      (Test-Path -LiteralPath (Join-Path $env:windir 'WinSxS\pending.xml'))
+  }
+  if ((Get-CimInstance Win32_OperatingSystem).LastBootUpTime -gt (Get-Date).AddSeconds(-{{ _win_workman_restart_min_uptime | default(60) | int }})) {
+  {% if _win_workman_restart_uptime_if_pending | default(false) | bool %}
+    if (Test-RebootFlag) { exit 1 }
+  {% else %}
+    exit 1
+  {% endif %}
+  }
   $stopped = Test-Stopped
   $cpu = Get-TiWorkerCpu
   Start-Sleep -Seconds 20
