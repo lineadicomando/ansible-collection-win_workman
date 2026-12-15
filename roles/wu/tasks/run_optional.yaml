@@ -35,7 +35,13 @@
 
       $session = New-Object -ComObject Microsoft.Update.Session
       $searcher = $session.CreateUpdateSearcher()
-      $found = $searcher.Search("IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'").Updates
+      # A failed search (0x80240438 when the host cannot reach Windows Update)
+      # would otherwise read as "0 found" and pass.
+      try {
+          $found = $searcher.Search("IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'").Updates
+      } catch {
+          throw "Windows Update search failed: $($_.Exception.Message)"
+      }
 
       $updates = @{}
       $filtered = @{}

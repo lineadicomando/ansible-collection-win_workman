@@ -12,7 +12,10 @@
 - name: Search for available updates
   ansible.windows.win_powershell:
     script: |
-      $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+      # A failed search (0x80240438 when the host cannot reach Windows Update)
+      # must fail the task, not report empty lists as "nothing to install".
+      $ErrorActionPreference = 'Stop'
+      $searcher =(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
       function Get-Offered([String]$Criteria) {
           @($searcher.Search($Criteria).Updates | ForEach-Object {
               $classes = @($_.Categories | Where-Object { $_.Type -eq 'UpdateClassification' } | ForEach-Object { $_.Name })
