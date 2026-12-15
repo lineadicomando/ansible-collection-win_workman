@@ -177,7 +177,7 @@ left. Session 0 (services, the Ansible SSH connection) and system accounts are l
 | `win_workman_shutdown_wait_timeout` | `900` | seconds the wait allows after the delay |
 
 The wait runs on the controller and watches the port of the Ansible connection
-(`ansible_port`, else 22 for SSH, 5986/5985 for WinRM by `ansible_winrm_scheme`) until it
+(`ansible_port`, else 22) until it
 closes: the connection service has stopped, the host is on its way down. ICMP is not
 used, since many lab PCs do not answer it. A host going down returns as soon as the port
 closes; the timeout is long because Windows installs pending updates in the preshutdown
@@ -213,5 +213,4 @@ Runs on the controller (the dispatcher does not connect to the host for it, so
 | `win_workman_wol_packets` | `3` | magic packets sent |
 | `win_workman_wol_timeout` | `300` | seconds to wait for the port |
 
-A host without `ansible_mac` fails with a message that says so. The wait uses port 22
-when `ansible_port` is unset, even on WinRM hosts.
+A host without `ansible_mac` fails with a message that says so.

@@ -32,7 +32,7 @@ for `leave`), and reboot the host when the change needs it.
 
 ## Notes
 
-- The domain password is a different secret from the WinRM/SSH credential
+- The domain password is a different secret from the SSH credential
   (`ansible_password`): keep it in a vault, never in extra vars. The membership tasks
   run with `no_log`.
 - `leave` does not put back the DNS servers `join` set.

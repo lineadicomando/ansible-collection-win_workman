@@ -21,7 +21,8 @@ Everything is a dash-separated **task string**, `<role>[-<action>[-<arg>…]]`:
 
 ## Requirements
 
-Windows 11 targets reachable over WinRM or SSH. On the controller:
+Windows 11 targets reachable over SSH (OpenSSH server); WinRM and PSRP are not
+supported, and the dispatcher refuses them. On the controller:
 `ansible.windows` and `community.windows` ≥ 2.0.0, `community.general` ≥ 8.0.0,
 `microsoft.ad` ≥ 1.0.0 (`domain`), installed with the collection. The `galene` role
 builds its Windows binary on the controller and needs Go ≥ 1.21 there.

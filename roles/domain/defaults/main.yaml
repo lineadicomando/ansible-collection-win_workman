@@ -4,7 +4,7 @@ win_workman_domain_name: ""
 # Domain account that joins the computer or disables its account on leave,
 # and its password. The
 # password has no default: supply it from a vault-encrypted variable rather
-# than reusing the WinRM/SSH credential (ansible_password), a different secret.
+# than reusing the SSH credential (ansible_password), a different secret.
 win_workman_domain_admin_user: Administrator
 win_workman_domain_admin_password: ""
 # DNS servers set on every adapter before joining: the join finds the domain

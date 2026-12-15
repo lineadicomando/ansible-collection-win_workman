@@ -32,8 +32,6 @@ already describe the current behaviour. Fix one, test it, delete its line.
   `version_file` (chrome and edge have one).
 - **`laragon`: `searchName` contains the version** (`vars/main.yaml:17`): an older
   Laragon reads as absent and `off` leaves it.
-- **`wol` waits on port 22 unless `ansible_port` is set** (`tasks/act_on.yaml:22`),
-  also on WinRM hosts; `shutdown` gets it right.
 - **`appx` provider reaches `win_package`** (latent): `pkg_utils/info.yaml` takes the
   provider from `detect_sw`, and `pkg_act_off.yaml:294` passes it to `win_package`,
   which has no `appx`. Unreachable today: `info.yaml` never sets `search_appx`.

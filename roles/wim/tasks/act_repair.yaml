@@ -323,7 +323,7 @@
       Source: "{{ win_workman_wim_repair_source }}"
       LimitAccess: "{{ win_workman_wim_repair_limit_access | bool }}"
       Edition: "{{ win_workman_wim_repair_edition | string }}"
-  # The Windows Update Agent refuses downloads to a network logon (SSH, WinRM):
+  # The Windows Update Agent refuses downloads to a network logon (SSH):
   # from the connecting user, even an administrator, CheckSur gets 0x80070005 on
   # every download and RestoreHealth without a source fails with 0x800f0915.
   # SYSTEM is allowed; the dispatcher gives ansible_remote_tmp the ACL the

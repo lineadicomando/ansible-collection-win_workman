@@ -33,8 +33,6 @@ param(
     [bool]$AutoSubnet = $true,
     [bool]$PinWifi = $true,
     [string]$HostAddress = '',
-    # Port Ansible connects to when it is not SSH (WinRM, PSRP): kept open inbound
-    [string]$ManagementPort = '',
     # @{name; port; protocol = TCP; from = lab}, from 'lab', 'any' or addresses (checked by the role)
     [object[]]$Inbound = @(),
     [string]$RuleName = 'win_workman-web_lock-out',
@@ -261,10 +259,6 @@ if ($env:SSH_CONNECTION) {
     $controller = $parts[0]   # reported only: it is not allowed out, it need not be
     $local = $parts[2]
     $sshPort = $parts[3]
-} else {
-    # Over WinRM there is no SSH_CONNECTION: the port to keep open is Ansible's own,
-    # or the lock would cut the connection that has to lift it.
-    if ($ManagementPort) { $sshPort = $ManagementPort }
 }
 if (-not $local -and $HostAddress) {
     $ip = $null

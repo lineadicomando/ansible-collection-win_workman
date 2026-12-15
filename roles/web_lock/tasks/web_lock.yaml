@@ -39,9 +39,6 @@
       AutoSubnet: "{{ win_workman_web_lock_auto_subnet | bool }}"
       PinWifi: "{{ win_workman_web_lock_wifi_pin | bool }}"
       HostAddress: "{{ ansible_host | default(inventory_hostname) | string }}"
-      ManagementPort: >-
-        {{ (ansible_port | default(5986)) | string
-           if (ansible_connection | default('ssh')) is search('winrm|psrp') else '' }}
       Inbound: "{{ win_workman_web_lock_inbound }}"
     error_action: stop
   register: win_workman_web_lock_result

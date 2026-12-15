@@ -5,6 +5,9 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.25.0** — SSH only: the dispatcher refuses `ansible_connection` other than `ssh`
+  (WinRM and PSRP were never tested and are no longer supported). The port watched by
+  `restart`, `shutdown` and `wol` is `ansible_port`, else 22.
 - **v0.24.0** — `autologon-on` has no default account: set `win_workman_autologon_user`
   and `win_workman_autologon_password` (it used to take `ansible_user` and
   `ansible_password`). An account that administers the host is refused unless

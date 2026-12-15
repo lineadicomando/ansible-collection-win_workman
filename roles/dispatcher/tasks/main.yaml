@@ -3,6 +3,16 @@
 # (pkg_utils/remote_tmp.yaml explains why). dispatch_task.yaml sets their ACL once
 # per dispatcher run, right before the first task that connects to the host: a
 # leading wol runs on the controller and must not need the host to be up already.
+# SSH only: the readiness checks, the ports watched across a restart and the
+# firewall rules of web_lock assume sshd. WinRM and PSRP are not supported.
+- name: Refuse a connection other than SSH
+  ansible.builtin.assert:
+    that: (ansible_connection | default('ssh')) in ['ssh', 'ansible.builtin.ssh']
+    fail_msg: >-
+      win_workman manages hosts over SSH only (OpenSSH server):
+      ansible_connection '{{ ansible_connection | default('') }}' is not supported.
+    quiet: true
+
 - name: Reset the remote temporary directory flag
   ansible.builtin.set_fact:
     _win_workman_remote_tmp_done: false
