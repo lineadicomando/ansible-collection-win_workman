@@ -17,8 +17,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1 | Review 2026-12: `web_lock-on` over WinRM can cut WinRM off | [review-2026-12](docs/todo/review-2026-12.md) | Open the connection port of `ansible_connection` (or refuse `on` over WinRM) |
-| P1 | Review 2026-12: wrong result with no error (`off` never verifies, `$proc.ExitCode`, `filezilla`, pinned `product_id` of `sketchup2026`/`gimp`) | [review-2026-12](docs/todo/review-2026-12.md) | `$null = $proc.Handle`, then the `off` verify |
+| P1 | Review 2026-12: wrong result with no error (`filezilla` may remove FileZilla Server, pinned `product_id` of `sketchup2026`/`gimp`) | [review-2026-12](docs/todo/review-2026-12.md) | Check the DisplayName of FileZilla Server and of a GIMP 3 / SketchUp release on a host, then narrow or drop |
 | P2 | Review 2026-12: known-case failures (`usr`, hives left loaded, WinRM readiness, MCP server, …) | [review-2026-12](docs/todo/review-2026-12.md) | After the P1 sections |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |

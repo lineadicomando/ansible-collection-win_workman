@@ -10,7 +10,9 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
   `ansible_password`). An account that administers the host is refused unless
   `win_workman_autologon_allow_admin: true`. `openssh-harden`/`unharden` over SSH arm a
   rollback before restarting `sshd` and fail, with the host restoring its previous
-  `sshd_config` by itself, when Ansible cannot connect again.
+  `sshd_config` by itself, when Ansible cannot connect again. A package `off` fails
+  when the package is still detected after the uninstall (it used to report ok);
+  `win_workman_uninstall_verify: false` turns the check off.
 - **v0.23.0** — A task with an empty part (`chrome--off`,
   `chrome-`) now fails instead of running the role's default action. Portable packages
   (`C:\PortableApps`), the `usr` tree and the remote temporary directory are made

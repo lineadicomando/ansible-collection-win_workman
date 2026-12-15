@@ -446,6 +446,58 @@
     - win_workman_schema.package.searchName is not none
     - win_workman_schema.package.searchName is string
 
+# off reported ok with the package still there when nothing uninstalled it (a pinned
+# ProductCode of another release, a helper with no UninstallString) or when the
+# uninstaller exited 0 and left it. Some take a moment to drop their entry: wait for
+# it, read again, and fail when it stays.
+- name: Wait for the uninstall entry to go
+  ansible.windows.win_powershell:
+    parameters:
+      Key: "{{ win_workman_detect_sw.result.registry_key }}"
+      Seconds: "{{ win_workman_uninstall_settle_seconds | int }}"
+    script: |
+      param([string]$Key, [int]$Seconds)
+      $Ansible.Changed = $false
+      $deadline = (Get-Date).AddSeconds($Seconds)
+      while ((Test-Path -LiteralPath $Key) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
+      $Ansible.Result = @{ gone = -not (Test-Path -LiteralPath $Key) }
+  register: win_workman_uninstall_settle
+  when:
+    - not (win_workman_pkg_portable | bool)
+    - win_workman_needs_action | default(false) | bool
+    - win_workman_uninstall_verify | bool
+    - win_workman_detect_sw.result.installed | default(false) | bool
+    - win_workman_detect_sw.result.registry_key | default(none) is not none
+
+- name: Detect software after the uninstall entry went
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: detect_sw
+  vars:
+    win_workman_detect_sw_args:
+      name_like: "{{ win_workman_schema.package.searchName }}"
+      version_like: "{{ win_workman_schema.package.version_like | default('*', true) }}"
+  when:
+    - win_workman_uninstall_settle is not skipped
+    - win_workman_uninstall_settle.result.gone | default(false) | bool
+
+- name: Fail when the package is still installed
+  ansible.builtin.fail:
+    msg: >-
+      {{ win_workman_schema.name }} is still installed after off:
+      {{ win_workman_detect_sw.result.display_name | default('?') }}
+      {{ win_workman_detect_sw.result.display_version | default('') }}
+      ({{ win_workman_detect_sw.result.registry_key | default('') }}).
+      Nothing uninstalled it, or its uninstaller exited without removing it.
+      win_workman_uninstall_verify: false skips this check.
+  when:
+    - not (win_workman_pkg_portable | bool)
+    - win_workman_needs_action | default(false) | bool
+    - win_workman_uninstall_verify | bool
+    - win_workman_schema.package.searchName is defined
+    - win_workman_schema.package.searchName is string
+    - win_workman_detect_sw.result.installed | default(false) | bool
+
 - name: Cleanup paths
   ansible.windows.win_file:
     path: "{{ win_workman_item_cleanup_paths }}"

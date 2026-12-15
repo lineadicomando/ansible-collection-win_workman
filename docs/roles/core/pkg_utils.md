@@ -212,6 +212,8 @@ An `HKCU` setting for every profile, users who never logged on included, as
 | `win_workman_installer_retry_codes` | `[1601, 1618]` | `win_package` codes meaning "installer busy" |
 | `win_workman_installer_retries` / `_retry_delay` | `5` / `60` | retries and seconds between them |
 | `win_workman_cleanup_uninstaller_dir` | `true` | remove the install directory left with only `unins*` files |
+| `win_workman_uninstall_verify` | `true` | `off` fails when detection still finds the package after the uninstall (nothing uninstalled it, or the uninstaller exited and left it) |
+| `win_workman_uninstall_settle_seconds` | `60` | seconds `off` waits for the uninstall entry to go before reading again |
 | `win_workman_7zr_url` | `https://7-zip.org/a/7zr.exe` | where `7zip` fetches `7zr.exe` into the storage when missing (inline default) |
 | `win_workman_usr_path`, `_usr_targets`, `_usr_timeout`, `_usr_apply_timeout` | | [per-user install](#variables-of-usr) |
 

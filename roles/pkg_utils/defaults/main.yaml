@@ -49,3 +49,7 @@ win_workman_usr_targets:
 win_workman_usr_timeout: 900
 # Seconds usr-apply waits for the agent to finish in every targeted session.
 win_workman_usr_apply_timeout: 900
+# off: fail when detection still finds the package after the uninstall, once its
+# entry has had win_workman_uninstall_settle_seconds to go.
+win_workman_uninstall_verify: true
+win_workman_uninstall_settle_seconds: 60
