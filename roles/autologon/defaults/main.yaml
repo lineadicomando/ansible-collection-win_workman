@@ -1,4 +1,10 @@
 ---
-win_workman_autologon_user: "{{ ansible_user | default('') }}"
-win_workman_autologon_password: "{{ ansible_password | default('') }}"
+# The account to log on and its password: no default. The connection account would
+# give an administrator's desktop to whoever sits at the PC, with its password stored
+# as an LSA secret.
+win_workman_autologon_user: ""
+win_workman_autologon_password: ""
 win_workman_autologon_restart: false
+# on refuses an account that is a member of the local Administrators group, directly
+# or through a domain group, unless this is true.
+win_workman_autologon_allow_admin: false

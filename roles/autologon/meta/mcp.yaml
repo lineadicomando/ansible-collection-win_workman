@@ -8,12 +8,17 @@ custom_actions:
 defaults:
   - var: win_workman_autologon_user
     type: str
-    default: "{{ ansible_user }}"
-    description: Username for autologon; defaults to the Ansible connection user
+    default: ""
+    description: Account for autologon (user or DOMAIN\user); required
+
   - var: win_workman_autologon_password
     type: str
-    default: "{{ ansible_password }}"
-    description: Password for autologon; defaults to the Ansible connection password
+    default: ""
+    description: Password of the account (vault it)
+  - var: win_workman_autologon_allow_admin
+    type: bool
+    default: false
+    description: Allow an account that is an administrator of the host (refused otherwise)
   - var: win_workman_autologon_restart
     type: bool
     default: false

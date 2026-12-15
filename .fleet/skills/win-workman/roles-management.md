@@ -12,8 +12,9 @@ Notes: Removal-only role: "off" is the only supported action and must be spelled
 - `autologon-on`: Enable automatic logon with specified credentials
 - `autologon-off`: Disable automatic logon and clear stored credentials
 Variables:
-- `win_workman_autologon_user` str (default `{{ ansible_user }}`): Username for autologon; defaults to the Ansible connection user
-- `win_workman_autologon_password` str (default `{{ ansible_password }}`): Password for autologon; defaults to the Ansible connection password
+- `win_workman_autologon_user` str: Account for autologon (user or DOMAIN\user); required
+- `win_workman_autologon_password` str: Password of the account (vault it)
+- `win_workman_autologon_allow_admin` bool (default `False`): Allow an account that is an administrator of the host (refused otherwise)
 - `win_workman_autologon_restart` bool (default `False`): Restart the host after on/off, only when something changed
 Notes: The password is stored as the LSA secret DefaultPassword, decryptable by any administrator of the host. Use a dedicated account and a vaulted password.
 

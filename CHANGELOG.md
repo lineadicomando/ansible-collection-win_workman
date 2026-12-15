@@ -5,6 +5,12 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.24.0** — `autologon-on` has no default account: set `win_workman_autologon_user`
+  and `win_workman_autologon_password` (it used to take `ansible_user` and
+  `ansible_password`). An account that administers the host is refused unless
+  `win_workman_autologon_allow_admin: true`. `openssh-harden`/`unharden` over SSH arm a
+  rollback before restarting `sshd` and fail, with the host restoring its previous
+  `sshd_config` by itself, when Ansible cannot connect again.
 - **v0.23.0** — A task with an empty part (`chrome--off`,
   `chrome-`) now fails instead of running the role's default action. Portable packages
   (`C:\PortableApps`), the `usr` tree and the remote temporary directory are made
