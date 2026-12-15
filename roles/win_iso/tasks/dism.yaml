@@ -123,6 +123,16 @@
           }
       register: win_workman_win_iso_dism_clear_result
 
+    # Created in C:\ it would inherit Modify for Authenticated Users: a user of the
+    # DISM host could swap the image or the package that goes into every install.
+    - name: Secure the working folder
+      ansible.builtin.include_role:
+        name: lineadicomando.win_workman.pkg_utils
+        tasks_from: secure_dir
+      vars:
+        win_workman_secure_dirs:
+          - path: "{{ win_workman_win_iso_dism_dir }}"
+
     - name: Create the working folder
       ansible.windows.win_file:
         path: "{{ win_workman_win_iso_dism_dir }}\\mount"

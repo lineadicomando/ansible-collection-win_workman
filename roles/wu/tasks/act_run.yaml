@@ -46,6 +46,7 @@
     tasks_from: pending_restart
   vars:
     win_workman_restart_timeout: "{{ win_workman_wu_reboot_timeout }}"
+    win_workman_pending_restart_ignore_pfro: true
   when:
     - win_workman_restart | bool
 

@@ -17,8 +17,8 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1 | Review 2026-12: security and lock-out (directories in `C:\` writable by users, `openssh-harden`, `autologon` defaults, `web_lock` over WinRM) | [review-2026-12](docs/todo/review-2026-12.md) | `secure_dir` for `C:\Autodesk`, `C:\Temp`, `C:\win_iso`; then `openssh-harden` |
-| P1 | Review 2026-12: wrong result with no error (`off` never verifies, `privacy-off`, `shutdown` 1190, `wu` retry, PFRO reboots, …) | [review-2026-12](docs/todo/review-2026-12.md) | `privacy-off` and `shutdown` 1190 (small), then the `off` verify |
+| P1 | Review 2026-12: security and lock-out (`openssh-harden`, `autologon` defaults, `web_lock` over WinRM) | [review-2026-12](docs/todo/review-2026-12.md) | `openssh-harden`: lower-case `AllowUsers`, restore on a failed `sshd -t`, prove key login |
+| P1 | Review 2026-12: wrong result with no error (`off` never verifies, `$proc.ExitCode`, `filezilla`, pinned `product_id` of `sketchup2026`/`gimp`) | [review-2026-12](docs/todo/review-2026-12.md) | `$null = $proc.Handle`, then the `off` verify |
 | P2 | Review 2026-12: known-case failures (`usr`, hives left loaded, WinRM readiness, MCP server, …) | [review-2026-12](docs/todo/review-2026-12.md) | After the P1 sections |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |

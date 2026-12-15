@@ -68,7 +68,8 @@ Category aliases (task strings cannot carry spaces; `vars/main.yaml`): `security
 **Rounds and reboots.** `run` first waits for Windows' own servicing (`pkg_utils`
 `servicing_wait`, up to `win_workman_wu_busy_timeout`, not fatal: once a pause has
 expired the Update Orchestrator installs updates by itself), then reboots if one is
-pending (`pkg_utils` `pending_restart`). Each round installs with `reboot: false`; when
+pending (`pkg_utils` `pending_restart`; not for `PendingFileRenameOperations` alone,
+which Windows Update ignores). Each round installs with `reboot: false`; when
 Windows asks for a restart, the `pkg_utils` restart follows (waiting for servicing to be
 idle, up to `win_workman_wu_reboot_timeout`, riding out the extra reboot Windows may make
 on its own after a cumulative) and a new round searches again, so updates unlocked by a

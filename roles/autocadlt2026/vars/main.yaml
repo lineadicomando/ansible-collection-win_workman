@@ -80,6 +80,8 @@ win_workman_autodesk_bundle_display_name: >-
   {{ win_workman_autocadlt2026_locale_data[win_workman_autocadlt2026_lang].display_name }}
 win_workman_autodesk_setup_exe: >-
   {{ win_workman_autocadlt2026_locale_data[win_workman_autocadlt2026_lang].setup_exe }}
+# Where the bundle extracts itself (the root of every setup_path above)
+win_workman_autodesk_extract_root: 'C:\Autodesk'
 win_workman_autodesk_setup_path: >-
   {{ win_workman_autocadlt2026_locale_data[win_workman_autocadlt2026_lang].setup_path }}
 win_workman_autodesk_locale: >-

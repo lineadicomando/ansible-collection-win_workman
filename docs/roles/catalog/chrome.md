@@ -9,7 +9,7 @@ policy set and profile removal for every user.
 | Action | Does |
 |---|---|
 | `privacy-on` | Policies under `HKLM\SOFTWARE\Policies\Google\Chrome`: no sign-in, sync, extra profiles, profile picker, guest mode, first-run and import wizard, password manager, autofill, metrics; extension blocklist `*`, allow/force lists; cache and history (and cookies, see variables) cleared on exit |
-| `privacy-off` | Removes those values and the whole `Policies\Google\Chrome` key |
+| `privacy-off` | Removes those values; a policy key is removed only when nothing else is left in it |
 | `rm-profile` | Kills `chrome.exe`, deletes `AppData\Local\Google\Chrome` of every local profile, removes desktop shortcuts to `chrome.exe` with `--profile-directory` |
 
 ## Variables

@@ -10,7 +10,7 @@ but never removes it. Adds a lockdown policy set and profile removal for every u
 |---|---|
 | `off` | Deliberate no-op that prints why: Windows components depend on Edge, and removing it, even with the enterprise uninstall string, left a lab machine unstable |
 | `privacy-on` | Policies under `HKLM\SOFTWARE\Policies\Microsoft\Edge`: no sign-in, sync, first-run and import wizard, history saving, password manager, autofill, metrics; browsing data cleared on exit; extension blocklist `*` plus allow/force lists |
-| `privacy-off` | Removes those values and the whole `Policies\Microsoft\Edge` key |
+| `privacy-off` | Removes those values; a policy key is removed only when nothing else is left in it |
 | `rm-profile` | Kills `msedge.exe`, deletes `AppData\Local\Microsoft\Edge` of every local profile, removes every desktop shortcut to `msedge.exe` |
 
 ## Variables

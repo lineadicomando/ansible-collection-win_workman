@@ -48,7 +48,7 @@ DISM cmdlets).
 | `win_workman_wim_timeout` | `2700` | seconds `scan` and `check` may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
 | `win_workman_wim_repair_servicing_wait` | `1800` | seconds `repair` waits for Windows to finish servicing the store on its own before it starts (and before its restart); still busy then, the host fails with the reasons and nothing is repaired. `0`: no wait |
 | `win_workman_wim_repair_timeout` | `5400` | seconds `repair` may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
-| `win_workman_restart` | `true` | `repair` restarts the host first when Windows has a reboot pending; `false` skips it |
+| `win_workman_restart` | `true` | `repair` restarts the host first when Windows has a reboot pending (not for `PendingFileRenameOperations` alone); `false` skips it |
 | `win_workman_wim_repair_source` | `""` | local source of `repair`; empty: Windows Update |
 | `win_workman_wim_repair_edition` | `""` | with an `iso:` source, the edition: index, name (`Windows 11 Pro`) or edition ID (`Professional`); empty: the host's own |
 | `win_workman_wim_repair_limit_access` | `true` | with a source, `/LimitAccess`: no fallback on Windows Update, so the outcome says whether the source works |
@@ -135,7 +135,7 @@ code page, not the OEM one.
 
 | Action | Does |
 |---|---|
-| `on` *(default)* | reboot first if one is pending (`pkg_utils` `pending_restart`, whoever is logged on), then `sfc /scannow`, then reboot again if the repair needs it. `win_workman_restart: false` skips both reboots |
+| `on` *(default)* | reboot first if one is pending (`pkg_utils` `pending_restart`, whoever is logged on; not for `PendingFileRenameOperations` alone), then `sfc /scannow`, then reboot again if the repair needs it. `win_workman_restart: false` skips both reboots |
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -183,8 +183,9 @@ used, since many lab PCs do not answer it. A host going down returns as soon as 
 closes; the timeout is long because Windows installs pending updates in the preshutdown
 phase, before sshd stops. A host that stays on fails with `PC05 still answers on port 22
 900 s after the shutdown delay: shutdown cancelled (shutdown /a) or stuck`. A
-`shutdown.exe` refusing the command fails the task; exit codes 1190 (a shutdown already
-scheduled) and 1115 (one in progress) count as success.
+`shutdown.exe` refusing the command fails the task. A shutdown already scheduled (1190),
+which may be a reboot or a later one, is aborted and this one sent again; one in
+progress (1115) counts as success.
 
 `if-nouser` counts every session with a user, in any state (a locked workstation is
 Active, a switched-away or dropped RDP user Disconnected): both may hold unsaved work.

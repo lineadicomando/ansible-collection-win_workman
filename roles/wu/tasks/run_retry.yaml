@@ -66,13 +66,17 @@
     _reboot_first: "{{ not _codes and (_win_workman_wu_failed.msg | default('')) is search('reboot is required before more updates') }}"
     _busy: "{{ win_workman_wu_retry_busy_codes | map('int', 0, 16) | list }}"
     _download: "{{ win_workman_wu_retry_download_codes | map('int', 0, 16) | list }}"
-    # Per update, plus the code of the call itself (a search or a download that
-    # failed as a whole). A 0 left over is an unknown failure: never retried.
+    # The code of the call itself (a search or a download that failed as a whole):
+    # win_updates gives it only in msg, as "... - <text> (WU_E_... 0x8024401C)".
+    _call: >-
+      {{ (_win_workman_wu_failed.msg | default('')) | regex_findall(' (0x[0-9A-Fa-f]{8})\)') }}
+    # Per update, plus the code of the call. A 0 left over is an unknown failure:
+    # never retried.
     _codes: >-
       {{
         (win_workman_wu_round.updates | default({})).values() | selectattr('failure_hresult_code', 'defined')
           | map(attribute='failure_hresult_code') | map('int') | list
-        + ([_win_workman_wu_failed.hresult | int] if _win_workman_wu_failed.hresult | default(0) | int != 0 else [])
+        + ([_call | last | int(0, 16)] if _call | length > 0 else [])
       }}
 
 - name: Fail the round
@@ -110,6 +114,7 @@
     tasks_from: pending_restart
   vars:
     win_workman_restart_timeout: "{{ win_workman_wu_reboot_timeout }}"
+    win_workman_pending_restart_ignore_pfro: true
   when:
     - win_workman_wu_retry_kind == 'busy'
     - win_workman_restart | bool

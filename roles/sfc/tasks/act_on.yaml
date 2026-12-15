@@ -3,6 +3,8 @@
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.pkg_utils
     tasks_from: pending_restart
+  vars:
+    win_workman_pending_restart_ignore_pfro: true
   when:
     - win_workman_restart | default(true) | bool
 

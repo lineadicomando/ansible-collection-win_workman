@@ -74,6 +74,19 @@
   when:
     - win_workman_needs_action | bool
 
+# The bundle extracts to C:\Autodesk and the installer runs from there as the
+# connecting admin: created in C:\ the folder would inherit Modify for Authenticated
+# Users, and a user could plant a program there before the install.
+- name: Secure the extraction folder
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: secure_dir
+  vars:
+    win_workman_secure_dirs:
+      - path: "{{ win_workman_autodesk_extract_root }}"
+  when:
+    - win_workman_needs_action | bool
+
 - name: Install AutoCAD LT 2026
   ansible.windows.win_powershell:
     script: |

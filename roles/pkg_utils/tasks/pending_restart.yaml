@@ -4,7 +4,11 @@
 # queued. Those are consumed by the reboot itself, so the run log is the only
 # place left to read them afterwards. Only the first entries are listed, since
 # servicing can queue hundreds. With win_workman_pending_restart_check_only
-# true it only reads and reports, and the caller decides.
+# true it only reads and reports, and the caller decides. With
+# win_workman_pending_restart_ignore_pfro true, PendingFileRenameOperations alone is
+# reported and not restarted for: software queues it at almost every start
+# (EdgeUpdate), Windows never reboots for it, and neither DISM, sfc nor Windows Update
+# refuses to run with it (restart_settle_round.yaml does the same).
 - name: Check Pending Reboot and Reboot if needed (or set)
   ansible.windows.win_powershell:
     script: |
@@ -80,3 +84,6 @@
   when:
     - win_workman_pending_restart.result.pending | default(false) | bool
     - not (win_workman_pending_restart_check_only | default(false) | bool)
+    - >-
+      not (win_workman_pending_restart_ignore_pfro | default(false) | bool)
+      or win_workman_pending_restart.result.reasons | reject('eq', 'PendingFileRenameOperations') | list | length > 0

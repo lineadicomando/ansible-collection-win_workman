@@ -97,6 +97,7 @@
 - name: Remove the extension blocklist
   ansible.windows.win_regedit:
     path: "{{ win_workman_chrome_policy_path }}\\ExtensionInstallBlocklist"
+    name: "1"
     state: absent
   when: not (win_workman_chrome_policy_enabled and win_workman_chrome_block_extensions | bool)
 
@@ -170,8 +171,24 @@
       name: PersonalizationReportingEnabled
   when: not win_workman_chrome_policy_enabled
 
-- name: Remove the Chrome base policy key (restore)
-  ansible.windows.win_regedit:
-    path: "{{ win_workman_chrome_policy_path }}"
-    state: absent
+# Other policies may live in these keys (set by hand, a GPO, another playbook):
+# a key is removed only when nothing is left in it, never with what it holds.
+- name: Remove the Chrome policy keys left empty (restore)
+  ansible.windows.win_powershell:
+    parameters:
+      Paths:
+        - "{{ win_workman_chrome_policy_path }}\\ExtensionInstallBlocklist"
+        - "{{ win_workman_chrome_policy_path }}"
+    script: |
+      param([string[]]$Paths)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      foreach ($path in $Paths) {
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $key = Get-Item -LiteralPath $path
+        if ($key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0) {
+          Remove-Item -LiteralPath $path
+          $Ansible.Changed = $true
+        }
+      }
   when: not win_workman_chrome_policy_enabled

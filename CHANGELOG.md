@@ -10,7 +10,10 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
   (`C:\PortableApps`), the `usr` tree and the remote temporary directory are made
   writable by SYSTEM and Administrators only (Users read and run): a portable program
   that wrote into its own directory as a user no longer can; a directory first created
-  by a user is taken back with its content.
+  by a user is taken back with its content. `sfc-on`, `wim-repair` and `wu-run` no
+  longer restart for `PendingFileRenameOperations` alone (`restart-if-pending` still
+  does). `shutdown-on` aborts a shutdown or reboot already scheduled and sends its own.
+  `chrome`/`edge`/`firefox` `privacy-off` keep the policies others set in their keys.
 - **v0.22.0** — `restart-settle` no longer restarts a host whose only pending reboot
   is `PendingFileRenameOperations`: it reports it, and the workflow's last `restart`
   (or `restart-if-pending`) consumes it. `win_workman_restart_settle_uptime` (180 s)

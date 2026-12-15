@@ -152,16 +152,24 @@
       name: "1"
   when: not win_workman_edge_policy_enabled
 
-- name: Remove Edge policy subkeys (restore)
-  ansible.windows.win_regedit:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - "{{ win_workman_edge_policy_path }}\\ExtensionInstallBlocklist"
-  when: not win_workman_edge_policy_enabled
-
-- name: Remove the Edge base policy key (restore)
-  ansible.windows.win_regedit:
-    path: "{{ win_workman_edge_policy_path }}"
-    state: absent
+# Other policies may live in these keys (set by hand, a GPO, another playbook):
+# a key is removed only when nothing is left in it, never with what it holds.
+- name: Remove the Edge policy keys left empty (restore)
+  ansible.windows.win_powershell:
+    parameters:
+      Paths:
+        - "{{ win_workman_edge_policy_path }}\\ExtensionInstallBlocklist"
+        - "{{ win_workman_edge_policy_path }}"
+    script: |
+      param([string[]]$Paths)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      foreach ($path in $Paths) {
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $key = Get-Item -LiteralPath $path
+        if ($key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0) {
+          Remove-Item -LiteralPath $path
+          $Ansible.Changed = $true
+        }
+      }
   when: not win_workman_edge_policy_enabled

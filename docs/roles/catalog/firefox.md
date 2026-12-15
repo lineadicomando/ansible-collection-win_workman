@@ -11,7 +11,7 @@ removal for every user.
 |---|---|
 | `<action>-<lang>` | Any standard action takes a language token from `win_workman_firefox_allowed_langs` (`it`, `de`, `en_GB`, `pt_BR`, …): `firefox-on-de` |
 | `privacy-on` | Policies under `HKLM\SOFTWARE\Policies\Mozilla\Firefox`: no Firefox Accounts, profile import, password saving or manager, autofill, telemetry; first-run page `about:blank`; every extension blocked (`ExtensionSettings`); cookies, cache and history cleared on shutdown, locked |
-| `privacy-off` | Removes those values and the whole `Policies\Mozilla\Firefox` key |
+| `privacy-off` | Removes those values; a policy key is removed only when nothing else is left in it |
 | `rm-profile` | Kills `firefox.exe`, deletes `AppData\Local` and `AppData\Roaming` `\Mozilla\Firefox` of every local profile |
 
 ## Variables
