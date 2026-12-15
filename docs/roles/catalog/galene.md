@@ -94,25 +94,18 @@ lets the browser play the audio.
 
 ### Build
 
-Upstream publishes the source only. `galene.exe` is cross-compiled on the controller,
-once per version, into `{{ win_workman_storage_path }}/galene/<version>/` together with
-the web client (`static/`) and the licence:
-
-```
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOTOOLCHAIN=<pinned> GOFLAGS=-mod=readonly
-go build -trimpath -buildvcs=false -ldflags='-s -w'
-```
-
-The controller needs Go, any version from 1.21 (`dnf install golang`,
-`apt install golang-go`): Go downloads the pinned toolchain itself. `GOPROXY` and
-`GOSUMDB` are set explicitly because some distributions default to `GOPROXY=direct`,
-with which neither the toolchain nor the modules resolve. With the toolchain pinned
-the build is reproducible, so the role pins the sha256 of `galene.exe` as it does for
-any installer, and the build fails if the result differs. The source tarball and WinSW
-are downloaded and checked like any other package file.
+Upstream publishes the source only. `galene.exe` is cross-compiled on the controller
+(`tasks/build.yaml`), once per version, into
+`{{ win_workman_storage_path }}/galene/<version>/` with the web client (`static/`) and
+the licence. The controller needs Go, any version from 1.21 (`dnf install golang`,
+`apt install golang-go`): Go downloads the pinned toolchain itself (`GOTOOLCHAIN`).
+`GOPROXY` and `GOSUMDB` are set explicitly because some distributions default to
+`GOPROXY=direct`, with which neither the toolchain nor the modules resolve. With the
+toolchain pinned the build is reproducible, so the sha256 of `galene.exe` is pinned
+like an installer's and the build fails if the result differs.
 
 Galène does not implement the Service Control Manager protocol, so it runs under
-[WinSW](https://github.com/winsw/winsw) 2.12.0 (MIT), copied next to it as
+[WinSW](https://github.com/winsw/winsw) (MIT), copied next to it as
 `galene-service.exe` with its configuration in `galene-service.xml`. WinSW writes
 Galène's output to `logs\`.
 

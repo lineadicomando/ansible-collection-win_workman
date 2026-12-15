@@ -1,19 +1,19 @@
 # autocadlt2023 — AutoCAD LT 2023 removal
 
-Removes AutoCAD LT 2023, in any locale. Removal-only: win_workman never installs it.
-Autodesk releases install side by side, so [autocadlt2026](autocadlt2026.md) on a host
-with 2023 leaves both; run this first to get a replacement.
+Removes AutoCAD LT 2023, in any locale; win_workman never installs it. Autodesk
+releases install side by side, so [autocadlt2026](autocadlt2026.md) on a host with 2023
+leaves both: run this first to replace it.
 
 ## Actions
 
 | Action | Does |
 |---|---|
-| `off` | Uninstalls AutoCAD LT 2023, any locale |
-| `off-full` | As `off`, plus the leftovers of the 2023 product family |
+| `off` | uninstalls AutoCAD LT 2023, any locale |
+| `off-full` | as `off`, plus the leftovers of the 2023 product family |
 
-`off` must be spelled out: any other action, a bare `autocadlt2023` included, fails
-with an explicit message, so a typo can never trigger a silent uninstall. The role
-never reaches the pkg_utils package workflow.
+`off` must be spelled out: any other action, a bare `autocadlt2023` included, fails,
+so a typo never triggers an uninstall. There is no schema: `info`, `is_present` and the
+other standard actions do not exist.
 
 ```yaml
 win_workman_tasks:
@@ -55,20 +55,19 @@ Removes only what belongs to the 2023 family:
 The shared Autodesk stack (AdODIS, Autodesk Access, CER, Identity Manager, AdSSO,
 Genuine Service, AdskLicensing) is never touched, by either variant: it is
 version-independent, kept current by Autodesk Access and reused by every newer
-release, so removing it would only force `autocadlt2026` to reinstall it. Unlike
-`autocadlt2026-off-full`, which purges it wholesale.
+release, so removing it would only force `autocadlt2026` to reinstall it
+(`autocadlt2026-off-full`, by contrast, purges it wholesale).
 
 ## Notes
 
 - Products are matched by display-name pattern and their GUIDs resolved at run time
   (`tasks/find_products.yaml`): Autodesk component GUIDs change with every release, and
-  a stale `product_id` makes `win_package` a silent no-op. Found 2026-09-11 on a lab
-  host: of four GUIDs pinned in `autocadlt2026/vars`, only Autodesk Access matched.
+  a stale `product_id` makes `win_package` a silent no-op (found 2026-09-11: of four
+  GUIDs then pinned in `autocadlt2026/vars`, only one still matched).
 - The uninstall does not use `pkg_utils/start_process`: `Start-Process -Wait` waits for
-  the whole job object, and the Autodesk uninstaller ends by spawning
-  `ADPClientService.exe`, which outlives it and hung the task for minutes after a
-  successful removal. The role waits on the uninstaller process alone, up to
-  `win_workman_autocadlt2023_uninstall_timeout` (1800 s).
+  the whole job object, and the uninstaller spawns `ADPClientService.exe`, which
+  outlives it and hung the task for minutes. The role waits on the uninstaller process
+  alone, up to `win_workman_autocadlt2023_uninstall_timeout` (1800 s).
 - Patterns, paths, exit codes and the timeout are in `vars/main.yaml` (role vars, not
   overridable from the inventory).
 - Licensing is not touched: the 2023 license entry goes with its bundle, and

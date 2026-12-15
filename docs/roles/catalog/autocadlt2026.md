@@ -1,26 +1,25 @@
 # autocadlt2026 — AutoCAD LT 2026
 
-Installs and removes AutoCAD LT 2026 (ODIS bundle from `edutrial.autodesk.com`, pinned
-sha256; a licence entitlement is still required). One role for all locales: `en`,
-`it`.
+Installs and removes AutoCAD LT 2026 (ODIS bundle from `edutrial.autodesk.com`; a
+licence entitlement is still required). One role for the locales `en` and `it`.
 
 ## Actions
 
 | Action | Does |
 |---|---|
-| `on[-<lang>]` | Install (default action); no-op if the locale is already registered |
-| `off` | Uninstall the installed locale, keeping the shared Autodesk stack |
-| `off-full` | Uninstall and purge the shared Autodesk stack |
+| `on[-<lang>]` | install (default); no-op if the locale is already registered |
+| `off` | uninstall the installed locale, keeping the shared Autodesk stack |
+| `off-full` | uninstall and purge the shared Autodesk stack |
 
-`on` and `off` are reimplemented; the other standard actions go through pkg_utils.
+`on` and `off` are the role's own; the other standard actions go through pkg_utils.
 
 ## Locales
 
-Resolved in this order: an explicit code in the task (`autocadlt2026-on-it`); the host
-locale from `pkg_utils/detect_lang` (`it-IT` → `it`); `en`. Each locale is a separate
-ODIS bundle with its own GUID, and the two cannot coexist: `on` fails if the other one
-is installed (remove it with `autocadlt2026-off` first). `off` detects the installed
-locale by wildcard and aligns to it.
+Resolved in this order: a code in the task (`autocadlt2026-on-it`), the host locale
+from `pkg_utils/detect_lang` (`it-IT` → `it`), `en`. Each locale is a separate ODIS
+bundle with its own GUID and the two cannot coexist: `on` fails if the other one is
+installed (`autocadlt2026-off` first). `off` detects the installed locale by wildcard
+and aligns to it.
 
 Detection keys on the product entry (`AutoCAD LT 2026 - Italiano (Italian)`), not on
 the ODIS bundle entry (`Autodesk AutoCAD LT 2026 - ...`), which the Italian bundle does
@@ -28,8 +27,8 @@ not register in the uninstall hive.
 
 ## Install
 
-- Two files per locale, about 2.7 GB in total (SFX bootstrapper plus `.7z` payload),
-  copied to every host: budget the time on a full lab.
+- Two files per locale, about 2.7 GB (SFX bootstrapper plus `.7z` payload), copied to
+  every host: budget the time on a full lab.
 - Presence is decided by the registry alone: with `acadlt.exe` on disk but no
   registration, the install runs again (and re-extracts the `.pit` the licence helper
   needs).
@@ -42,11 +41,11 @@ not register in the uninstall hive.
 
 ## Uninstall
 
-- The ODIS uninstaller runs against the bundle manifest found by the known bundle GUID;
-  exit codes `0` and `1604` (suspended, reboot needed) count as success. It waits on
-  the uninstaller process alone, up to `win_workman_autocadlt2026_uninstall_timeout`
-  (1800 s): `Start-Process -Wait` waits for the job object, which `ADPClientService.exe`
-  keeps open for minutes after the removal.
+- The ODIS uninstaller runs against the manifest of the known bundle GUID; exit codes
+  `0` and `1604` (suspended, reboot needed) count as success. The role waits on the
+  uninstaller process alone, up to `win_workman_autocadlt2026_uninstall_timeout`
+  (1800 s): `Start-Process -Wait` would wait for the job object, which
+  `ADPClientService.exe` keeps open for minutes after the removal.
 - `off-full` also force-closes the Autodesk Access, Identity Manager and Genuine Service
   processes, disables their services, and removes Autodesk Access, Genuine Service,
   Identity Manager, "Open in Desktop", "Save to Web & Mobile", and finally `C:\Program

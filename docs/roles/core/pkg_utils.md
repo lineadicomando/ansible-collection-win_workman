@@ -1,10 +1,9 @@
 # pkg_utils — Package workflow and shared toolbox
 
 Internal role, never dispatched to (the parser refuses `pkg_utils-…`). It implements
-the standard package actions for every schema role (`tasks_from: pkg_workflow`) and
-holds the task files other roles include with `tasks_from` instead of writing their
-own PowerShell. The actions themselves are described in
-[architecture](../../architecture.md#actions), the providers in
+the standard package actions ([architecture](../../architecture.md#actions)) for
+every package role through `tasks_from: pkg_workflow`, and holds the task files other
+roles include instead of writing their own PowerShell. Providers:
 [architecture](../../architecture.md#providers).
 
 ```yaml
@@ -17,10 +16,9 @@ own PowerShell. The actions themselves are described in
     win_workman_schema: "{{ win_workman_<role>_schema }}"
 ```
 
-`pkg_workflow` fails on an action outside `win_workman_pkg_actions` (`vars/main.yaml`:
-`on`, `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`, `usr`), on `usr-*`
-for a schema without a `usr` block, and on any action but `usr`/`download` for a
-schema with only a `usr` block; then it includes `pkg_act_<action>`.
+`pkg_workflow` fails on an action outside `win_workman_pkg_actions` (`vars/main.yaml`),
+on `usr-*` for a schema without a `usr` block, and on any action but `usr`/`download`
+for a schema with only a `usr` block; then it includes `pkg_act_<action>`.
 
 ## Package schema
 
@@ -54,15 +52,16 @@ schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `files[]` | `filename`, `url`, `checksum` (`sha256:…`; without it `download` prints the sha256, and a stored file is fetched again only when the remote one is newer, by `If-Modified-Since`), `validate_certs`, `extract: 7z` (extracted with 7-Zip into `dest_dir`), `dest_dir` |
 | `shortcuts[]` | `description`, `src`, `dest`, `icon`, `directory`, `arguments`: `icon` and `directory` are required by the task; created by `on` and `shortcuts`, removed by `off` |
 | `shortcuts_create` | default `true`; `false` keeps `shortcuts` for `off` alone, so that a role whose shortcuts are optional removes those an earlier run created |
-| `services[]` | `name`, `start_mode`, `state`: stopped before install and before uninstall so locked files get replaced or removed, set to the declared state after `on` |
+| `services[]` | `name`, `start_mode`, `state` (all required): those that exist are stopped before an install or uninstall that has work to do (not for portable packages), so locked files get replaced or removed; set to the declared state after `on` |
 | `kill_processes` | process names (no `.exe`) force-closed by `on` before installing (after `services` are stopped; not on a noop) and by `off` before uninstalling or deleting a portable package, so a program left open does not keep its files locked; unsaved work is lost |
 | `usr` | per-user deferred install: [below](#per-user-deferred-install-usr) |
 
 Hooks: a role that passes `win_workman_schema_hooks: {before_install: true, …}` in the
 `vars:` of its `pkg_workflow` include (not in `defaults/`, where it would reach the
-dependency roles too; keys `before_install`, `after_install`, `before_uninstall`, `after_uninstall`) gets
-`roles/<role>/tasks/<hook>.yaml` included at that point (`include_tasks.yaml`), only when
-there is something to install or uninstall. Only `gcpw` uses them.
+dependency roles too; keys `before_install`, `after_install`, `before_uninstall`,
+`after_uninstall`) gets `roles/<role>/tasks/<hook>.yaml` of `schema.role` included at
+that point (`include_tasks.yaml`), only when there is something to install or
+uninstall. Only `gcpw` uses them.
 
 `on` classifies the operation as `install`, `upgrade`, `downgrade` or `noop` from the
 detected and the target version; a downgrade happens only with
@@ -146,19 +145,20 @@ keeps the leftovers; a package whose non-empty directory must go uses `cleanup_p
 
 ## Toolbox (`tasks_from`)
 
-Files meant for roles to include. Inputs go in `vars:` of the `include_role`; the
-`pkg_act_*`, `pkg_usr_*`, `pkg_workflow`, `pkg_exclusive`, `bundle_parts_off`,
-`info`, `kill_declared`, `win_extract`, `include_tasks` and
-`restart_back`/`restart_watch` (parts of `restart`), `restart_settle_round` (part of `restart_settle`) files are the workflow's own.
+Files meant for roles to include; inputs go in `vars:` of the `include_role`. The
+workflow's own files are not listed: `pkg_act_*`, `pkg_usr_*`, `pkg_workflow`,
+`pkg_exclusive`, `bundle_parts_off`, `info`, `kill_declared` (`kill` on
+`kill_processes`), `win_extract`, `include_tasks`, `restart_back` and `restart_watch`
+(parts of `restart`), `restart_settle_round` (part of `restart_settle`).
 
 | tasks_from | Does | Inputs → output |
 |---|---|---|
-| `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single` (`true`: the first profile, or `false` when none), `_include_default` (`true`: add the Default profile, `SID` null, `HiveRoot` `HKLM:\ANSIBLE\`, so new users inherit the setting) → `win_workman_profiles` |
+| `profiles` | list local user profiles (SID `S-1-5-21-*`, non-special) | `win_workman_profiles_include` / `_exclude` (name or `DOMAIN\name` globs), `_single` (`true`: the first profile, or `false` when none), `_include_default` (`true`: add the Default profile, `SID` null, `HiveRoot` `HKLM:\ANSIBLE\`, so new users inherit the setting) → `win_workman_profiles` (`SID`, `Name`, `Domain`, `LocalPath`, `HiveRoot`, `HivePath`, `HiveExists`, `HiveMounted`, `Loaded`: hive mounted with an interactive session, …) |
 | `logoff` | log off every user session (any WTS state, not session 0 or system accounts) and wait for them to end; fails on timeout | `win_workman_logoff_timeout_seconds` |
 | `user_sessions` | list user sessions (any state); fails rather than return a partial list | → `win_workman_user_sessions` (`SessionId`, `UserName`, `State`) |
 | `restart` | waits first for servicing a shutdown would wait on (automatic repair, DISM, sfc), then fails without rebooting if it lasts; sends `shutdown /r` (1190: abort and resend; 1115: watch the shutdown in progress); watches the shutdown from the controller, failing when TrustedInstaller holds it (PRESHUTDOWN) and TiWorker uses no CPU; back when the boot time is newer, sshd runs, uptime ≥ 60 s and servicing idle (TrustedInstaller/TiWorker stopped through 20 s, or TiWorker without CPU in 20 s and CBS.log quiet for 2 min), riding out a second reboot of Windows | `win_workman_restart_timeout`, `_servicing_wait`, `_when_busy`, `_shutdown_timeout`, `_stuck_minutes` |
 | `pending_restart` | reboot (through `restart`) only when CBS `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations` or `WinSxS\pending.xml` is set, logging why and the first 20 file operations; `win_workman_pending_restart_check_only: true` only reads | → `win_workman_pending_restart` |
-| `restart_settle` | for a host just switched on: wait until ready as after `restart` (uptime ≥ `_settle_uptime`, 180 s, only while a CBS/WU/`pending.xml` flag is set), riding out reboots of Windows, then `restart` while one of those flags is set, at most `_settle_rounds` times; `PendingFileRenameOperations` alone is only reported | `win_workman_restart_settle_timeout`, `_settle_uptime`, `_settle_pending`, `_settle_rounds` |
+| `restart_settle` | for a host just switched on: wait until ready as after `restart` (uptime ≥ `_settle_uptime` only while a CBS/WU/`pending.xml` flag is set), riding out reboots of Windows, then `restart` while one of those flags is set, at most `_settle_rounds` times; `PendingFileRenameOperations` alone is only reported | `win_workman_restart_settle_timeout` (1800), `_settle_uptime` (180), `_settle_pending` (`restart`; `fail`: fail instead of restarting), `_settle_rounds` (3) |
 | `servicing_state` | read-only: whether component servicing is busy (TiWorker at work for over 2 min with CBS.log written in the last 5, `dism`/`DismHost`/`sfc` running, an automatic repair open: Setup event 1013 with AutomaticallyTriggered and no 1014 after it), why and since when, and the pending reboot flags of CBS. A diagnosis, not a gate | → `win_workman_servicing_state.result` (`busy`, `reasons`, `since`, `reboot_pending`) |
 | `servicing_wait` | wait, reading only, until `servicing_state` is not busy, checking every 30 s; does not fail. Used by `wu-run` and `wim-repair` | `win_workman_servicing_wait_timeout` (1800) → `win_workman_servicing_state.result` |
 | `kill` | stop processes by name | `win_workman_kill_process_name` or `_image_name` (string or list), `_user_name`, `_force` (default `true`) |
@@ -170,7 +170,7 @@ Files meant for roles to include. Inputs go in `vars:` of the `include_role`; th
 | `download` | fetch `win_workman_schema.files` to `win_workman_storage_path` on the controller, run once, 3 retries | `win_workman_schema` |
 | `win_copy` | copy the files (or `setup_file`) to `win_workman_remote_tmp` (portable: `win_workman_portable_path`, honouring `dest_dir`), extract `extract: 7z` entries, run `after_copy_ps_script` | `win_workman_schema` |
 | `win_clean_temp` | delete the copied files and `setup_dir` from `win_workman_remote_tmp`; a locked file is reported, not failed | `win_workman_schema` |
-| `7zip` | stage `7zr.exe` and 7-Zip Extra on the host and run `a`, `e` or `x` | `win_workman_7zip_command`, `_archive_path`, `_source_path`; `win_workman_7zr_url` (default `https://7-zip.org/a/7zr.exe`, fetched into the storage when missing) → `win_workman_7zip` |
+| `7zip` | stage `7zr.exe` and 7-Zip Extra (26.00, from GitHub) on the host and run `a`, `e` or `x` | `win_workman_7zip_command`, `_archive_path`, `_source_path`, `win_workman_7zr_url` → `win_workman_7zip` |
 | `win_path` | add or remove `portable_path\<dir>` for each `package.path_dirs` in the machine `PATH` | `win_workman_schema`, `win_workman_schema_win_path_state` |
 | `shortcuts` | create or remove `win_workman_schema.shortcuts` | `win_workman_schema`, `win_workman_schema_shortcuts_state` |
 | `shortcut_cleaner` | delete `.lnk` files in a folder whose target matches a regex and arguments a glob | `win_workman_shortcut_cleaner_path`, `_target_regex`, `_arguments_like` |
@@ -180,9 +180,15 @@ Files meant for roles to include. Inputs go in `vars:` of the `include_role`; th
 | `remote_tmp` | give the remote temporary directories the ACL below | `win_workman_remote_tmp`, `ansible_remote_tmp` |
 
 `start_process` has no caller in the collection today. With `_wait_tree: true`,
-`Start-Process -Wait` waits for every descendant, which bootstrapper installers need
-and which hangs on a stray helper (Autodesk uninstallers leave their analytics client):
-see `CLAUDE.md`.
+`Start-Process -Wait` waits on the job object, i.e. every descendant: bootstrapper
+installers and NSIS uninstallers that re-spawn into temp need it, a stray helper hangs
+it (Autodesk uninstallers leave their analytics client running). `_wait_tree: false`
+waits for the process alone (`-PassThru` + `WaitForExit()`), with `_timeout`.
+
+An `HKCU` setting for every profile, users who never logged on included, as
+`wallpaper` and `display_scale` do: `logoff` (forced), `profiles`, select
+`Loaded == false and HiveExists == true`, loop `win_regedit` over
+`profiles | product(entries)` under each `HiveRoot`.
 
 ## Variables
 
@@ -192,6 +198,7 @@ see `CLAUDE.md`.
 | `win_workman_remote_tmp` | `C:\Windows\Temp\ansible` | staging directory on the host |
 | `win_workman_portable_path` | `C:\PortableApps` | root of portable packages and of `path_dirs` |
 | `win_workman_portable_marker_name` | `.win_workman_source` | marker of a portable install ([providers](../../architecture.md#providers)) |
+| `win_workman_tasks` | `[]` | task strings for the dispatcher (its own default) |
 | `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles; `detect_lang` overwrites it |
 | `win_workman_restart` | `true` | roles may reboot (read by `wu`, `sfc` and `wim`; `restart.yaml` does not check it) |
 | `win_workman_restart_timeout` | `600` | seconds `restart` waits for the host after the reboot, until it is ready |
@@ -204,6 +211,7 @@ see `CLAUDE.md`.
 | `win_workman_installer_retry_codes` | `[1601, 1618]` | `win_package` codes meaning "installer busy" |
 | `win_workman_installer_retries` / `_retry_delay` | `5` / `60` | retries and seconds between them |
 | `win_workman_cleanup_uninstaller_dir` | `true` | remove the install directory left with only `unins*` files |
+| `win_workman_7zr_url` | `https://7-zip.org/a/7zr.exe` | where `7zip` fetches `7zr.exe` into the storage when missing (inline default) |
 | `win_workman_usr_path`, `_usr_targets`, `_usr_timeout`, `_usr_apply_timeout` | | [per-user install](#variables-of-usr) |
 
 ## Remote temporary directory
@@ -220,11 +228,10 @@ not run as that user then fails there: `become_user: SYSTEM` (the optional updat
 path: SYSTEM and Administrators full control, inherited, no inheritance from
 `C:\Windows\Temp`, nothing else. Users get nothing: installers run as SYSTEM from there,
 so a user able to replace one would run code as SYSTEM. The `ansible-moduletmp-*`
-directories keep their own ACL, private to the connecting user. The dispatcher runs it
-once per run before the first task that connects to the host (a leading `wol` does not
-trigger it, so `wol,chrome` works on a powered-off PC); it reports a change only when
-the ACL differed. `win_iso` creates the directory with this ACL during Setup. Roles
-included without the dispatcher can include `tasks_from: remote_tmp` themselves.
+directories keep their own ACL, private to the connecting user. The
+[dispatcher](dispatcher.md#notes) runs it once per run; roles included without it can
+include `tasks_from: remote_tmp` themselves. It reports a change only when the ACL
+differed. `win_iso` creates the directory with this ACL during Setup.
 
 ## Per-user deferred install (`usr`)
 

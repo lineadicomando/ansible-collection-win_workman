@@ -25,36 +25,36 @@ also what `get_role_info` returns.
 | **Browsers** | | |
 | [`chrome`](roles/catalog/chrome.md) | Google Chrome Enterprise MSI, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit` |
 | [`firefox`](roles/catalog/firefox.md) | Mozilla Firefox per-language installer, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit`, language token |
-| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy-on/off`, `rm-profile`; `off` is a no-op; `32bit` |
+| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy-on/off`, `rm-profile`; `off` only says why; `32bit` |
 | [`brave`](roles/catalog/brave.md) | Brave Browser | — |
 | [`opera`](roles/catalog/opera.md) | Opera Browser | — |
 | [`vivaldi`](roles/catalog/vivaldi.md) | Vivaldi | — |
-| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb` | `deploy`, `undeploy`, `config_key`; `32bit` |
+| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb`; installs `vcredist14` first | `deploy`, `undeploy`, `config_key`; `32bit` |
 | **Classroom** | | |
 | [`veyon`](roles/catalog/veyon.md) | Veyon: install, keys, lab locations from the inventory | `config`; `on-master` |
 | [`galene`](roles/catalog/galene.md) | Galène server on the teacher PC, shortcuts on the students | `build`; own `on`/`off`/`info` |
-| [`gcpw`](roles/catalog/gcpw.md) | Google Credential Provider for Windows, allowed domains | `nodep`, `32bit` |
+| [`gcpw`](roles/catalog/gcpw.md) | Google Credential Provider for Windows, allowed domains; installs `chrome` first | `nodep`, `32bit` |
 | **Development** | | |
 | [`vscode`](roles/catalog/vscode.md) | Visual Studio Code, machine-wide, on PATH | — |
 | [`zed`](roles/catalog/zed.md) | Zed editor, per-user only (`usr-*`) | — |
 | [`notepadpp`](roles/catalog/notepadpp.md) | Notepad++ (MSI) | — |
 | [`git`](roles/catalog/git.md) | Git for Windows | — |
-| [`embarcadero_devcpp`](roles/catalog/embarcadero_devcpp.md) | Embarcadero Dev-C++ 6.3 with TDM-GCC 9.2 | — |
-| [`orwell_devcpp`](roles/catalog/orwell_devcpp.md) | Orwell Dev-C++ 5.11 with TDM-GCC 4.9.2 (unmaintained) | — |
+| [`embarcadero_devcpp`](roles/catalog/embarcadero_devcpp.md) | Embarcadero Dev-C++ with TDM-GCC | — |
+| [`orwell_devcpp`](roles/catalog/orwell_devcpp.md) | Orwell Dev-C++ with TDM-GCC (unmaintained) | — |
 | [`redpanda_cpp`](roles/catalog/redpanda_cpp.md) | Red Panda C++ with MinGW64 GCC | — |
 | [`laragon`](roles/catalog/laragon.md) | Laragon WAMP development environment | — |
 | [`mysql_server`](roles/catalog/mysql_server.md) | MySQL Server 9 binaries, no instance configured; installs `vcredist14` first | — |
-| [`mysql_workbench`](roles/catalog/mysql_workbench.md) | MySQL Workbench 8.0 CE | — |
+| [`mysql_workbench`](roles/catalog/mysql_workbench.md) | MySQL Workbench CE; installs `vcredist14` first | — |
 | [`dbeaver`](roles/catalog/dbeaver.md) | DBeaver Community | — |
 | [`postman`](roles/catalog/postman.md) | Postman, portable, latest upstream build | — |
 | [`netbeans`](roles/catalog/netbeans.md) | Apache NetBeans with bundled JDK | — |
-| [`python310`](roles/catalog/python310.md) … [`python315`](roles/catalog/python315.md) | Python 3.10–3.15, all users (one role per minor: `python311`…`python314`) | — |
+| [`python310`](roles/catalog/python310.md) … [`python315`](roles/catalog/python315.md) | Python 3.10–3.15, all users, one role per minor (`python311`…`python314`); 3.10–3.12 deprecated | — |
 | [`nodejs26`](roles/catalog/nodejs26.md) | Node.js 26 LTS, optional firewall rule | `nodep` |
 | **Graphics, CAD, audio, video** | | |
 | [`gimp`](roles/catalog/gimp.md) | GIMP 3 | — |
 | [`inkscape`](roles/catalog/inkscape.md) | Inkscape (MSI) | — |
 | [`blender`](roles/catalog/blender.md) | Blender, one minor series per host | — |
-| [`sketchup2026`](roles/catalog/sketchup2026.md) | SketchUp 2026, classic or network licence | `license`, `unlicense` |
+| [`sketchup2026`](roles/catalog/sketchup2026.md) | SketchUp 2026, classic or network licence; installs `vcredist14` first | `license`, `unlicense` |
 | [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full`; `en`/`it` |
 | [`autocadlt2023`](roles/catalog/autocadlt2023.md) | removal of AutoCAD LT 2023, any locale | `off` only, `off-full` |
 | [`tinycad`](roles/catalog/tinycad.md) | TinyCAD schematic editor, portable | — |
@@ -64,7 +64,7 @@ also what `get_role_info` returns.
 | **Education and office** | | |
 | [`geogebra`](roles/catalog/geogebra.md) | GeoGebra Calculator Suite (Classic 6) | — |
 | [`geogebra5`](roles/catalog/geogebra5.md) | GeoGebra Classic 5 | — |
-| [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary | `nodep` |
+| [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary; installs `vcredist14` first | `nodep` |
 | [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `rm_data`; `fresh` |
 | [`zoom`](roles/catalog/zoom.md) | Zoom Workplace (MSI) | — |
 | [`googledrive`](roles/catalog/googledrive.md) | Google Drive for desktop, installs Chrome first | `nodep` |
@@ -72,12 +72,12 @@ also what `get_role_info` returns.
 | [`foxit_pdf_reader`](roles/catalog/foxit_pdf_reader.md) | Foxit PDF Reader (Burn bundle) | — |
 | [`winmerge`](roles/catalog/winmerge.md) | WinMerge file and folder comparison | — |
 | **Utilities and runtimes** | | |
-| [`p7zip`](roles/catalog/p7zip.md) | 7-Zip (MSI) | `32bit` |
+| [`p7zip`](roles/catalog/p7zip.md) | 7-Zip (MSI) | `32bit` (any action) |
 | [`peazip`](roles/catalog/peazip.md) | PeaZip | — |
 | [`winrar`](roles/catalog/winrar.md) | WinRAR, per-language installer | language token |
 | [`powertoys`](roles/catalog/powertoys.md) | Microsoft PowerToys | — |
 | [`windirstat`](roles/catalog/windirstat.md) | WinDirStat | — |
-| [`ntop`](roles/catalog/ntop.md) | NTop console process viewer, portable | — |
+| [`ntop`](roles/catalog/ntop.md) | NTop console process viewer, portable; installs `vcredist14` first | — |
 | [`nircmd`](roles/catalog/nircmd.md) | NirCmd, portable | — |
 | [`putty`](roles/catalog/putty.md) | PuTTY | — |
 | [`winscp`](roles/catalog/winscp.md) | WinSCP | — |
@@ -85,7 +85,7 @@ also what `get_role_info` returns.
 | [`rustdesk`](roles/catalog/rustdesk.md) | RustDesk remote desktop | — |
 | [`vcredist14`](roles/catalog/vcredist14.md) | Visual C++ 2015–2022 x64 runtime (dependency of several roles) | — |
 | [`virtiogt`](roles/catalog/virtiogt.md) | KVM/QEMU VirtIO guest tools | — |
-| [`winfsp`](roles/catalog/winfsp.md) | WinFsp plus the VirtIO-FS service, for KVM guests | — |
+| [`winfsp`](roles/catalog/winfsp.md) | WinFsp plus the VirtIO-FS service, for KVM guests; installs `virtiogt` first | — |
 | [`patchcleaner`](roles/catalog/patchcleaner.md) | PatchCleaner (orphaned `C:\Windows\Installer` files); install only | — |
 | [`driver_reviver`](roles/catalog/driver_reviver.md) | Driver Reviver (trial) | — |
 
@@ -111,7 +111,7 @@ also what `get_role_info` returns.
 | [`autologon`](roles/management/autologon.md) | automatic logon for one account | `on`, `off` |
 | [`ms_account`](roles/management/system-tools.md#ms_account) | block (`on`) or allow (`off`) Microsoft accounts by policy | `on`, `off` |
 | [`logoff`](roles/management/system-tools.md#logoff) | log off every interactive session | `on` |
-| [`restart`](roles/management/restart.md) | controlled reboot, optionally only when one is pending | `on`, `if-pending` |
+| [`restart`](roles/management/restart.md) | controlled reboot, only when one is pending, or settle a host just switched on | `on`, `if-pending`, `settle` |
 | [`shutdown`](roles/management/system-tools.md#shutdown) | shut down and wait until the host is offline | `on`, `wait`, `no_wait`, `if-nouser`, `abort` (`a`) |
 | [`autoshutdown`](roles/management/autoshutdown.md) | scheduled task shutting the host down at set times | `on`, `off`, `info` |
 | [`wol`](roles/management/system-tools.md#wol) | Wake-on-LAN from the controller | `on` |

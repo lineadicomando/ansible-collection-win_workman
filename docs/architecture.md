@@ -22,8 +22,8 @@ win_workman_tasks: ["chrome", "wu-pause-14"]
 | role `lineadicomando.win_workman.dispatcher` | playbooks: `roles:` with `win_workman_tasks` |
 | playbook `lineadicomando.win_workman.win_workman` | CLI and the [MCP server](mcp.md): `-e '{"todo": "chrome,vlc-off"}'` (`todo`: comma-separated string or list; `t` is its old name) |
 
-Before the first task that connects to the host (a leading `wol` runs on the
-controller), the dispatcher gives `win_workman_remote_tmp` an ACL that SYSTEM can use ([pkg_utils](roles/core/pkg_utils.md)).
+The dispatcher first makes `win_workman_remote_tmp` usable by SYSTEM
+([dispatcher](roles/core/dispatcher.md)).
 
 ## Task strings
 
@@ -44,9 +44,9 @@ therefore never contains a dash (`display_scale`, not `display-scale`).
 | `display_scale-set-150` | `display_scale` | `set` | `150` |
 | `zed-usr-on-student-alice+student-bob` | `zed` | `usr` | `on`, `student-alice+student-bob` |
 
-The filter yields, per string, `{task, schema, act, argc, argv}` (`act` is `""` when
-omitted); inside the role these are `win_workman_task`, `win_workman_action`,
-`win_workman_task_argc`, `win_workman_task_argv`.
+The filter yields `{task, schema, act, argc, argv}` per string and fails on a first
+token that is not a role; the variables the role then sees:
+[dispatcher](roles/core/dispatcher.md#variables).
 
 ## Actions
 
@@ -119,26 +119,10 @@ installing into the Ansible user's profile.
 
 ## Global variables
 
-Defaults in `roles/pkg_utils/defaults/main.yaml`; role variables are
-`win_workman_<role>_*`, documented on the role's page.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `win_workman_tasks` | `[]` | task strings for the dispatcher |
-| `win_workman_storage_path` | `$HOME/win_workman_storage` | controller-side installer storage |
-| `win_workman_remote_tmp` | `C:\Windows\Temp\ansible` | staging directory on the host |
-| `win_workman_portable_path` | `C:\PortableApps` | root of portable packages |
-| `win_workman_portable_marker_name` | `.win_workman_source` | marker file of a portable install ([providers](#providers)) |
-| `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles (some detect it) |
-| `win_workman_restart` | `true` | roles may reboot when needed |
-| `win_workman_restart_timeout` | `600` | seconds to wait for a reboot |
-| `win_workman_restart_servicing_wait`, `_when_busy`, `_shutdown_timeout`, `_stuck_minutes` | `1800`, `fail`, `1800`, `5` | how `restart` waits for servicing and for the shutdown ([pkg_utils](roles/core/pkg_utils.md#variables)) |
-| `win_workman_logoff_timeout_seconds` | `300` | wait for sessions to log off |
-| `win_workman_installer_wait_timeout` | `120` | wait for Windows Installer to be idle (`Global\_MSIExecute`) before an install |
-| `win_workman_installer_retry_codes` / `_retries` / `_retry_delay` | `[1601, 1618]` / `5` / `60` | retry an installer busy with another install |
-| `win_workman_7zr_url` | `https://7-zip.org/a/7zr.exe` | where `7zr.exe` is fetched for `extract: 7z` |
-| `win_workman_cleanup_uninstaller_dir` | `true` | after `off`, remove an install directory left with only the uninstaller's files (Inno's `unins000.exe`) |
-| `win_workman_usr_path`, `win_workman_usr_targets`, `win_workman_usr_timeout`, `win_workman_usr_apply_timeout` | see [pkg_utils](roles/core/pkg_utils.md#per-user-deferred-install-usr) | per-user install |
+`win_workman_storage_path`, `win_workman_remote_tmp`, `win_workman_portable_path`,
+`win_workman_restart*` and the other shared settings are defaults of `pkg_utils`:
+[pkg_utils](roles/core/pkg_utils.md#variables). Role variables are
+`win_workman_<role>_*`, on the role's page.
 
 ## Repository layout
 
@@ -149,6 +133,52 @@ Defaults in `roles/pkg_utils/defaults/main.yaml`; role variables are
 | `plugins/` | `filter/parse_tasks.py`, `lookup/file_copy_manifest.py`, `modules/seb_config.py` |
 | `playbooks/win_workman.yaml` | the collection playbook |
 | `mcp/` | MCP server ([mcp.md](mcp.md)) |
-| `tools/` | `release.sh`, `fleet_skills.py` |
+| `tools/` | `release.sh`, `fleet_skills.py`, `check_task_names.py` (+ `task_names_allowed.txt`) |
 | `.fleet/skills/win-workman/` | skill for the assistant of cockpit-fleet; `roles-*.md` generated from the manifests |
 | `docs/` | this documentation; `docs/todo/` the full backlog entries indexed by `TODO.md` |
+
+## Development
+
+### Adding a role
+
+Mirror a role of the same family (skill `win-workman-new-role` in the project repo):
+
+- `vars/main.yaml`: `win_workman_<role>_schema` with `name` and `default_action`
+  (package roles: the [schema](roles/core/pkg_utils.md#package-schema));
+- `tasks/main.yaml`: package roles include `pkg_utils` `pkg_workflow`, management
+  roles `act_{{ win_workman_action or default_action }}.yaml`;
+- `meta/main.yaml`: `dependencies: [pkg_utils]`, `allow_duplicates: true`;
+- `meta/mcp.yaml`: actions, variables and notes for `get_role_info` and the skill of
+  cockpit-fleet ([mcp](mcp.md#role-manifest-metamcpyaml)); then run
+  `python3 tools/fleet_skills.py`;
+- variables `win_workman_<role>_*`: user-overridable in `defaults/`, computed in
+  `vars/`;
+- a page `docs/roles/<family>/<role>.md` following
+  [TEMPLATE](roles/TEMPLATE.md), and one row in [index](index.md).
+
+### CI
+
+`.gitea/workflows/lint.yml` (git.cmdln.it, where the collection is developed) and
+`.github/workflows/lint.yml` (GitHub push mirror) run the same checks with
+ansible-core 2.20.4 and ansible-lint 26.4.0; keep the two in step:
+
+- `ansible-lint --profile production`;
+- `python3 tools/fleet_skills.py --check`: `.fleet/skills/win-workman/roles-*.md`
+  match the manifests;
+- `python3 tools/check_task_names.py roles playbooks`: no template in the name of a
+  play or block (undefined there, it fails), and in task names only the expressions
+  in `tools/task_names_allowed.txt`. A task name is templated once, with the
+  variables of the first host and before `--user` sets `ansible_user`: put host
+  values in a `debug` or `msg`.
+
+### Release
+
+`tools/release.sh patch|minor|major [--pin FILE]… [--trailer LINE] [--dry-run]`, on a
+clean `main` level with `origin/main`: bumps `galaxy.yml`, commits, tags `v<version>`
+and pushes branch and tag in **one atomic push** (two pushes start two runs of the
+GitHub mirror; the losing one is rejected and the tag never arrives). `--pin`
+(repeatable) then points a project's requirements file at the tag, commits and pushes
+it; `--trailer` appends a line (e.g. `Co-Authored-By`) to every commit message.
+`patch`: package bumps, fixes; `minor`: new role or action, changed default
+behaviour; `major`: breaking changes after 1.0. Projects pin a tag, so release often;
+same-day commits can share one.

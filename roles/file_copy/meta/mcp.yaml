@@ -16,8 +16,10 @@ custom_actions:
       report match, differ or missing. Changes nothing.
   - name: remove
     description: >-
-      Delete from the host what push created. The destination folder itself is
-      never removed. Reads the controller source to know what to delete.
+      Delete from the host what push created. A destination relative to a
+      profile folder is removed too once empty, never the profile folder itself;
+      an absolute destination always stays. Reads the controller source to know
+      what to delete.
   - name: "on"
     description: Alias for push
   - name: "off"

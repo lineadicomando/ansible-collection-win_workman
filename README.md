@@ -21,9 +21,10 @@ Everything is a dash-separated **task string**, `<role>[-<action>[-<arg>…]]`:
 
 ## Requirements
 
-Windows 11 targets reachable over WinRM or SSH; on the controller `ansible.windows`,
-`community.windows` ≥ 2.0.0 and `community.general` ≥ 8.0.0. The `galene` role builds
-its Windows binary on the controller and needs Go ≥ 1.21 there.
+Windows 11 targets reachable over WinRM or SSH. On the controller:
+`ansible.windows` and `community.windows` ≥ 2.0.0, `community.general` ≥ 8.0.0,
+`microsoft.ad` ≥ 1.0.0 (`domain`), installed with the collection. The `galene` role
+builds its Windows binary on the controller and needs Go ≥ 1.21 there.
 
 ## Installation
 
@@ -39,8 +40,8 @@ collections:
 ansible-galaxy collection install -r requirements.yml
 ```
 
-Package versions change often and each batch is released as a patch version: pin a
-tag to choose when an update reaches your hosts.
+Package version bumps are released as patch versions: pin a tag to choose when an
+update reaches your hosts. Upgrade notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 
@@ -70,8 +71,8 @@ ansible-playbook lineadicomando.win_workman.win_workman -i inventory -l lab_pcs 
 | Read | For |
 |---|---|
 | [docs/index.md](docs/index.md) | the catalog: every role, one line each, linked to its page |
-| [docs/architecture.md](docs/architecture.md) | task strings, standard actions, package schema, global variables |
-| [docs/roles/core/pkg_utils.md](docs/roles/core/pkg_utils.md) | schema fields and the shared task toolbox |
+| [docs/architecture.md](docs/architecture.md) | task strings, standard actions, package schema, development |
+| [docs/roles/core/pkg_utils.md](docs/roles/core/pkg_utils.md) | schema fields, global variables, the shared task toolbox |
 | [docs/mcp.md](docs/mcp.md) | the MCP server for AI assistants (`get_role_info`, `run_tasks`) |
 
 ## License

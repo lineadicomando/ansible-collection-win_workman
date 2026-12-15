@@ -12,7 +12,7 @@ the Desktop Window Manager, which competes with applications for GPU and memory.
 |---|---|
 | `set[-<preset>]` (default) | Apply the preset (argument, else `win_workman_visual_effects_preset`) to every profile; an unknown preset fails before the registry is touched |
 | `reset` | Same as `set-default` |
-| `on` | Alias of `set` (no argument: uses the variable) |
+| `on` | Alias of `set` |
 | `off` | Alias of `reset` |
 | `info` | Report the preset each profile matches; changes nothing, no logoff |
 

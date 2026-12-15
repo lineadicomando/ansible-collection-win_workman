@@ -74,10 +74,9 @@ win_workman_w32time_servers:
   given explicitly still writes the domain hierarchy. Netlogon keeps a failed secure
   channel (1311 `ERROR_NO_LOGON_SERVERS`) after the DNS is fixed: `on` and `resync`
   reset it once (`nltest /sc_reset`), `info` only reads it. Event 129 alone tells
-  nothing: it is also logged at most starts, before the network is up.
-- **A failed switch is undone.** When `on` in `auto` moves a host from a working NTP
-  source to the domain hierarchy and the DC then gives no time, the NTP
-  configuration is put back and the host fails with `dc_no_ntp`.
+  nothing: it is also logged at most starts, before the network is up. When `on` in
+  `auto` moves a host from a working NTP source to a DC that then gives no time, the
+  NTP configuration is put back and the host fails with `dc_no_ntp`.
 - **Offsets past a minute are reported** (`offset_warning`, also in the error of a
   failed host): `warning` from 60 s, `critical` from 240 s, as Kerberos refuses 300 s.
   Without a source a member is measured against the DC's address.
@@ -101,8 +100,7 @@ win_workman_w32time_servers:
 - **Clock jumps** are the Kernel-General event 1 entries since boot of a minute or
   more: a resync after a long time off, a change by hand, or, when one shows at every
   start, a failing RTC battery.
-- **`web_lock`** blocks outbound traffic outside the lab network: while locked, a
-  server outside it is `unreachable`. Use a server inside the lab or add it to
-  `win_workman_web_lock_allow`.
+- **`web_lock`** on: a server outside the lab network is `unreachable`. Use one inside
+  or add it to `win_workman_web_lock_allow`.
 - **Group Policy** on W32Time (`HKLM\SOFTWARE\Policies\Microsoft\W32Time`) wins over
   the service keys: the role reports it and leaves it alone.

@@ -52,27 +52,23 @@ Reboots the host through `pkg_utils` `restart` and waits until it is really back
   and may reboot again on its own once the logon screen is up, and the next task would
   run into that reboot. A connection lost meanwhile only makes it wait again, until
   `win_workman_restart_timeout`; past it the host fails saying what servicing was doing.
-- **`settle`, after Wake-on-LAN.** Windows completes at boot the updates it prepared
-  before the shutdown, and some cumulative updates take a second reboot that
-  TrustedInstaller makes on its own (event 1074, "Operating System: Upgrade (Planned)")
-  2–4 minutes after boot, when sshd already answers and the first maintenance task has
-  started: the host drops out of the run as unreachable. A Fast Startup shutdown
-  completes nothing, so a reboot pending then is still pending at the next boot.
-  `settle` waits until the host is ready as after a `restart` (sshd up, component
-  servicing idle and, while a reboot flag is set, up
-  `win_workman_restart_settle_uptime`), a reboot meanwhile only making it wait
-  again, then checks the reboot flags of `if-pending` and restarts while one is set.
-  Windows reboots on its own only with CBS `RebootPending`, WU `RebootRequired` or
-  `pending.xml` set: without them the host is ready as soon as servicing is idle, and
-  `PendingFileRenameOperations` alone (EdgeUpdate queues one at almost every start) is
-  reported and left to the workflow's last restart. Windows Update downloading and installing
-  on its own (paused updates expired) keeps TrustedInstaller busy: the wait can take
-  minutes, and the host fails after `win_workman_restart_settle_timeout`.
+- **Why `settle`.** After Wake-on-LAN Windows completes at boot the updates it
+  prepared before the shutdown, and some cumulative updates take a second reboot that
+  TrustedInstaller makes on its own (event 1074, "Operating System: Upgrade
+  (Planned)") 2–4 minutes after boot, when sshd already answers: the first maintenance
+  task drops out as unreachable. A Fast Startup shutdown completes nothing, so a
+  reboot pending then is still pending at the next boot. Windows reboots on its own
+  only with CBS `RebootPending`, WU `RebootRequired` or `pending.xml` set, hence the
+  uptime minimum only while one is; `PendingFileRenameOperations` alone (EdgeUpdate
+  queues one at almost every start) is reported and left to the workflow's last
+  `restart`/`restart-if-pending` (since v0.22.0). Windows Update installing on its own
+  (pause expired) keeps TrustedInstaller busy: the wait can take minutes, up to
+  `win_workman_restart_settle_timeout`.
 - Set `ansible_ssh_common_args: "-o ServerAliveInterval=15 -o ServerAliveCountMax=4"`
   (next to any other `-o`) in the inventory: a command on a connection that a host drops
   without FIN or RST waits forever unless the client probes it.
 - `win_workman_restart: false` does not stop this role; it only stops the roles that
-  reboot on their own (`wu`, `sfc`).
+  reboot on their own (`wu`, `sfc`, `wim-repair`).
 - Before rebooting, `if-pending` prints the flags set and, for
   PendingFileRenameOperations, up to 20 of the queued operations; the reboot consumes
   them, so the run log is the only place left to read them. Every role using `pkg_utils`

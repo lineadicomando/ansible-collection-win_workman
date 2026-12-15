@@ -1,6 +1,7 @@
 # Role page template
 
-One page per role in `docs/roles/{catalog,management,core}/<role>.md`. A page holds
+One page per role in `docs/roles/{catalog,management,core}/<role>.md` (small related
+roles may share one, as `management/system-tools.md` does). A page holds
 what the code does not say at a glance: what the role is for, the actions and
 variables a user chooses between, and the behaviour that surprised someone. It does
 not repeat what has one home elsewhere:
@@ -11,6 +12,9 @@ not repeat what has one home elsewhere:
   which changes at every bump;
 - the manifest the MCP server reads: `roles/<role>/meta/mcp.yaml` (keep its actions
   and defaults in step with the page).
+
+Field history worth keeping but not needed to use or change the role (test logs,
+incident timelines) goes to `<family>/notes/<role>.md`, with a one-line pointer.
 
 Omit a section that would be empty. No "Work in progress" banner: a page is either
 checked against the role or fixed.

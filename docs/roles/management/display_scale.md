@@ -10,7 +10,7 @@ writing each profile hive. Takes effect at the next logon, no reboot.
 |---|---|
 | `set[-<percent>]` (default) | Apply the percentage (argument, else `win_workman_display_scale_percent`) to every profile |
 | `reset` | Delete `LogPixels`, `Win8DpiScaling` and `PerMonitorSettings`: back to the driver-recommended scale |
-| `on` | Alias of `set` (no argument: uses the variable) |
+| `on` | Alias of `set` |
 | `off` | Alias of `reset` |
 | `info` | Report per profile `LogPixels`, `Win8DpiScaling`, the effective scale (`<n>%` or `recommended`) and per-monitor overrides; changes nothing, no logoff |
 

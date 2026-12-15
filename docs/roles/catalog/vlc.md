@@ -1,15 +1,15 @@
 # vlc — VLC media player
 
-Installs VLC from the upstream NSIS installer (`/S`). Beyond the standard package
-actions, it clears and turns off the per-user history of opened media.
+Installs VLC from the upstream NSIS installer (`/S`); clears and turns off the
+per-user history of opened media.
 
 ## Actions
 
 | Action | Does |
 |---|---|
-| `rm-history` | Force-closes `vlc.exe`, then in every local profile removes VLC's record of opened media (below). Other programs' recent items and the rest of VLC's settings are kept |
-| `history-off` | Sets `qt-recentplay=0` in `AppData\Roaming\vlc\vlcrc` of every local profile and of the Default profile: VLC stops recording, and clears its own list at the next start |
-| `history-on` | Sets `qt-recentplay=1` where a `vlcrc` exists (VLC's default when there is none) |
+| `rm-history` | force-closes `vlc.exe`, then in every local profile removes VLC's record of opened media (below); other programs' recent items and the rest of VLC's settings stay |
+| `history-off` | sets `qt-recentplay=0` in `AppData\Roaming\vlc\vlcrc` of every local profile (and the Default one): VLC stops recording and clears its own list at the next start |
+| `history-on` | sets `qt-recentplay=1` where a `vlcrc` exists (VLC's default when there is none) |
 
 `history-off` does not touch what is already recorded outside VLC's list: run
 `vlc-history-off,vlc-rm-history` to turn it off and clear it in one go.
@@ -18,7 +18,7 @@ actions, it clears and turns off the per-user history of opened media.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_vlc_jumplist_ids` | `[faef7def55a1d4b]` | Jump lists `rm-history` deletes (see below) |
+| `win_workman_vlc_jumplist_ids` | `[faef7def55a1d4b]` | jump lists `rm-history` deletes (see below) |
 | `win_workman_vlc_history_include_default` | `true` | `history-on/off` also write the Default profile, for users who have not logged on yet |
 
 `rm-history` and `history-on/off` honour `win_workman_profiles_include` /
@@ -39,8 +39,7 @@ All per user, under `AppData\Roaming`:
 
 ## Notes
 
-- `off` runs the registered uninstaller directly (`uninstall_via_helper`), as for
-  every NSIS installer in the collection.
+- `off` runs the registered uninstaller directly (`uninstall_via_helper`).
 - The sha256 is the videolan.org sidecar, checked against the mirror download.
 - A running VLC writes its in-memory list back to `vlc-qt-interface.ini` when it
   closes, undoing a cleanup: `rm-history` closes it by force first (a forced close
@@ -58,10 +57,8 @@ All per user, under `AppData\Roaming`:
   whose AppData is redirected is not covered.
 - A key left empty or `@Invalid()` (what VLC writes with `qt-recentplay` off) is
   left in place, so a second `rm-history` reports no change.
-- `rm-history` and `history-on/off` tested 2026-12-11 on a Windows test VM with
-  3.0.24: `tests/vlc_history.yaml` of the lab project (two profiles, seeded records
-  that must survive, idempotence, Default profile), then by hand with VLC itself: a
-  recent list with a space, a comma and an accented name was removed with VLC
-  running, and with `history-off` a played file left no trace on exit.
-- Tested 2026-11-17 on a real host: upgrade from 3.0.23, `info` then reported 3.0.24
-  with a single uninstall entry.
+- Test: `tests/vlc_history.yaml` of the lab project (two profiles, seeded records that
+  must survive, idempotence, Default profile); passed 2026-12-11 on a Windows test VM,
+  then by hand with VLC itself: a recent list with a space, a comma and an accented
+  name was removed with VLC running, and after `history-off` a played file left no
+  trace on exit. An in-place upgrade leaves a single uninstall entry (2026-11-17).

@@ -5,7 +5,7 @@ and a desktop icon (`/MERGETASKS=desktopicon`), `registry` provider. No variable
 
 ## Notes
 
-- `searchName` embeds the short version (`Laragon <short_version>`, both versions set
-  at the top of `vars/main.yaml`): `info` and `off` recognise only the release the
-  role pins, so an older Laragon reads as absent. `on` then runs the installer anyway,
-  which upgrades in place: every release has the same Inno AppId (`Laragon_is1`).
+- `searchName` embeds the short version (`Laragon <short_version>`): `info` and `off`
+  recognise only the release the role pins, so an older Laragon reads as absent. `on`
+  then runs the installer anyway, which upgrades in place: every release has the same
+  Inno AppId (`Laragon_is1`).

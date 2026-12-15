@@ -1,10 +1,10 @@
 # veyon — Veyon
 
 [Veyon](https://veyon.io/) classroom management, NSIS installer (`registry`
-provider, `VeyonService` automatic and started). Agents (student PCs) get the service
-only (`/NoMaster`); the master (teacher PC) also gets Veyon Master. `config` manages
-the RSA key pair, key-file authentication and, on the master, the lab locations built
-from the inventory.
+provider; `VeyonService` set automatic and started after `on`). Agents (student PCs)
+get the service only (`/NoMaster`); the master (teacher PC) also gets Veyon Master.
+`config` manages the RSA key pair, key-file authentication and, on the master, the
+lab locations built from the inventory.
 
 ## Actions
 
@@ -35,29 +35,27 @@ configuration and keys survive.
 
 ### Upgrade
 
-An upgrade uninstalls the previous release first (`uninstall_before_upgrade`) and then
-deletes `%ProgramFiles%\Veyon` (`cleanup_paths`), as `off` does. Normally there is
-nothing left to delete: the Veyon uninstaller removes the whole directory, unknown and
-read-only files included. It cannot remove files that a running process holds open,
-and an installer laid over those mixes two releases: 4.10.0 → 4.11.2 left stale DLLs
-that failed every binary with `0xC0000139` and took the service down. With
-`kill_processes` the upgrade and `off` first stop `VeyonService` and
-force-close `veyon-master`, `veyon-configurator`, `veyon-server` and `veyon-worker`, so
-a Master left open no longer holds the DLLs. Anything else still holding a file (a
-program outside Veyon, an antivirus scan) stops the run at the cleanup step
-(`cleanup_paths`), with Veyon uninstalled and the locked file named in the error:
-close it and run `veyon` again. Configuration (registry) and keys
-(`%ProgramData%\Veyon`) are outside the directory and survive both the upgrade and
-`off`.
+An upgrade uninstalls the previous release first (`uninstall_before_upgrade`), then
+deletes `%ProgramFiles%\Veyon` (`cleanup_paths`), as `off` does. The Veyon
+uninstaller normally removes the whole directory, but not files a running process
+holds open, and an installer laid over those mixes two releases: one upgrade left
+stale DLLs that failed every binary with `0xC0000139` and took the service down. So
+the upgrade and `off` first stop `VeyonService` (`services`) and force-close
+`veyon-master`, `veyon-configurator`, `veyon-server` and `veyon-worker`
+(`kill_processes`). Anything else still holding a file (a program outside Veyon, an
+antivirus scan) stops the run at the cleanup step, with Veyon uninstalled and the
+locked file named in the error: close it and run `veyon` again. Configuration
+(registry) and keys (`%ProgramData%\Veyon`) are outside the directory and survive
+both.
 
 Keep Veyon at 4.11.4 or later. Microsoft Defender platform 4.18.26090 (October 2026)
 starts a protected `DefenderSessionHelper.exe` in every user session. Up to 4.11.3 the
 service starts its feature workers from the first process of the session user, and
 when that process is `DefenderSessionHelper.exe` it fails with
 `WindowsCoreFunctions: OpenProcess() 5` (`0` in 4.8.x): text messages and starting
-programs stop working, while screen lock and monitoring still do. Whether a host is hit
-depends on the order in which the user's processes start, so it looks random across a
-lab. Fixed upstream in 4.11.4 (veyon/veyon#1184, #1189, #1195).
+programs stop working, while screen lock and monitoring still do. It depends on the
+order in which the user's processes start, so it looks random across a lab. Fixed
+upstream in 4.11.4 (veyon/veyon#1184, #1189, #1195).
 
 ### What `config` does
 

@@ -1,9 +1,8 @@
 # python313 — Python 3.13
 
-Python 3.13 for all users in `%ProgramFiles%\Python313`; same design as
-[python314](python314.md) (Burn bundle detected through its `Core Interpreter` MSI,
-`bundle_parts` removal, no launcher, public desktop shortcuts). No variables.
+Python 3.13 for all users in `%ProgramFiles%\Python313`: same design and notes as
+[python314](python314.md). No variables.
 
-3.13.17 is the last release with a Windows installer: python.org has 3.13.18 as source
-only (checked 2026-11-28). The role has no deprecation warning yet, unlike
-`python310`–`python312`.
+python.org publishes no more Windows installers for 3.13 (later releases are source
+only, checked 2026-11-28), so the role cannot be updated; unlike
+`python310`–`python312` it prints no deprecation warning yet.

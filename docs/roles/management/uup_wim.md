@@ -34,8 +34,8 @@ ansible-playbook lineadicomando.win_workman.win_workman -l PC01 \
    working folder.
 
 A run that loses the connection does not stop the build: run the same again and it
-follows the one under way, or brings away the image already made. After a failure the downloads stay, and the next build goes
-on from them.
+follows the one under way, or brings away the image already made. After a failure the
+downloads stay, and the next build goes on from them.
 
 ## Variables
 
@@ -59,8 +59,8 @@ on from them.
   too, and runs as SYSTEM. Hence the host set apart.
 - The converter mounts and expands in `MountUUP` and `W10UIuup` at the root of the drive,
   with that root's rights: no other users on the host during a build.
-- Measured on a VM (2 vCPU, 4 GB): 8.2 GB downloaded, 1 h 34 to 2 h 11 to convert, about 40 GB
-  of disk, an image of 7.2 GB.
+- Measured on a VM (2 vCPU, 4 GB): 8.2 GB downloaded, 1 h 34 to 2 h 11 to convert,
+  about 40 GB of disk, an image of 7.2 GB.
 - Signed addresses expire about 12 minutes after the list: the script lists again and
   resumes; a digest that changes between two lists stops it.
 - The converter's exit code is no verdict, so the image is read. A cumulative update

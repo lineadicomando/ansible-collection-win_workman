@@ -1,0 +1,66 @@
+# Backlog archive
+
+Evidence and investigation logs behind open entries, kept for reference; not needed
+to act on them. Indexed from [`TODO.md`](../../TODO.md) and linked from the entries.
+
+## Fleet report of 2026-12-10: servicing and the component store
+
+Behind [wim](wim.md) and [servicing](servicing.md). A lab of 30 Windows 11 26H2
+laptops on Wi-Fi (build 26300.10248), 2026-12-02 to 2026-12-10, after the Windows
+Update pause expired. The PCs stay off for days, then all start together and the runs
+begin minutes later, while Windows services the store on its own (automatic updates,
+the automatic repair at boot, the deep cleanup, the second reboot after a cumulative).
+
+- **Automatic repair at boot.** CBS logs `NonStart: Set pending store consistency
+  check`; at the next boot AutomaticCorruptionRepairTool starts (Setup 1013,
+  "Automatically Triggered: 1"). It held DISM for 78 minutes on several PCs (the case
+  behind v0.13.0). A plain ScanHealth leaves the same mark: after a `wim-scan` the line
+  was on all 11 PCs read, healthy ones included. After a successful repair, the next
+  boot started no automatic repair (9 out of 9).
+- **Deep cleanup.** `Maint: Deepclean` removed packages Windows deems superseded, among
+  them `Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10` (KB5043080, the
+  24H2 checkpoint cumulative) and the Core and Professional editions at 1742; the
+  `Scavenge` that follows deleted their files, some still referenced by installed
+  packages, which ScanHealth reports as Repairable. 9 PCs out of 30, healthy the day
+  before, had 2–6 files missing in 1–3 components, all of 24H2 base versions
+  (controlcenter 26100.1591, host-network-service 26100.1742, a `.cip` at 26100.1455).
+  The cleanup ran from client Arbiter (Windows preparing the update; same minute on
+  five PCs) or CbsTask (automatic maintenance, "6 days since scavenge", hours after the
+  runs). Not `wu-run`: no competition in the CbsTask group, PCs that had the
+  competition are healthy, its installs were refused, and before installing it only
+  reads the registry. What started Arbiter on several PCs within a minute is not
+  explained.
+- **Repair.** The 26100.1742 image alone: 9 out of 9 `RestoreHealth succeeded`, Healthy
+  right after and after a reboot. On 2026-12-05 the 1742 alone on a PC that also missed
+  recent files left inconsistent attributes, reported again after the automatic repair.
+- **Microsoft context.** In June 2026 (WI1317180) Microsoft gave as a workaround for
+  0x800f0993 and 0x80073712 on PCs upgraded to 24H2/25H2 the removal of that same
+  package; Microsoft Q&A has reports of deleted KB5043080 base payloads (0x80070306) and
+  of 0x800f0993 on 26H2 for a missing base file. Expect more cases.
+- **Veyon.** A teacher restarted a class twice from the Veyon console (1074 by
+  `veyon-server.exe` for SYSTEM) 6–11 minutes into a deep cleanup; a host whose cleanup
+  ran undisturbed was damaged too.
+
+## `wim-repair` from a folder (2026-11-05)
+
+Behind the `wim-repair` source entry in [management](management.md). On a production
+host a repair from a `wim:` image of the base build fixed all but three payloads,
+belonging to component versions installed by later cumulatives. The source was a folder
+`<dir>\Windows\WinSxS\` holding only those three component directories, copied from a
+healthy host with the same versions, plus their three `.manifest` files under
+`WinSxS\Manifests\`; `win_workman_wim_repair_source: '<dir>\Windows'`. `RestoreHealth`
+succeeded and the next `scan` was Healthy. Not tested: whether the manifests are
+needed, and pointing the source at `WinSxS` instead of `Windows`.
+
+## `file_copy-pull` incident (2026-11-05)
+
+Behind [file-copy-pull](file-copy-pull.md). Three directories of ~550–575 files each
+plus three single files (1702 files, 36 MB), without `archive`, through `run_tasks`.
+1662 files arrived; the 40 missing were consecutive items of `Fetch the files`, while
+the host stopped answering (SSH "connection refused", then "timed out", then "no route
+to host"; the outage was outside the role) and came back for the rest. The play ended
+`unreachable=1`, `failed=0`, loop `"All items completed"`; *Report what was pulled*
+never ran, and the missing files were found only by comparing the result with the tree
+on the controller. Each per-item result was ~230 KB on a 575-file directory (the whole
+target with its `Files` list in `item.0`), ~380 MB of log in all; the MCP client lost
+the connection (`Connection closed`) while the run finished and wrote its `.done`.

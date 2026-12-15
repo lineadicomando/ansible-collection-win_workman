@@ -57,50 +57,40 @@ DISM cmdlets).
 and the counts (`Image health: Repairable. Detected corruption: …`), not the "Unknown
 error" of a failed module.
 
-A DISM call waits behind any other servicing of the component store: on a PC switched
-off for days, Windows may start an automatic repair at boot that downloads from Windows
-Update and holds `ScanHealth` back for over an hour. `scan` and `check` therefore run
-bounded by `win_workman_wim_timeout`, so that one such PC fails with the reason instead
-of holding up the run for all the others: `ScanHealth did not finish within 2700 s.
-Component servicing busy: servicing session (TiWorker) since …`, from
-`pkg_utils/servicing_state`. The DISM call is not stopped: it runs on until it ends,
-and a step after it may find it still at work. The scan is not held back before it starts: servicing at
-work does not always block DISM (a scan runs beside an automatic repair that finds
-nothing), and waiting on it would delay healthy PCs for nothing.
-
-`repair` does wait: a repair queued behind an automatic repair, an update Windows
-installs or its cleanup of superseded packages waits with no bound and then works on a
-store that is still changing (seen: 104 files repaired out of 790), and its restart
-would be held at shutdown by the same session. It waits up to
-`win_workman_wim_repair_servicing_wait` for `pkg_utils/servicing_state` to be idle,
-then fails with the reasons (`Component servicing still busy after 1800 s: automatic
-repair of the component store since …. Repair not started.`). With a reboot pending it
-then restarts, as `sfc` does, since `RestoreHealth` cannot run with one. The repair runs
-bounded by `win_workman_wim_repair_timeout`; as for the scan, the bound stops the wait,
-not DISM, which runs on (an ISO source stays mounted until it ends).
-
-A source is a path on the
-host (no UNC), checked to exist: `wim:C:\Temp\install.wim:1` (or `esd:`, with the
-edition index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder with the
-components (a Windows directory or its WinSxS). An ISO is mounted only when the store is
-`Repairable`, and dismounted at the end whatever happens: its `sources\install.wim` (or
-`install.esd`) is the source, at the index of the edition asked, by default the host's
-`EditionID`; no edition of that name fails, listing those the ISO has. With a `wim:`,
-`esd:` or `iso:` source the result (`Image`) says which image was used and its build
-beside the host's; a repair that fails with an image of another build says so in its
-message.
-DISM repairs a component only from a copy of the very same version: an image of the
-base build lacks what later cumulatives installed. [`uup_wim`](uup_wim.md) makes an
-image of the build of the PC. The same holds for a damaged component of a superseded
-version still in the store (a lower build than the PC's): no source of the current build
-has it, and `Missing replacement payload` is the expected outcome; removing superseded
-components (`DISM /Online /Cleanup-Image /StartComponentCleanup`) is the remedy to try.
-
-`repair` runs as SYSTEM (become `runas`): the Windows Update Agent refuses downloads to a
-network logon, so from the SSH user, even an administrator, every repair download fails
-with `0x80070005` and the repair with `0x800f0915`. A failed repair reports the HRESULT
-in its message and, in `Cbs`, the CBS.log lines of the attempt (`download results`,
-`Missing replacement payload`).
+- **Timeouts.** A DISM call waits behind any other servicing of the store: on a PC off
+  for days, an automatic repair at boot that downloads from Windows Update can hold
+  `ScanHealth` back for over an hour. Past its timeout a host fails with what
+  `pkg_utils/servicing_state` read (`ScanHealth did not finish within 2700 s. Component
+  servicing busy: servicing session (TiWorker) since …`), so one PC does not hold up
+  the run. The bound stops the wait, not DISM, which runs on (an ISO source stays
+  mounted until it ends): a step after it may find it still at work.
+- **`scan`/`check` do not wait before starting**: busy servicing does not always block
+  DISM (a scan runs beside an automatic repair that finds nothing), and waiting would
+  delay healthy PCs. **`repair` does**, up to `win_workman_wim_repair_servicing_wait`:
+  queued behind an automatic repair, an update install or a cleanup, it worked on a
+  store still changing (seen: 104 files repaired out of 790), and its restart would be
+  held at shutdown by the same session. Still busy: `Component servicing still busy
+  after 1800 s: … Repair not started.` Then, with a reboot pending, it restarts
+  (`RestoreHealth` cannot run with one).
+- **Sources** are host paths (no UNC), checked to exist: `wim:C:\Temp\install.wim:1`
+  (or `esd:`, with the index), a Microsoft ISO (`iso:C:\Temp\Win11.iso`) or a folder
+  of components (a Windows directory or its WinSxS). An ISO is mounted only when the
+  store is `Repairable` and dismounted at the end whatever happens; its
+  `sources\install.wim` (or `.esd`) is used at the index of the edition asked (default
+  the host's `EditionID`); an unknown edition fails listing those the ISO has. With
+  `wim:`/`esd:`/`iso:` the result (`Image`) gives the image used and its build beside
+  the host's.
+- **Same version only.** DISM repairs a component only from a copy of the very same
+  version: an image of the base build lacks what later cumulatives installed;
+  [`uup_wim`](uup_wim.md) builds one of the PC's build. A damaged component of a
+  superseded version still in the store has no source at all: `Missing replacement
+  payload` is expected, and `DISM /Online /Cleanup-Image /StartComponentCleanup` is the
+  remedy to try.
+- **`repair` runs as SYSTEM** (become `runas`): the Windows Update Agent refuses
+  downloads to a network logon, so from the SSH user, even an administrator, every
+  download fails with `0x80070005` and the repair with `0x800f0915`. A failed repair
+  reports the HRESULT and, in `Cbs`, the CBS.log lines of the attempt (`download
+  results`, `Missing replacement payload`).
 
 ## ms_account
 
@@ -147,25 +137,20 @@ code page, not the OEM one.
 |---|---|
 | `on` *(default)* | reboot first if one is pending (`pkg_utils` `pending_restart`, whoever is logged on), then `sfc /scannow`, then reboot again if the repair needs it. `win_workman_restart: false` skips both reboots |
 
-The outcome comes from the `[SR]` lines of this run in `CBS.log` (and in any
-`CbsPersist_*.log` it rolled over into), copied to `C:\Windows\Logs\sfc_log_file.log`:
-`changed` when files were repaired, with their number and the first 20 paths; failed on
-"Cannot repair" or "Repair failed" (the files are in the result, `UnrepairedFiles`), and
-when no `[SR]` line was written, meaning sfc did not scan (e.g. a pending repair that
-needs a restart). A repair of boot critical components is only staged until the next
-boot and DISM refuses to work meanwhile (0x80070bc9): the result then has
-`RestartRequired: true` and the message says so, also when the role may not restart.
-For severe corruption run `wim-repair` first.
-
 | Variable | Default | Meaning |
 |---|---|---|
 | `win_workman_restart` | `true` | reboot before the scan when one is pending, and after it when the repair completes at the next boot; `false` skips both |
-| `win_workman_sfc_timeout` | `3600` | seconds sfc may take; past it the host fails, saying what component servicing was doing. `0`: no limit |
+| `win_workman_sfc_timeout` | `3600` | seconds sfc may take; past it the host fails, saying what component servicing was doing (sfc runs on, as DISM does under [wim](#wim)). `0`: no limit |
 
-sfc waits behind any other servicing of the component store, like DISM (see
-[wim](#wim)): it runs bounded by `win_workman_sfc_timeout`, and a host past it, or on which sfc did not scan, fails saying what component
-servicing was doing (`pkg_utils/servicing_state`). sfc itself is not stopped. A failure
-says the outcome (files not repairable, no scan) instead of "Unknown error".
+The outcome comes from the `[SR]` lines of this run in `CBS.log` (and any
+`CbsPersist_*.log` it rolled over into), copied to `C:\Windows\Logs\sfc_log_file.log`:
+`changed` when files were repaired, with their number and the first 20 paths; failed on
+"Cannot repair" or "Repair failed" (files in `UnrepairedFiles`), and when no `[SR]` line
+was written, i.e. sfc did not scan (e.g. a pending repair that needs a restart). A
+repair of boot critical components is only staged until the next boot and DISM refuses
+to work meanwhile (0x80070bc9): the result has `RestartRequired: true` and the message
+says so, also when the role may not restart. For severe corruption run `wim-repair`
+first.
 
 ## logoff
 

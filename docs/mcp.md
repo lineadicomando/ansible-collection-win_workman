@@ -1,9 +1,9 @@
 # MCP server
 
-`mcp/server.py` ("win-workman") exposes the collection to MCP clients (Claude Code,
-Claude Desktop) over stdio. It reads role manifests (`roles/<role>/meta/mcp.yaml`)
-live from the tree, so a new or changed manifest is visible with no restart, and runs
-tasks through the collection playbook.
+`mcp/server.py` ("win-workman") exposes the collection to MCP clients over stdio. It
+reads the role manifests (`roles/<role>/meta/mcp.yaml`) live, so a changed manifest
+needs no restart, and runs tasks through the collection playbook
+([entry points](architecture.md#entry-points)).
 
 ```
 MCP client ─stdio─► mcp/server.py
@@ -63,7 +63,7 @@ package roles `install_scopes` (`sys`, `usr`), and `usr_actions` when `usr` is o
 |---|---|---|
 | `t` | required | task strings, e.g. `["chrome-info", "vlc-off"]` |
 | `l` | `win_managed` | limit (host or group); `lab_win` in an inventory that still has only the old name. `all` reaches every host of the inventory, a DC too: only when asked |
-| `inventory` | `school` | name under `inventories/` |
+| `inventory` | `school` | name under `inventories/` (`<name>/hosts.yaml`) |
 | `extra_vars` | — | role variables as extra vars; `t`, `todo`, `ansible_*` and names that are not identifiers refused |
 | `sensitive_vars` | — | like `extra_vars`, for secrets: passed in a private temp file, masked in log, output and preview |
 | `forks` | Ansible's (5) | hosts in parallel (1–100); set it to the host count for a whole lab |
@@ -81,13 +81,14 @@ a run still going is marked so, with the line to resume from.
 
 ## Role manifest (`meta/mcp.yaml`)
 
-Every role has one: without it the role is invisible to `get_role_info` and missing
-from the skill of cockpit-fleet (`.fleet/skills/win-workman/`, written from the
-manifests by `python3 tools/fleet_skills.py`; CI runs it with `--check`).
+Every role has one. Without it the role is still listed (from `roles/`), but
+`get_role_info` and the skill of cockpit-fleet (`.fleet/skills/win-workman/`, written
+from the manifests by `python3 tools/fleet_skills.py`; CI runs it with `--check`)
+show no custom actions, variables or notes.
 
 ```yaml
 display_name: Google Chrome
-custom_actions:                 # beyond the standard package actions
+custom_actions:                 # package roles: beyond the standard actions; others: all
   - name: privacy
     description: Apply the privacy policies
 defaults:                       # user-overridable variables (defaults/main.yaml)
@@ -100,15 +101,8 @@ notes: >
 ```
 
 The standard package actions are not listed: `roles.py` derives them from
-`roles/pkg_utils/vars/main.yaml`.
-
-## Collection playbook
-
-`playbooks/win_workman.yaml`, FQCN `lineadicomando.win_workman.win_workman`: takes
-`todo` (comma-separated string or list; `t` is its old name, `todo` wins) and runs the
-`dispatcher` with it.
-
-```bash
-ansible-playbook lineadicomando.win_workman.win_workman \
-  -i inventories/school/hosts.yaml -l win_managed -e '{"todo": "chrome,vscode"}'
-```
+`roles/pkg_utils/vars/main.yaml` for a role whose `tasks/main.yaml` includes
+`pkg_workflow`, minus those its install scopes exclude. A standard action is reported
+as reimplemented (`handled_by` the role) when it is listed in `custom_actions`, which
+gives it a description, or when the role has an `act_<action>.yaml` that its
+`tasks/main.yaml` names.

@@ -2,214 +2,144 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
+## `wu-run`: retry paths not exercised on a host
+
+**Priority:** P2 — written in v0.14.0, only part of it seen working  
+**Status:** proposed 2026-12-09; re-read 2026-12-15 after `eecea9a`
+
+`run_retry.yaml` retries a failed round when WUA was busy (0x80240016, 0x80240035,
+0x8007139F, or a pending reboot) or a download failed (codes in
+`roles/wu/vars/main.yaml`). Seen on a VM: the initial `servicing_wait`, a real
+0x80240016 while a competing install ran, 0x8007139F gone on the next run, the busy
+path (wait, restart, log line) with a real pending reboot.
+
+Not seen yet:
+
+- codes read from System events 20/31 when `win_updates` reports 0
+  (`files/update_errors.ps1` has not met a real event);
+- a download retry;
+- a full run where a retried round is followed by a normal one (merge of
+  `not_offered_again`, report line "Tried again").
+
+Since `eecea9a` (v0.22.2) a failed *search* (0x80240438, Windows Update unreachable)
+fails `wu-scan` and the optional rounds (`run_optional.yaml` throws without an
+HRESULT), so `run_retry` fails the round instead of retrying it. Hence block the
+network only once the download has started, or the test hits the search failure.
+Whether a transient search failure should be retried like a download is still open.
+
+Test: on a VM from `baseline` with pending updates, start `wu-run`; during the first
+round start a competing `UsoClient StartInstall` (busy), or, once downloading, drop
+outbound HTTPS with a firewall rule for a minute (download); check `retry_log` and the
+report.
+
 ## `autoshutdown`: implement the `nouser` mode
 
-**Priority:** P3 — the first release ships `always` only; nothing depends on `nouser` yet  
-**Status:** proposed 2026-10-01 — the role shipped the same day with `always` only
+**Priority:** P3 — nothing depends on `nouser` yet  
+**Status:** still rejected by validation (checked 2026-12-15)
 
-`autoshutdown` registers a scheduled task that shuts the host down at the times
-in `win_workman_autoshutdown_schedule`. `win_workman_autoshutdown_mode` is
-foreseen with two values, `always` (the default) and `nouser`; the first release
-implements `always` and its validation rejects `nouser` with an explicit
-message (`win_workman_autoshutdown_modes_implemented` in `vars/main.yaml`,
-checked in `tasks/schedule.yaml`).
+`win_workman_autoshutdown_mode` accepts `always` only: `nouser` is listed but missing
+from `win_workman_autoshutdown_modes_implemented` (`vars/main.yaml`), checked in
+`tasks/schedule.yaml`. `nouser` shuts down only when no user session is open in any
+state, as `shutdown-if-nouser` does from the controller; the check runs on the host, so
+the task action becomes a PowerShell command using the logic of
+`pkg_utils/tasks/user_sessions.yaml` (locked or disconnected keeps the host on).
 
-`nouser` shuts down only when no user session is open, in any state, as
-`shutdown-if-nouser` does from the controller. The check has to run on the host,
-so the task action becomes a PowerShell command instead of a bare
-`shutdown.exe`. Use the same session logic as `pkg_utils`
-`tasks/user_sessions.yaml`, so a locked or disconnected session keeps the host
-on in both roles.
+To decide: a host busy at the trigger stays on until the next one, or the trigger
+repeats (e.g. every 30 minutes until a stop time; own variables). Test on the model of
+`tests/shutdown_if_nouser.yaml` (project repo): Active, Disconnected, no session; on,
+on, off.
 
-To decide when implementing: whether a host found busy at the scheduled time
-stays on until the next trigger, or the trigger repeats (say every 30 minutes
-for a few hours) so the host goes down once the last user leaves. A repetition
-needs its own variables and a stop time.
+## `optimize`: an analysis alone, without defragmenting HDDs
 
-Test on the model of `tests/shutdown_if_nouser.yaml` in the project repo:
-Active, Disconnected and no session, asserting the host stays on in the first
-two and goes offline in the third.
+**Priority:** P3 — an improvement; the role does what its docs say  
+**Status:** proposed 2026-11-27; no `analyze` in `roles/optimize` (checked 2026-12-15)
 
-## `wim-repair`: the `esd:`, `iso:` and folder forms of the source
+`optimize-on` calls `Optimize-Volume` without an operation: retrim on SSDs, analysis
+*and* defragmentation on HDDs; `win_workman_optimize_defrag` only forces `-Defrag`.
+There is no way to read an HDD's fragmentation without defragmenting it (~9 minutes on
+a VM disk seen as an HDD).
 
-**Priority:** P3 — the common case (`wim:`) is tested; the other forms are not or barely  
-**Status:** known gap of `996f5d4` (2026-10-06); folder form first used 2026-11-05;
-`iso:` added in `72d039e` (v0.11.0) with no host test in its commit; checked 2026-12-03
-
-`win_workman_wim_repair_source` takes `wim:<path>:<index>`, `esd:<path>:<index>`,
-`iso:<path>` (a Microsoft ISO, mounted only when the store is Repairable, its
-`sources\install.wim` or `install.esd` used at the edition of
-`win_workman_wim_repair_edition`) or a local folder holding the components (a mounted
-Windows directory or its `WinSxS`). `996f5d4` tested invalid and missing sources and
-full and partial repairs from `wim:`; `esd:` has still never run, and neither has `iso:`
-on a host, so an ISO carrying `install.esd` exercises both untested paths.
-
-The folder form ran once, on a production host, on 2026-11-05. A repair from
-a `wim:` image of the base build had fixed all but three payloads, which
-belonged to component versions installed by later cumulatives and so absent
-from the image. The source was a folder `<dir>\Windows\WinSxS\` holding
-only the three component directories, copied from a healthy host with the
-same versions, plus their three `.manifest` files under `WinSxS\Manifests\`;
-`win_workman_wim_repair_source: '<dir>\Windows'`. `RestoreHealth` succeeded
-and the following `scan` was `Healthy`, 0 corruptions. Not tested: whether
-the manifests are needed, and pointing the source at `WinSxS` instead of
-`Windows`.
-
-Since `cb8d02e` (v0.10.0) the `uup_wim` role builds an image of the host's exact build
-from UUP dump, cumulative included, which is the documented source when Windows Update
-and the Microsoft ISO fail (`roles/uup_wim/meta/mcp.yaml`). That covers the case the
-folder form was improvised for. To do: run `iso:` (with an ISO holding `install.esd`)
-on a test VM; then decide whether the folder form is still worth a note in
-`docs/roles/management/system-tools.md` as a last resort, or whether `uup_wim` makes it
-unnecessary.
-
----
+Add an action `optimize-analyze` (`Optimize-Volume -Analyze`, report the
+fragmentation, `$Ansible.Changed = $false`), with `meta/mcp.yaml`,
+`docs/roles/management/optimize.md`, `tools/fleet_skills.py`, and in
+ansible-win_edulab the `maint_optimize` row of its skill and `docs/playbooks.md`. Test:
+on an HDD the fragmentation is unchanged and reported; on an SSD retrim reported not
+needed; `optimize-on` as before.
 
 ## `scoobe`: confirm that `off` keeps the page away after a cumulative
 
 **Priority:** P3 — a nuisance on the lab PCs after updates, no data at risk  
-**Status:** role written 2026-11-04; first test inconclusive
+**Status:** role written 2026-11-04; first test inconclusive; needs a lab observation
 
-The role exists (`docs/roles/management/scoobe.md`) and writes its three
-per-user values correctly: `info`, `off` twice (the second a no-op) and
-`off`/`on`/`on` back to the initial state on two lab hosts, then `off` on a
-whole lab of 28 hosts, 141 profiles, none unavailable. What is not proven is
-that the values stop the page.
+The role writes its three per-user values correctly (`info`, idempotent `off`,
+`off`/`on` round trip; `off` on a lab of 28 hosts). Unproven: that they stop the page.
+On 2026-11-04, after KB5127936, the page showed on neither of two hosts (one with
+`off`); `RemoveTempOOBEUser` (Shell-Core/Operational 62170/62171) ran with flags
+`132116` without the values and `1044` with them: bit `0x20000` may be the "offer
+SCOOBE" decision (inference, undocumented).
 
-Test of 2026-11-04 on two identical lab hosts, one with `off` and one without,
-after the preview cumulative KB5127936 (26300.9818, the update after which the
-page had been seen on another lab): the page showed on neither at the first
-logon of the same domain user. Both ran `UserOOBEBroker.exe`, and the shell
-logon task `RemoveTempOOBEUser` (Microsoft-Windows-Shell-Core/Operational,
-events 62170/62171) ran with flags `132116` on the host without the values and
-`1044` on the one with them. The only difference is bit `0x20000`, so it may
-be the "offer SCOOBE" decision that the values switch off. That is an
-inference, not documented by Microsoft.
+- If the page appears on hosts without the values and never on hosts with `off`, the
+  role is confirmed.
+- If it appears on a host with `off`, find which value 26H2 reads (whether Pro honours
+  the CloudContent user policy is open).
 
-- Watch the host without the values over the following days: if the page
-  appears there and never on hosts with `off`, the role is confirmed.
-- If it appears on a host with `off`, find which value Windows 26H2 actually
-  reads (whether Pro honours the CloudContent user policy is still open).
+## `wim-repair`: the `esd:`, `iso:` and folder forms of the source
 
-## `veyon`: manage the predefined applications and websites
+**Priority:** P3 — the common case (`wim:`) is tested  
+**Status:** all three forms parsed in `act_repair.yaml` (checked 2026-12-15); `esd:`
+never run, `iso:` never run on a host, folder form run once
 
-**Priority:** P3 — the lists are filled by hand today, one teacher profile at a time  
-**Status:** proposed 2026-11-21
+`996f5d4` tested invalid and missing sources and full and partial repairs from `wim:`.
+The folder form worked once on a production host (2026-11-05, details in
+[archive](archive.md#wim-repair-from-a-folder-2026-11-05)); `uup_wim` (since v0.10.0)
+now builds an image of the host's exact build, the case that form was improvised for.
 
-The *Start application* and *Open website* menus of Veyon Master read two lists:
-
-- the global configuration, `HKLM\SOFTWARE\Veyon Solutions\Veyon\DesktopServices`,
-  values `PredefinedApplications` and `PredefinedWebsites`. This is the only list
-  the Veyon Configurator shows, and it applies to every user of the master;
-- the per-user file `%APPDATA%\Veyon\Config\VeyonMaster.json`, section
-  `DesktopServices`, where the entries a teacher adds from the master end up.
-  The master rewrites this file when it closes.
-
-An entry visible in the master but missing from the Configurator is therefore a
-per-user one, and other accounts on the same teacher PC do not see it. Moving
-such an entry to the global list was done by hand: write the value, then remove
-the entry from the profile with the master closed.
-
-The registry value is a string `@@JsonValue(<base64>)`, where the base64 encodes
-UTF-8 JSON `{"a":[...]}`, the same form as `BuiltinDirectory/NetworkObjects`. Each
-item is `{"Name", "Path", "Type", "Uid"}`: `Type` 1 is an application (`Path` is
-the command line run on the clients), 2 a website (`Path` is the URL); `Uid` is
-a braced GUID. `veyon-cli config get DesktopServices/PredefinedApplications`
-reads it back as a plain JSON array.
-
-Proposed:
-
-- variables `win_workman_veyon_predefined_applications` and
-  `win_workman_veyon_predefined_websites`, lists of `{name, path}` (default
-  undefined: leave the lists alone, so that existing hand-made entries survive);
-- written by `veyon-config` on master hosts, with a `Uid` derived from the
-  name (a name-based UUID) so that reruns are idempotent and do not reorder
-  entries in the menu;
-- optionally, `veyon-config` reports the per-user entries it finds under
-  `C:\Users\*\AppData\Roaming\Veyon\Config\VeyonMaster.json`, without
-  removing them: the master shows both lists, so a per-user copy of a global
-  entry appears twice.
-
-To check when implementing: whether the master deduplicates a global and a
-per-user entry with the same `Uid`, and whether writing the value with
-`veyon-cli config set` accepts a JSON array or needs the import of a whole
-configuration file.
-
-## `optimize`: an analysis alone, without defragmenting HDDs
-
-**Priority:** P3 — an improvement; what the role does now is what its docs say  
-**Status:** proposed 2026-11-27
-
-`optimize-on` calls `Optimize-Volume` without an operation, so Windows picks
-it by media type: retrim on SSDs, analysis *and* defragmentation on HDDs.
-`win_workman_optimize_defrag` only adds `-Defrag`, forcing it on SSDs too.
-There is no way to learn how fragmented an HDD is without defragmenting it,
-which keeps a lab PC busy for long: on a Windows 11 VM whose disk reads as an
-HDD (cockpit-fleet's lab, 27 November) a run "without defrag" made eight
-passes and took about 9 minutes, fragmentation from 7% to 1%. An assistant
-of cockpit-fleet, reading `defrag` as the question of the playbook, had even
-offered "analysis only" to the user (the skill of ansible-win_edulab now says
-there is none).
-
-What to change: a variable `win_workman_optimize_analyze` (bool, false) that
-calls `Optimize-Volume -Analyze` instead, reporting the fragmentation and
-changing nothing (`$Ansible.Changed = $false`); or an action `analyze`
-beside `on`, which fits the task strings better (`optimize-analyze`). With
-it, `meta/mcp.yaml`, `docs/roles/management/optimize.md`, the catalog of
-the skill (`tools/fleet_skills.py`) and, in ansible-win_edulab, the row of
-`maint_optimize` in its skill and in `docs/playbooks.md`.
-
-Test: on an HDD (or a VM disk read as one), `optimize-analyze` leaves the
-fragmentation as it was and reports it; on an SSD it reports the retrim not
-needed; `optimize-on` as before.
+Next: `iso:` on a test VM with an ISO holding `install.esd` (exercises both untested
+paths). Then decide whether the folder form stays in
+`docs/roles/management/system-tools.md` as a last resort; note that the invalid-source
+message lists `wim:`, `iso:` and a folder but not `esd:`.
 
 ## `web_lock`: allow or block lists of sites
 
 **Priority:** P3 — second step of `web_lock`, asked for when the role was written  
-**Status:** proposed 2026-12-04
+**Status:** proposed 2026-12-04; nothing in `roles/web_lock` yet (checked 2026-12-15)
 
-`web_lock-on` blocks everything outside the lab network. The next step is a lock by
-lists: only some sites (the school's platform, a reference site), or everything but
-some.
+`web_lock-on` blocks everything outside the lab network; next, only some sites, or all
+but some. Allowing by IP in the firewall fails: shared CDN addresses let Tor's meek
+(domain fronting) and any co-hosted site through, and addresses change; blocking by
+address is as weak (snowflake, webtunnel). What holds:
 
-Allowing sites by IP address in the firewall rule does not work: most sites sit on
-shared CDN addresses, and an allowed CDN address lets Tor's meek bridge (domain
-fronting) and any other site on that CDN through; the addresses also change. A
-blocklist by address is just as weak (snowflake, webtunnel). What holds:
+- the firewall lock as is, plus one allowed address: a filtering proxy deciding by host
+  name and checking the TLS SNI against the CONNECT target (refuses fronting);
+- browsers get the proxy by policy (Edge/Chrome `ProxySettings`, Firefox
+  `policies.json`), with `URLAllowlist`/`URLBlocklist` as a second layer;
+- a blocklist mode cannot stop Tor unless the proxy refuses CONNECT to bare addresses
+  and non-443 ports: decide whether that mode is worth having.
 
-- The firewall lock stays as it is, with one more allowed address: a filtering proxy
-  (in the lab, or on the controller) that decides by host name and checks the TLS SNI
-  against the CONNECT target, so a fronted request is refused.
-- The browsers get the proxy by policy (Edge/Chrome `ProxySettings`, Firefox
-  `policies.json`), and `URLAllowlist`/`URLBlocklist` as a second layer for the
-  in-browser view.
-- A blocklist mode (everything but some sites) cannot stop Tor through the proxy
-  unless the proxy refuses CONNECT to bare addresses and to non-443 ports; to be
-  decided whether that mode is worth having.
+To decide: where the proxy runs (container on the controller, service on the teacher's
+PC), which software (Squid `ssl_bump peek`, or smaller), whether the role installs it
+or only points the hosts to it.
 
-To decide: where the proxy runs (a container on the controller, a service on the
-teacher's PC), which software (Squid with `ssl_bump peek` for the SNI, or something
-smaller), and whether the role installs it or only points the hosts to it.
+## `veyon`: manage the predefined applications and websites
 
-## `wu-run`: retry paths not exercised on a host
+**Priority:** P3 — the lists are filled by hand, one teacher profile at a time  
+**Status:** proposed 2026-11-21; not in `roles/veyon` (checked 2026-12-15)
 
-**Priority:** P2 — written in v0.14.0, only part of it seen working  
-**Status:** proposed 2026-12-09 at `776389c` (v0.14.0)
+Veyon Master's *Start application* / *Open website* menus read two lists: global,
+`HKLM\SOFTWARE\Veyon Solutions\Veyon\DesktopServices` values `PredefinedApplications`
+and `PredefinedWebsites` (the only one the Configurator shows); and per user,
+`%APPDATA%\Veyon\Config\VeyonMaster.json` section `DesktopServices` (what a teacher
+adds; rewritten when the master closes, invisible to other accounts).
 
-`run_retry.yaml` tries a failed round again when WUA was busy (0x80240016, 0x80240035,
-0x8007139F, or a pending reboot) or a download failed (codes in `roles/wu/vars`).
-Seen working on a VM: the initial `servicing_wait`, a real 0x80240016 refusal while a
-competing install ran, 0x8007139F gone on the next run, and the busy path (wait,
-restart, log line) driven by a harness with a real pending reboot.
+The registry value is `@@JsonValue(<base64>)` of UTF-8 JSON `{"a":[...]}` (same form as
+`BuiltinDirectory/NetworkObjects`); items `{"Name", "Path", "Type", "Uid"}`, `Type` 1
+application (`Path` = command run on the clients), 2 website (URL), `Uid` a braced
+GUID. `veyon-cli config get DesktopServices/PredefinedApplications` reads it as JSON.
 
-Not seen yet:
-
-- the codes read from System events 20/31 when `win_updates` reports 0 (the
-  `update_errors.ps1` parser has not met a real event yet);
-- a download retry (a network fault during a round: block the WU endpoints on a VM);
-- a full run where a retried round is followed by a normal one, with the merge of
-  `not_offered_again` and the report line "Tried again".
-
-Test: on a VM from `baseline` with pending updates, start `wu-run`, and during the
-first round start a competing `UsoClient StartInstall` (busy) or drop the outbound
-HTTPS with a firewall rule for a minute (download); check `retry_log` and the report.
+Proposed: `win_workman_veyon_predefined_applications` / `_websites`, lists of
+`{name, path}`, default undefined (leave the lists alone); written by `veyon-config` on
+master hosts with a name-based UUID as `Uid` (idempotent, no reordering); optionally
+report the per-user entries found in every profile's `VeyonMaster.json` without
+removing them (a per-user copy of a global entry shows twice). Check: whether
+the master deduplicates equal `Uid`s, and whether `veyon-cli config set` takes a JSON
+array or needs a whole configuration import.

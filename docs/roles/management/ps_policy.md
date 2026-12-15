@@ -11,7 +11,7 @@ as a dependency.
 |---|---|
 | `set[-<policy>]` (default) | Write the policy (argument, else `win_workman_ps_policy`) in the chosen mode, then report the effective one |
 | `reset` | Remove what the mode writes: Windows falls back to its default (`Restricted` on client, `RemoteSigned` on Server) |
-| `on` | Alias of `set` (no argument: uses the variable) |
+| `on` | Alias of `set` |
 | `off` | Alias of `reset` |
 | `info` | Report `effective`, its `source` (`MachinePolicy`, `LocalMachine`, `Windows default`) and the raw values |
 
@@ -36,7 +36,7 @@ the registry is touched.
 - `Set-ExecutionPolicy` from a 64-bit process writes only the first key, leaving the
   32-bit `powershell.exe` on `Restricted`: the role writes both.
 - In `local_machine` mode `set` warns when a policy (GPO or local) sets a different
-  value, since it wins; `reset` never touches the policy key, which may belong to a GPO.
+  value, since it wins; `reset` touches the policy key only in `machine_policy` mode.
 - `effective` ignores the per-profile CurrentUser and UserPolicy scopes, which are not
   read.
 - `RemoteSigned` runs local scripts and refuses unsigned ones carrying the Mark of

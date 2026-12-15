@@ -1,9 +1,9 @@
 # peazip — PeaZip
 
-PeaZip archiver, Inno Setup installer, 64-bit (`registry` provider,
-`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` for install and uninstall).
+PeaZip archiver, 64-bit Inno Setup installer (`/VERYSILENT /SUPPRESSMSGBOXES
+/NORESTART` for install and uninstall).
 
 ## Notes
 
-- Inno registers the entry as `PeaZip <version> (WIN64)`: an exact `PeaZip`
-  `searchName` never matched, hence `PeaZip * (WIN64)`.
+- Inno registers the entry as `PeaZip <version> (WIN64)`, so `searchName` is
+  `PeaZip * (WIN64)`: an exact `PeaZip` never matched.
