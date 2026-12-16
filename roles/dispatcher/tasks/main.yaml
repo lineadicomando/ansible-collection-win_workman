@@ -1,8 +1,9 @@
 ---
 # The remote temporary directories must be usable by SYSTEM too
 # (pkg_utils/remote_tmp.yaml explains why). dispatch_task.yaml sets their ACL once
-# per dispatcher run, right before the first task that connects to the host: a
-# leading wol runs on the controller and must not need the host to be up already.
+# per dispatcher run, right before the first task that needs it: a leading wol
+# runs on the controller and must not need the host to be up already, and shutdown
+# must find a host already off without failing (vars/main.yaml).
 # SSH only: the readiness checks, the ports watched across a restart and the
 # firewall rules of web_lock assume sshd. WinRM and PSRP are not supported.
 - name: Refuse a connection other than SSH

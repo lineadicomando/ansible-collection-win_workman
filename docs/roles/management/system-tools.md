@@ -165,10 +165,17 @@ left. Session 0 (services, the Ansible SSH connection) and system accounts are l
 
 | Action | Does |
 |---|---|
-| `on` *(default)* | `shutdown /s /f /t <win_workman_shutdown_timeout>`, then wait for the host to go offline; skipped when the connection port does not answer within 5 s |
+| `on` *(default)* | `shutdown /s /f /t <win_workman_shutdown_timeout>`, then wait for the host to go offline |
 | `wait` / `no_wait` | as `on`, waiting regardless of `win_workman_shutdown_wait` / never waiting |
 | `if-nouser` | as `on` only when no user session is open; otherwise report who is logged on. The condition is required: a bare `if` fails |
 | `abort`, `a` | `shutdown /a` (never fails) |
+
+A host whose connection port (`ansible_port`, else 22) does not answer from the
+controller within 5 s counts as already off, for every action: it prints `PC05 does
+not answer on port 22: already off` and is skipped, without an error, so a group whose
+hosts are partly off shuts down with exit code 0. The role cannot tell an off host from
+one with sshd stopped or the port filtered: both are skipped, the intended trade-off
+for a group shutdown. `restart` keeps failing on a host that does not answer.
 
 | Variable | Default | Meaning |
 |---|---|---|

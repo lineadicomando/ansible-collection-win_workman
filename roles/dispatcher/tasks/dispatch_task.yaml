@@ -1,9 +1,10 @@
 ---
-# One task of the list. Schemas in _win_workman_controller_schemas run on the
-# controller only and leave the remote temporary directories alone.
+# One task of the list. Schemas in _win_workman_no_remote_tmp_schemas (vars/main.yaml)
+# leave the remote temporary directories alone: they run on the controller only,
+# or must not connect to a host that may be off.
 - name: Set the ACL of the remote temporary directories
   when:
-    - _wm_item.schema not in _win_workman_controller_schemas
+    - _wm_item.schema not in _win_workman_no_remote_tmp_schemas
     - not _win_workman_remote_tmp_done
   block:
     - name: Set the ACL of the remote temporary directories

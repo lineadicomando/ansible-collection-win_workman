@@ -1,6 +1,11 @@
 ---
+# A host that does not answer is off: there is nothing to abort.
+- name: Check whether the host is on
+  ansible.builtin.include_tasks: reachable.yaml
+
 - name: Abort shutdown system
   ansible.windows.win_powershell:
     script: |
       shutdown /a
   failed_when: false
+  when: win_workman_shutdown_reachable

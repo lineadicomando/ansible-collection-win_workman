@@ -1,0 +1,24 @@
+---
+# Sets win_workman_shutdown_reachable. A host whose connection port does not
+# answer within 5 s counts as already off and is left alone, without an error:
+# shutting down a group whose hosts are partly off is the common use. A host
+# that is on with sshd stopped or the port filtered looks the same.
+- name: Check whether the host answers on its connection port
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host | default(inventory_hostname) }}"
+    port: "{{ _win_workman_shutdown_port }}"
+    timeout: 5
+  register: _win_workman_shutdown_port_check
+  delegate_to: localhost
+  failed_when: false
+
+- name: Record whether the host answers
+  ansible.builtin.set_fact:
+    win_workman_shutdown_reachable: "{{ _win_workman_shutdown_port_check.state is defined }}"
+
+- name: Report a host already off
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }} does not answer on port {{ _win_workman_shutdown_port }}:
+      already off
+  when: not win_workman_shutdown_reachable

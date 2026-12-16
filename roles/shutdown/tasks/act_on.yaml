@@ -1,12 +1,6 @@
 ---
-- name: Check whether target is reachable
-  ansible.builtin.wait_for:
-    host: "{{ ansible_host | default(inventory_hostname) }}"
-    port: "{{ _win_workman_shutdown_port }}"
-    timeout: 5
-  register: win_workman_shutdown_ssh_check
-  delegate_to: localhost
-  failed_when: false
+- name: Check whether the host is on
+  ansible.builtin.include_tasks: reachable.yaml
 
 - name: Shutdown system if reachable
   ansible.windows.win_powershell:
@@ -27,7 +21,7 @@
     parameters:
       Timeout: "{{ win_workman_shutdown_timeout | int }}"
   register: win_workman_shutdown_cmd
-  when: win_workman_shutdown_ssh_check.state is defined
+  when: win_workman_shutdown_reachable
 
 - name: Wait for the host to go offline
   ansible.builtin.include_tasks: wait_offline.yaml

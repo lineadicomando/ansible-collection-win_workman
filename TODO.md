@@ -17,7 +17,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1 | `shutdown`: a host already off fails the run (UNREACHABLE, exit 4) | [management](docs/todo/management.md) | Dispatcher: skip the remote_tmp ACL for `shutdown`; shared port check in `act_on`/`act_if`/`act_abort` |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `wu-run`: retry paths not exercised (event codes, download retry, a full retried run) | [management](docs/todo/management.md) | On a VM: a competing `UsoClient StartInstall` (busy), HTTPS blocked *after* the search (download) |

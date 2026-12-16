@@ -37,5 +37,8 @@ Set in the scope of each included role:
 - Before the first task that connects to the host it includes `pkg_utils`
   `remote_tmp` once per run, so that SYSTEM can use `win_workman_remote_tmp`
   ([why](pkg_utils.md#remote-temporary-directory)). Schemas in
-  `_win_workman_controller_schemas` (`vars/main.yaml`: `wol`) run on the controller
-  and do not trigger it, so `wol,chrome` can wake a powered-off PC first.
+  `_win_workman_no_remote_tmp_schemas` (`vars/main.yaml`) do not trigger it: those
+  of `_win_workman_controller_schemas` (`wol`), which run on the controller, so
+  `wol,chrome` can wake a powered-off PC first, and `shutdown`, which stages nothing
+  and counts a host that does not answer as already off. A task after them in the
+  same list still gets the ACL.
