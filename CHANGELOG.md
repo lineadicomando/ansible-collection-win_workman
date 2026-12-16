@@ -5,7 +5,7 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
-- **Next** — `display_scale-set-100` writes `Win8DpiScaling=1` like the other
+- **v0.29.0** — `display_scale-set-100` writes `Win8DpiScaling=1` like the other
   percentages: 100% also where the panel recommends more, and the Scale dropdown of
   Settings is greyed out as for any other value. For the recommended scale run
   `display_scale-reset`.
