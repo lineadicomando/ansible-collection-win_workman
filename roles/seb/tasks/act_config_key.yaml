@@ -1,7 +1,7 @@
 ---
-# EXPERIMENTAL: the Config Key is SHA-256 of the raw .seb file bytes produced by
-# this module. Verify it matches the value shown by SEB Config Tool before
-# registering it in Moodle.
+# The Config Key is computed by the seb_config module from the settings, as SEB
+# and Moodle derive it (checked against the test vectors of Moodle's
+# quizaccess_seb); the temporary file is a by-product.
 - name: Compute SEB Config Key
   block:
     - name: Create temporary local .seb file

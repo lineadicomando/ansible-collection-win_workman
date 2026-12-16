@@ -11,7 +11,7 @@ separately from the install: `on` installs only, run `seb-on,seb-deploy` for bot
 |---|---|
 | `deploy` | Builds the `.seb` from `win_workman_seb_client_settings` on the controller and copies it to `win_workman_seb_client_settings_dest`; does not install SEB |
 | `undeploy` | Deletes the deployed `.seb`; SEB stays installed |
-| `config_key` | **Experimental.** Builds the `.seb` in a controller temp file and prints a "Config Key" for Moodle (`run_once`); writes nothing to the hosts |
+| `config_key` | Prints the SEB Config Key of the settings for Moodle (`run_once`); writes nothing to the hosts |
 
 ## Variables
 
@@ -49,9 +49,11 @@ blocked, Ctrl+Alt+Del screen limited to shutdown, clipboard blocked
 - The `.seb` is unencrypted: gzip of `plnd` + gzip of the plist, with `mtime=0`, so
   the same dict gives the same bytes and `deploy` reports `changed` only on a real
   change.
-- `config_key` prints the SHA-256 of those file bytes, but SEB derives its Config Key
-  from the settings themselves, so expect the value to differ: read the key in SEB
-  Config Tool, or upload the `.seb` to Moodle (*Quiz → Safe Exam Browser → Require
-  Safe Exam Browser*), which extracts it. Any settings change changes the key.
+- `config_key` derives the key from the settings as SEB does (SHA-256 of the
+  "SEB-JSON": no `originatorVersion`, keys sorted case-insensitively, empty
+  dictionaries dropped; [SEB docs](https://safeexambrowser.org/developer/seb-config-key.html)),
+  checked against the test vectors of Moodle's `quizaccess_seb`: it is the key Moodle
+  extracts when the same `.seb` is uploaded (*Quiz → Safe Exam Browser → Require Safe
+  Exam Browser*). Any settings change changes the key.
 - `sendBrowserExamKey` adds `X-SafeExamBrowser-RequestHash` to every request; it is
   inert unless the LMS verifies it (Google Classroom does not).

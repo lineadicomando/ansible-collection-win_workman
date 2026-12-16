@@ -12,6 +12,8 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
   `win_workman_default_lang` is empty by default (was `en_US`) and, set in the
   inventory, now wins over the host locale in `firefox` and `autocadlt2026`;
   `pkg_utils` `detect_lang` writes `win_workman_detected_lang` instead.
+  `seb-config_key` prints the real SEB Config Key (the SHA-256 of the file printed
+  before never matched): a key registered in Moodle from it must be replaced.
 - **v0.28.0** — `autocadlt2026-off` fails when AutoCAD LT 2026 is detected but no
   ODIS bundle manifest of a known locale exists, or when it is still registered after
   the uninstall (it used to report ok); 3010 counts as success. The locale removed is

@@ -10,9 +10,8 @@ custom_actions:
     description: Remove the deployed .seb config file (leaves SEB installed)
   - name: config_key
     description: >-
-      Experimental: print the SHA-256 of the generated .seb file as a Config
-      Key for Moodle (run_once, nothing written to the hosts). Cross-check it
-      in SEB Config Tool before use
+      Print the SEB Config Key of win_workman_seb_client_settings, the one Moodle
+      extracts from the same .seb (run_once, nothing written to the hosts)
 defaults:
   - var: win_workman_seb_client_settings
     type: dict

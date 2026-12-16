@@ -257,7 +257,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 - `seb-deploy`: Generate a .seb file from win_workman_seb_client_settings on the controller and copy it to win_workman_seb_client_settings_dest. Does not install SEB: run seb-on first
 - `seb-undeploy`: Remove the deployed .seb config file (leaves SEB installed)
-- `seb-config_key`: Experimental: print the SHA-256 of the generated .seb file as a Config Key for Moodle (run_once, nothing written to the hosts). Cross-check it in SEB Config Tool before use
+- `seb-config_key`: Print the SEB Config Key of win_workman_seb_client_settings, the one Moodle extracts from the same .seb (run_once, nothing written to the hosts)
 Variables:
 - `win_workman_seb_client_settings` dict (default `(baseline lockdown preset)`): Full SEB client settings dict, replaced not merged when overridden. Key fields: startURL, allowQuit, allowVirtualMachine (true in the baseline, for test VMs), browserViewMode (1=fullscreen), createNewDesktop, killExplorerShell, allowScreenSharing (required for Veyon), sebServicePolicy (2=enforce), URLFilterEnable, URLFilterRules, clipboardPolicy, sendBrowserExamKey.
 - `win_workman_seb_client_settings_dest` str (default `C:\ProgramData\SafeExamBrowser\SebClientSettings.seb`): Destination path for the deployed .seb config file

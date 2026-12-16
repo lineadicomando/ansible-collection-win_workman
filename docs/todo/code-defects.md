@@ -9,15 +9,10 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 recommending 125 %), `vcredist14-off` removing 2012/2013 (`version_like: "14.*"`,
 tested on a VM with only 2013 x64), the detected language overriding
 `win_workman_default_lang` (`detect_lang` writes `win_workman_detected_lang`; tested with
-an inventory value on a VM). The
+an inventory value on a VM), `seb-config_key` (SEB-JSON hash, checked against the
+Moodle `quizaccess_seb` test vectors). The
 `autocadlt2026-off` language pin moved to [autocad](autocad.md) (on hold). Role pages
 already describe the current behaviour. Fix one, test it, delete its line.
-
-## P2: wrong result with no error
-
-- **`seb-config_key` probably prints a wrong key.** `plugins/modules/seb_config.py:165`
-  hashes the gzipped file; SEB derives the Config Key from the settings. Check against
-  SEB's source before relying on it.
 
 ## P3: upgrades that never happen, small faults
 

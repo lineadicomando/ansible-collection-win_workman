@@ -68,18 +68,22 @@ state:
   type: str
 config_key:
   description: >
-    SHA-256 hex digest of the generated .seb file bytes.
-    EXPERIMENTAL: intended as the SEB Config Key for Moodle, but the exact
-    calculation used internally by SEB has not been independently verified.
-    Cross-check with SEB Config Tool before registering in Moodle.
+    SEB Config Key of the settings, as SEB and Moodle derive it: SHA-256 (hex)
+    of the SEB-JSON of the settings without originatorVersion (dictionaries
+    sorted by key case-insensitively, empty dictionaries dropped, no
+    whitespace, slashes and backslashes not escaped). See
+    https://safeexambrowser.org/developer/seb-config-key.html
   returned: when state=present
   type: str
 '''
 
+import base64
+import datetime
+import gzip
 import hashlib
+import json
 import os
 import plistlib
-import gzip
 
 from ansible.module_utils.basic import AnsibleModule
 
@@ -95,6 +99,40 @@ def _build_payload(settings: dict) -> bytes:
         return plistlib.dumps(settings, fmt=plistlib.FMT_XML, sort_keys=True)
     except Exception as exc:  # pragma: no cover - defensive
         raise ValueError("Unable to serialize settings as plist XML: {0}".format(exc))
+
+
+def _seb_json_value(value):
+    """One value of the SEB-JSON, the input of the Config Key."""
+    if isinstance(value, dict):
+        items = []
+        for key, item in value.items():
+            item = _seb_json_value(item)
+            if isinstance(item, dict) and not item:
+                continue  # empty dictionaries are dropped
+            items.append((key, item))
+        # Case-insensitive order, lower case first when two keys differ only in
+        # case (allowWlan before allowWLAN), as SEB and Moodle (ICU root) sort.
+        items.sort(key=lambda kv: (kv[0].casefold(), kv[0].swapcase()))
+        return dict(items)
+    if isinstance(value, list):
+        items = [_seb_json_value(item) for item in value]
+        return [item for item in items if not (isinstance(item, dict) and not item)]
+    if isinstance(value, bytes):
+        return base64.b64encode(value).decode('ascii')
+    if isinstance(value, datetime.datetime):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=datetime.timezone.utc)
+        return value.astimezone(datetime.timezone.utc).isoformat(timespec='seconds')
+    return value
+
+
+def seb_config_key(settings: dict) -> str:
+    """SEB Config Key: SHA-256 of the SEB-JSON of the settings."""
+    root = _seb_json_value({k: v for k, v in settings.items() if k != 'originatorVersion'})
+    text = json.dumps(root if root else [], ensure_ascii=False, separators=(',', ':'))
+    # SEB-JSON escapes no backslash (URL filter rules carry regex ones).
+    text = text.replace('\\\\', '\\')
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 def _build_seb_file(settings: dict) -> bytes:
@@ -162,7 +200,7 @@ def run_module() -> None:
                 module.fail_json(msg="Failed to write file '{0}': {1}".format(dest, exc), **result)
 
     result['size'] = len(payload)
-    result['config_key'] = hashlib.sha256(payload).hexdigest()
+    result['config_key'] = seb_config_key(settings)
     module.exit_json(**result)
 
 
