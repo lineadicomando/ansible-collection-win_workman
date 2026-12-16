@@ -13,7 +13,11 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 0x80240016 while a competing install ran, 0x8007139F gone on the next run, the busy
 path (wait, restart, log line) with a real pending reboot; since 2026-12-16 a stalled
 download stopped by the watch of `files/download.ps1`, retried, and followed by a
-normal round (merge, "Tried again" line).
+normal round (merge, "Tried again" line); the same day the busy path again (a
+competing `UsoClient StartInstall` staged a reboot before the install): the two updates
+Windows installed itself during the retry were reported `[not installed]`, since WUA
+refused the call before giving them a code; the merge now marks them `not offered
+again` too.
 
 Found on 2026-12-16: with HTTPS dropped halfway the agent never fails a download
 (`No-Progress-Timeout 4294967295`, Delivery Optimization jobs Downloading or Paused,
@@ -25,15 +29,18 @@ once the network is back: a candidate for the download family if it is met for r
 Not seen yet:
 
 - codes read from System events 20/31 when `win_updates` reports 0
-  (`files/update_errors.ps1` has not met a real event);
+  (`files/update_errors.ps1` has not met a real event): the competing install has to
+  start once `win_updates` is installing, not before, to get 0x80240016 rather than a
+  pending reboot;
 - a download code of the family returned by WUA (the stall gives none).
 
 Whether a transient search failure should be retried like a download is still open
 (since `eecea9a` a failed search fails the round).
 
-Test: on a VM from `baseline` with pending updates, start `wu-run`; during the first
-round's install (after `Download updates, ending a stalled download`) start a competing
-`UsoClient StartInstall` (busy); check `retry_log` and the report.
+Test: on a VM from `baseline` with pending updates, start `wu-run`; once the first
+round's `Install updates` is running (after `Download updates, ending a stalled
+download`), start a competing `UsoClient StartInstall`; check that the report shows
+`[failed 0x80240016]` read from the events and the retry line.
 
 ## `autoshutdown`: implement the `nouser` mode
 

@@ -106,9 +106,11 @@
           {%- endfor -%}
           {#- An update that failed in a round tried again, and that no later round
               offered, was completed by Windows (the restart of the retry): not a
-              failure of the run -#}
+              failure of the run. Also one left without a code nor installed: WUA
+              refused the whole call (a reboot pending) before trying it -#}
           {%- for id, u in ns.updates.items() -%}
-            {%- if u.failure_hresult_code is defined and ns.last[id] in win_workman_wu_retried_rounds
+            {%- if (u.failure_hresult_code is defined or not (u.installed | default(false) | bool))
+                  and ns.last[id] in win_workman_wu_retried_rounds
                   and ns.last[id] < win_workman_wu_rounds | length -%}
               {%- set cleared = u | dict2items | rejectattr('key', 'in', ['failure_hresult_code', 'failure_msg']) | items2dict -%}
               {%- set ns.updates = ns.updates | combine({id: cleared | combine({'not_offered_again': true})}, recursive=false) -%}
