@@ -65,23 +65,10 @@ In `docs/roles/management/system-tools.md` (section `wim`) and
 - ScanHealth arms the automatic repair: run `wim-scan` **after a reboot**, and after a
   1742 repair again after the next automatic maintenance.
 - Windows Update does not serve the 26100.1742 base payloads.
+- Optional: an example that removes a source copied to the host also when the repair
+  fails (an `always`); the project's `maint_wim_repair.yaml` still lacks it.
 
 **Open question:** does the next deep cleanup delete the repaired 1742 files again?
 Read `wim-scan` on the repaired PCs after a CbsTask session with `Maint: Deepclean`
 (due from about 2026-12-17; ask the Fleet operator). If they go again, the entry above
 and `wim-history` in [servicing](servicing.md) become P1.
-
-## The copy of the source left on the host
-
-**Priority:** P3 — 4.8–7.2 GB on laptops with little disk  
-**Status:** still open in the project playbook (checked 2026-12-16)
-
-A failed repair leaves the copied image in `wim_repair` under the remote temporary
-directory (`C:\Windows\Temp\ansible\wim_repair`, admin-only since the project's
-`ff1f1f4`: a disk-space issue, no longer a security one; the project's
-`playbooks/maint_wim_repair.yaml` says so; a later run removes it, and an old
-`C:\win_workman_repair` from earlier versions must be deleted by hand); a successful one
-runs `file_copy-remove`, which leaves the folder empty by design (`act_remove.yaml`
-never removes an absolute destination). Fix in the project playbook: remove the copy
-and the folder after a failure too (an `always`). In the collection, at most an example
-of that cleanup in the `wim` docs; no change to `file_copy-remove`.

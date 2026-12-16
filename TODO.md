@@ -36,7 +36,7 @@ its row and its section; when you touch one, update its **Status** line with the
 | P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `optimize`: an analysis alone, without defragmenting HDDs | [management](docs/todo/management.md) | An action `optimize-analyze` (`Optimize-Volume -Analyze`), then the skills of win_edulab |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
-| P3 | `wim`: document which source repairs what; the copy left on the host | [wim](docs/todo/wim.md) | Docs of `wim` and `meta/mcp.yaml` (correct the `StartComponentCleanup` advice); the copy left after a failure is fixed in the project playbook |
+| P3 | `wim`: document which source repairs what | [wim](docs/todo/wim.md) | Docs of `wim` and `meta/mcp.yaml` (correct the `StartComponentCleanup` advice) |
 | P3 | Reboots from Veyon during servicing | [servicing](docs/todo/servicing.md) | A note in the `veyon` docs; look for a custom restart command |
 | P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` with an ISO holding `install.esd` on a VM; decide whether the folder form stays documented |
 | P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |
