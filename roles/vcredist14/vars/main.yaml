@@ -24,6 +24,9 @@ win_workman_vcredist14_schema:
     # x64 only: the x86 redistributable matches a looser pattern and, being
     # picked when its version is higher, would hide a missing or older x64 one
     searchName: "Microsoft Visual C++*Redistributable (x64)*"
+    # The 2012 and 2013 x64 runtimes (11.x, 12.x) match the name too: on a host
+    # without v14 they would be what info reports and off removes.
+    version_like: "14.*"
     version: "{{ win_workman_vcredist14_version }}"
     install_args: "/quiet /norestart"
     uninstall_args: "/quiet /norestart"
