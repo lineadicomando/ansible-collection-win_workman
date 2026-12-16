@@ -1,2 +1,3 @@
 ---
 display_name: "MySQL Workbench"
+notes: "'on' installs vcredist14 first (mysql_workbench-on-nodep skips it)."

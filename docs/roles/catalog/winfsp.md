@@ -1,7 +1,7 @@
 # winfsp — WinFsp
 
 WinFsp (Windows File System Proxy), MSI, set up for virtiofs shares on KVM/QEMU
-guests: `on` installs [`virtiogt`](virtiogt.md) first and sets `VirtioFsSvc` (a
+guests: `on` installs [`virtiogt`](virtiogt.md) first (`winfsp-on-nodep` skips it) and sets `VirtioFsSvc` (a
 service of the guest tools) to automatic and started.
 
 ## Notes

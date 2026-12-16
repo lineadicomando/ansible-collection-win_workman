@@ -2,7 +2,7 @@
 
 NTop, a `top`-like process viewer for the Windows console (not ntopng). `portable`
 provider: one executable in `C:\PortableApps\NTop`, added to the system `PATH`. `on`
-installs [`vcredist14`](vcredist14.md) first.
+installs [`vcredist14`](vcredist14.md) first (`ntop-on-nodep` skips it).
 
 ## Notes
 

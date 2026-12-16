@@ -1,7 +1,7 @@
 # seb — Safe Exam Browser
 
 Safe Exam Browser 3.x MSI (`msi` provider), pinned with a checksum, 64-bit; the task
-argument `32bit` selects the x86 MSI. `on` also installs `vcredist14`. The role
+argument `32bit` selects the x86 MSI. `on` also installs `vcredist14` (`seb-on-nodep` skips it). The role
 generates a machine-level `SebClientSettings.seb` from a dict and deploys it
 separately from the install: `on` installs only, run `seb-on,seb-deploy` for both.
 

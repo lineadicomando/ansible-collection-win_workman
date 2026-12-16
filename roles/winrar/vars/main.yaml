@@ -201,7 +201,9 @@ win_workman_winrar_schema:
   package:
     setup_file: "{{ win_workman_winrar_setup_filename }}"
     version: "{{ win_workman_winrar_version }}"
-    searchName: "WinRAR"
+    # "WinRAR" is the name written below; the installer names its own entry
+    # "WinRAR x.yy (64-bit)", which a hand-made install keeps.
+    searchName: "WinRAR*"
     provider: registry
     install_args: /S
     uninstall_args: /S

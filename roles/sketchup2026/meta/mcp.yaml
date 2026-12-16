@@ -46,6 +46,7 @@ defaults:
       'license' and 'unlicense' fail on a host where SketchUp or LayOut is running
       and a license change is due; true kills the processes instead (unsaved work is lost)
 notes: >
+  'on' installs vcredist14 first (sketchup2026-on-nodep skips it).
   Trimble offers no command-line activation. The 'license' action deploys
   activation_info.txt; verified on SketchUp 2026, simply opening the application once
   per workstation then activates the license with no user interaction at all (Trimble's

@@ -32,6 +32,11 @@ win_workman_laragon_schema:
       - /NORESTART
       - /SP-
       - /SUPPRESSMSGBOXES
+  # /NOCLOSEAPPLICATIONS keeps the installer from closing Laragon, and the
+  # servers it starts (httpd, mysqld, nginx, ...) are plain processes that share
+  # their names with installs elsewhere: close what runs from C:\laragon.
+  kill_paths:
+    - 'C:\laragon'
   files:
     - filename: "laragon-wamp-{{ win_workman_laragon_short_version }}.exe"
       url: "https://github.com/leokhoa/laragon/releases/download/{{ win_workman_laragon_short_version }}/laragon-wamp.exe"

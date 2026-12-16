@@ -17,7 +17,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P2 | Review 2026-12: known-case failures (pinned `product_id` of `gimp`/`sketchup2026`, package faults, Veyon `config`, `file_copy`, `galene`, `win_iso`, …) | [review-2026-12](docs/todo/review-2026-12.md) | Package faults in batches, each tested on a test VM |
+| P2 | Review 2026-12: known-case failures (pinned `product_id` of `sketchup2026`, AutoCAD, `bundle_parts_off`, Veyon `config`, `file_copy`, `galene`, `win_iso`, …) | [review-2026-12](docs/todo/review-2026-12.md) | Package faults in batches, each tested on a test VM |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump zed 1.29.3 → upstream latest (1.32.0 on 2026-12-15) and test it as the upgrade on a VM with 1.29.3 |

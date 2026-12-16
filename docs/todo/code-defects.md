@@ -38,8 +38,6 @@ already describe the current behaviour. Fix one, test it, delete its line.
 - **`pkg_utils/shortcuts.yaml:7,9`**: `icon` and `directory` have no default, so an
   entry without them fails (documented as required in `pkg_utils.md`).
 - **`googledrive-off` leaves the `AutoStartOnLogin` value.**
-- **`sketchup2026`**: the `vcredist14` dependency guard lacks the `nodep` test
-  (`tasks/main.yaml:13-18`; compare `googledrive/tasks/main.yaml:10`).
 - **`winfsp` installs the VirtIO guest tools** (`virtiogt`) as a dependency, also on a
   physical PC.
 - **Stale text**: `python313` has no warning though 3.13 gets no more Windows
@@ -65,8 +63,7 @@ Fleet skill show; run `tools/fleet_skills.py` after) or in code comments.
 - `veyon`: `win_workman_veyon_cli_path` listed in `meta/mcp.yaml` but not defined in
   `defaults/main.yaml` (works only through `default('', true)`).
 - Missing in `meta/mcp.yaml`: `gcpw-off` removes `HKLM\SOFTWARE\Google\GCPW` only when
-  GCPW was installed; `winfsp-off` stops `VirtioFsSvc`; `mysql_workbench` and
-  `sketchup2026` install `vcredist14` first; `autocadlt2023`/`2026` give `<lang>` and
+  GCPW was installed; `winfsp-off` stops `VirtioFsSvc`; `autocadlt2023`/`2026` give `<lang>` and
   `off-full` only in `notes`. `redpanda_cpp` notes carry a GCC version that goes stale.
 - `autologon`, `win_iso`, `openssh` manifests show `{{ ansible_user }}`-style defaults
   without the `| default('')` of the real defaults.

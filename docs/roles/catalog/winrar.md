@@ -26,6 +26,7 @@ WinRAR runs as the evaluation version.
   the allowed list because their installers lag behind the others' release.
 - After install a script rewrites `HKLM\...\Uninstall\WinRAR archiver` with
   `DisplayName` `WinRAR` and the `ProductVersion` of `WinRAR.exe`, so detection,
-  version check and `off` work with an exact `searchName`; `off` deletes that key
-  (`cleanup_registry_key`).
+  version check and `off` work; `off` deletes that key (`cleanup_registry_key`).
+  `searchName` is `WinRAR*`, so a WinRAR installed by hand, whose entry still reads
+  `WinRAR x.yy (64-bit)`, is found too (tested 2026-12-16).
 - No checksum is pinned for the installers.

@@ -29,7 +29,7 @@ also what `get_role_info` returns.
 | [`brave`](roles/catalog/brave.md) | Brave Browser | — |
 | [`opera`](roles/catalog/opera.md) | Opera Browser | — |
 | [`vivaldi`](roles/catalog/vivaldi.md) | Vivaldi | — |
-| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb`; installs `vcredist14` first | `deploy`, `undeploy`, `config_key`; `32bit` |
+| [`seb`](roles/catalog/seb.md) | Safe Exam Browser and its generated machine-level `.seb`; installs `vcredist14` first | `deploy`, `undeploy`, `config_key`; `32bit`, `nodep` |
 | **Classroom** | | |
 | [`veyon`](roles/catalog/veyon.md) | Veyon: install, keys, lab locations from the inventory | `config`; `on-master` |
 | [`galene`](roles/catalog/galene.md) | Galène server on the teacher PC, shortcuts on the students | `build`; own `on`/`off`/`info` |
@@ -43,8 +43,8 @@ also what `get_role_info` returns.
 | [`orwell_devcpp`](roles/catalog/orwell_devcpp.md) | Orwell Dev-C++ with TDM-GCC (unmaintained) | — |
 | [`redpanda_cpp`](roles/catalog/redpanda_cpp.md) | Red Panda C++ with MinGW64 GCC | — |
 | [`laragon`](roles/catalog/laragon.md) | Laragon WAMP development environment | — |
-| [`mysql_server`](roles/catalog/mysql_server.md) | MySQL Server 9 binaries, no instance configured; installs `vcredist14` first | — |
-| [`mysql_workbench`](roles/catalog/mysql_workbench.md) | MySQL Workbench CE; installs `vcredist14` first | — |
+| [`mysql_server`](roles/catalog/mysql_server.md) | MySQL Server 9 binaries, no instance configured; installs `vcredist14` first | `nodep` |
+| [`mysql_workbench`](roles/catalog/mysql_workbench.md) | MySQL Workbench CE; installs `vcredist14` first | `nodep` |
 | [`dbeaver`](roles/catalog/dbeaver.md) | DBeaver Community | — |
 | [`postman`](roles/catalog/postman.md) | Postman, portable, latest upstream build | — |
 | [`netbeans`](roles/catalog/netbeans.md) | Apache NetBeans with bundled JDK | — |
@@ -54,7 +54,7 @@ also what `get_role_info` returns.
 | [`gimp`](roles/catalog/gimp.md) | GIMP 3 | — |
 | [`inkscape`](roles/catalog/inkscape.md) | Inkscape (MSI) | — |
 | [`blender`](roles/catalog/blender.md) | Blender, one minor series per host | — |
-| [`sketchup2026`](roles/catalog/sketchup2026.md) | SketchUp 2026, classic or network licence; installs `vcredist14` first | `license`, `unlicense` |
+| [`sketchup2026`](roles/catalog/sketchup2026.md) | SketchUp 2026, classic or network licence; installs `vcredist14` first | `license`, `unlicense`; `nodep` |
 | [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full`; `en`/`it` |
 | [`autocadlt2023`](roles/catalog/autocadlt2023.md) | removal of AutoCAD LT 2023, any locale | `off` only, `off-full` |
 | [`tinycad`](roles/catalog/tinycad.md) | TinyCAD schematic editor, portable | — |
@@ -77,7 +77,7 @@ also what `get_role_info` returns.
 | [`winrar`](roles/catalog/winrar.md) | WinRAR, per-language installer | language token |
 | [`powertoys`](roles/catalog/powertoys.md) | Microsoft PowerToys | — |
 | [`windirstat`](roles/catalog/windirstat.md) | WinDirStat | — |
-| [`ntop`](roles/catalog/ntop.md) | NTop console process viewer, portable; installs `vcredist14` first | — |
+| [`ntop`](roles/catalog/ntop.md) | NTop console process viewer, portable; installs `vcredist14` first | `nodep` |
 | [`nircmd`](roles/catalog/nircmd.md) | NirCmd, portable | — |
 | [`putty`](roles/catalog/putty.md) | PuTTY | — |
 | [`winscp`](roles/catalog/winscp.md) | WinSCP | — |
@@ -85,7 +85,7 @@ also what `get_role_info` returns.
 | [`rustdesk`](roles/catalog/rustdesk.md) | RustDesk remote desktop | — |
 | [`vcredist14`](roles/catalog/vcredist14.md) | Visual C++ 2015–2022 x64 runtime (dependency of several roles) | — |
 | [`virtiogt`](roles/catalog/virtiogt.md) | KVM/QEMU VirtIO guest tools | — |
-| [`winfsp`](roles/catalog/winfsp.md) | WinFsp plus the VirtIO-FS service, for KVM guests; installs `virtiogt` first | — |
+| [`winfsp`](roles/catalog/winfsp.md) | WinFsp plus the VirtIO-FS service, for KVM guests; installs `virtiogt` first | `nodep` |
 | [`patchcleaner`](roles/catalog/patchcleaner.md) | PatchCleaner (orphaned `C:\Windows\Installer` files); install only | — |
 | [`driver_reviver`](roles/catalog/driver_reviver.md) | Driver Reviver (trial) | — |
 

@@ -7,7 +7,7 @@ classic/network license.
 
 | Action | Does |
 |---|---|
-| `on` | installs [vcredist14](vcredist14.md) first, then SketchUp; unlike other roles, there is no `nodep` |
+| `on[-nodep]` | installs [vcredist14](vcredist14.md) first, then SketchUp; `nodep` skips the dependency |
 | `license` | writes `activation_info.txt` (serial, auth code, `allow_reactivation`); when its content changes, also removes `SketchUp.lic` |
 | `unlicense` | removes `activation_info.txt` and `SketchUp.lic` |
 

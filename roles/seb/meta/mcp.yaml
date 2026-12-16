@@ -33,7 +33,7 @@ defaults:
     default: false
     description: Create a Desktop shortcut for SEB
 notes: >
-  'on' installs SEB (and vcredist14) only; run 'deploy' as well to push the
+  'on' installs SEB (and vcredist14, skipped by seb-on-nodep) only; run 'deploy' as well to push the
   config. allowScreenSharing must be true when Veyon is used alongside SEB
   (prevents black screen). Accepts '32bit' task argument. 'on' and 'off'
   force-close a running SEB and SEB Config Tool first (an exam in progress ends).

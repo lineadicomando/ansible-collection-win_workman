@@ -36,12 +36,24 @@
           if win_workman_kill_user_name is defined
           else '[]'
         }}
+      kill_paths_json: >-
+        {{
+          (
+            win_workman_kill_path
+            if (win_workman_kill_path is sequence and win_workman_kill_path is not string)
+            else [win_workman_kill_path]
+          )
+          | to_json
+          if win_workman_kill_path is defined
+          else '[]'
+        }}
     script: |
       param(
         [string]$kill_process_names_json,
         [string]$kill_image_names_json,
         [bool]$kill_force,
-        [string]$kill_user_names_json
+        [string]$kill_user_names_json,
+        [string]$kill_paths_json
       )
       $ErrorActionPreference = "Stop"
       $Ansible.Changed = $false
@@ -49,6 +61,7 @@
       $kill_process_names = @()
       $kill_image_names = @()
       $kill_user_names = @()
+      $kill_paths = @()
 
       # ConvertFrom-Json emits a multi-element array as a single object and the
       # pipeline does not unroll it; foreach does. Piping it straight into
@@ -78,20 +91,53 @@
           }
       }
 
+      # Directories: every process whose executable lies under one of them, for
+      # programs that start helpers with many names (plug-ins, bundled servers)
+      # or share a name with programs elsewhere (httpd, mysqld, git).
+      if ($kill_paths_json) {
+          foreach ($parsedPath in (ConvertFrom-Json -InputObject $kill_paths_json)) {
+              if ($parsedPath -and ([string]$parsedPath).Trim()) {
+                  $kill_paths += [Environment]::ExpandEnvironmentVariables(([string]$parsedPath).Trim()).TrimEnd('\') + '\'
+              }
+          }
+      }
+
       if (-not $kill_process_names -and $kill_image_names) {
           $kill_process_names = @(
               $kill_image_names | ForEach-Object { $_.ToString() -replace '\.exe$','' }
           )
       }
 
-      if (-not $kill_process_names) {
-          throw "kill_process_name or kill_image_name must be provided."
+      if (-not $kill_process_names -and -not $kill_paths) {
+          throw "kill_process_name, kill_image_name or kill_path must be provided."
       }
 
       $stopped = @()
 
+      $groups = @()
       foreach ($kill_process_name in ($kill_process_names | Select-Object -Unique)) {
-          $processes = @(Get-Process -Name $kill_process_name -IncludeUserName -ErrorAction SilentlyContinue)
+          $groups += ,@(Get-Process -Name $kill_process_name -IncludeUserName -ErrorAction SilentlyContinue)
+      }
+      if ($kill_paths) {
+          $ids = @(
+              Get-CimInstance -ClassName Win32_Process | Where-Object {
+                  $exe = $_.ExecutablePath
+                  if (-not $exe) { return $false }
+                  foreach ($killPath in $kill_paths) {
+                      if ($exe.StartsWith($killPath, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+                  }
+                  return $false
+              } | ForEach-Object { [int]$_.ProcessId }
+          )
+          if ($ids) {
+              $groups += ,@(Get-Process -Id $ids -IncludeUserName -ErrorAction SilentlyContinue)
+          }
+      }
+
+      foreach ($processes in $groups) {
+          # A process can match both a name and a directory: stop it once.
+          $stoppedIds = @($stopped | ForEach-Object { $_.Id })
+          $processes = @($processes | Where-Object { $_ -and $stoppedIds -notcontains $_.Id })
           if ($kill_user_names) {
               $processes = @(
                   $processes | Where-Object {

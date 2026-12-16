@@ -24,6 +24,14 @@ win_workman_7zip_checksum:
   64bit: sha256:6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f
   32bit: sha256:1b3694f6f1449fb5ee98cbdae5b3dcce4a86e7f4929e8543dc28b89b55b89187
 
+# Each architecture registers its own entry, and both can be installed side by
+# side: the x64 builds end in "(x64 edition)" (MSI) or "(x64)" (EXE), the x86
+# ones in the version number. One pattern for both made on-32bit a no-op beside
+# an x64 and off remove whichever of the two had the higher version.
+win_workman_7zip_search_name:
+  64bit: "7-Zip * (x64*)"
+  32bit: "7-Zip [0-9]*.[0-9][0-9]"
+
 win_workman_7zip_cleanup_paths:
   64bit: '%ProgramFiles%\7-Zip'
   32bit: '%ProgramFiles(x86)%\7-Zip'
@@ -36,7 +44,7 @@ win_workman_p7zip_schema:
     provider: msi
     setup_file: "{{ win_workman_7zip_setup_filename[win_workman_7zip_arch] }}"
     version: "26.06.00.0"
-    searchName: "7-Zip *"
+    searchName: "{{ win_workman_7zip_search_name[win_workman_7zip_arch] }}"
     cleanup_paths:
       - "{{ win_workman_7zip_cleanup_paths[win_workman_7zip_arch] }}"
   files:
