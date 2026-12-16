@@ -42,9 +42,9 @@ ones with `reg load`, and reports `unavailable` for a hive it cannot open.
   be set with no session: `DpiValue` would need the recommended step of the attached
   panel, only readable from a logged-on desktop, while the role works on offline
   hives.
-- `set-100` writes `LogPixels=96` with `Win8DpiScaling=0`, which means "recommended"
-  (`info` reports it so): on a panel whose recommended step is above 100% it does not
-  give 100%.
+- `set-100` writes `LogPixels=96` with `Win8DpiScaling=1` like every other percentage,
+  so it gives 100% also on a panel whose recommended step is above it. For the
+  recommended scale use `reset`.
 - With custom scaling on, Settings shows "A custom scale factor is set" and greys out
   the Scale dropdown (Windows' own behaviour with `Win8DpiScaling=1`); the percentage
   left in it is the panel's recommended step, not the applied one. Users cannot change

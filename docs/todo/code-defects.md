@@ -5,15 +5,13 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 **Status:** found 2026-11-28 by reading the code; none reproduced on a host. Re-checked
 2026-12-15: every line below still holds; fixed since and removed: googledrive
 `defaults/maint.yaml` (`e65b809`), python310 "imminent" warning (`e65b809`),
-`edge-on-32bit` paths (`b8b1883`), seb killing `seb` (`kill_processes`, `d65b46c`). The
+`edge-on-32bit` paths (`b8b1883`), seb killing `seb` (`kill_processes`, `d65b46c`), `display_scale-set-100` (2026-12-16: `Win8DpiScaling=1`, tested on a VM
+recommending 125 %). The
 `autocadlt2026-off` language pin moved to [autocad](autocad.md) (on hold). Role pages
 already describe the current behaviour. Fix one, test it, delete its line.
 
 ## P2: wrong result with no error
 
-- **`display_scale-set-100` may not give 100 %.** `roles/display_scale/vars/main.yaml:51`
-  writes `Win8DpiScaling=0` for 100, which means "recommended": on a panel recommending
-  more than 100 % the scale stays above it.
 - **`vcredist14-off` can remove the 2012/2013 runtimes.** `searchName`
   `Microsoft Visual C++*Redistributable (x64)*` also matches the 2012 and 2013 x64
   entries; on a host without v14 they are what `off` finds.

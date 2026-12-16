@@ -5,6 +5,10 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **Next** — `display_scale-set-100` writes `Win8DpiScaling=1` like the other
+  percentages: 100% also where the panel recommends more, and the Scale dropdown of
+  Settings is greyed out as for any other value. For the recommended scale run
+  `display_scale-reset`.
 - **v0.28.0** — `autocadlt2026-off` fails when AutoCAD LT 2026 is detected but no
   ODIS bundle manifest of a known locale exists, or when it is still registered after
   the uninstall (it used to report ok); 3010 counts as success. The locale removed is
