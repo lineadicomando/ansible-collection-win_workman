@@ -143,6 +143,10 @@ defaults:
     type: list
     default: [60, 180, 300]
     description: Seconds before each retry of a failed download, in order
+  - var: win_workman_wu_stall_timeout
+    type: int
+    default: 900
+    description: "Seconds a download may go without moving a byte before wu-run stops it; the round then counts as a failed download (0x80072EE2) and is tried again. The Windows Update Agent itself never times a stalled download out. 0: no watch"
   - var: win_workman_wu_optional_timeout
     type: int
     default: 7200

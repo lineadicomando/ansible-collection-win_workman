@@ -37,6 +37,7 @@ resets a stuck Windows Update state. Field observations behind the design:
 | `win_workman_wu_retries` | `3` | failed rounds tried again per `run` (Windows at work, download), on top of the rounds; `0`: a failed round fails the host |
 | `win_workman_wu_busy_timeout` | `1800` | seconds `run` waits for Windows' own servicing, at the start and before a retry |
 | `win_workman_wu_retry_delays` | `[60, 180, 300]` | seconds before each retry of a failed download; the last repeats |
+| `win_workman_wu_stall_timeout` | `900` | seconds a download may go without moving a byte before `run` stops it (a failed download, tried again); `0`: no watch |
 | `win_workman_wu_optional_timeout` | `7200` | seconds one round of `run-optional-…` may take |
 | `win_workman_wu_sync_ui` | `true` | `sync_ui` after a `run` that installed something; a failed refresh there is only reported |
 | `win_workman_wu_sync_ui_timeout` | `300` | seconds `sync_ui` waits for the new scan |
@@ -86,6 +87,17 @@ rounds, only when every failed update has a code of one family (`vars/main.yaml`
   `win_workman_wu_busy_timeout`), restart if a reboot is pending, run the round again;
 - *download* (`0x8024401C`, `0x80244022`, `0x8024402F`, `0x80072EE2`, `0x80072EFD`,
   `0x80072EFE`): wait `win_workman_wu_retry_delays`, run the round again.
+
+**Stalled downloads.** The Windows Update Agent never times a download out: when the
+connection drops halfway, Delivery Optimization keeps its jobs Downloading or Paused
+with no error, and `win_updates` (or a plain `Download()`) waits for ever. Each round
+therefore downloads first, as SYSTEM, in a child process watched by
+`files/download.ps1`: when neither the bytes of the Delivery Optimization jobs nor the
+size of `SoftwareDistribution\Download` change for `win_workman_wu_stall_timeout`
+seconds, the child is stopped and the round fails with `0x80072EE2`, a *download*
+failure, tried again as above (`Tried again: round 1: download stalled (0x80072EE2)`).
+The engine of the round then finds the updates on disk and only installs them. The
+watch starts once the search is over; a search that hangs is not timed.
 
 Any other failure fails the host. The report says `Tried again: round 1: Windows was
 installing updates itself (0x80240016, 0x80240035), restarted`; an update that failed in

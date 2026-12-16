@@ -5,32 +5,35 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## `wu-run`: retry paths not exercised on a host
 
 **Priority:** P2 — written in v0.14.0, only part of it seen working  
-**Status:** proposed 2026-12-09; re-read 2026-12-15 after `eecea9a`
+**Status:** proposed 2026-12-09; download path done 2026-12-16 (v0.30.0)
 
 `run_retry.yaml` retries a failed round when WUA was busy (0x80240016, 0x80240035,
 0x8007139F, or a pending reboot) or a download failed (codes in
 `roles/wu/vars/main.yaml`). Seen on a VM: the initial `servicing_wait`, a real
 0x80240016 while a competing install ran, 0x8007139F gone on the next run, the busy
-path (wait, restart, log line) with a real pending reboot.
+path (wait, restart, log line) with a real pending reboot; since 2026-12-16 a stalled
+download stopped by the watch of `files/download.ps1`, retried, and followed by a
+normal round (merge, "Tried again" line).
+
+Found on 2026-12-16: with HTTPS dropped halfway the agent never fails a download
+(`No-Progress-Timeout 4294967295`, Delivery Optimization jobs Downloading or Paused,
+no event 31 in 29 minutes): hence the watch. Cancelling `win_updates` from outside
+does not work: its cancel event aborts the WUA job but deadlocks its pipe with the
+poll. Restarting `DoSvc` leaves the jobs Paused, then fails them with 0x800706BA
+once the network is back: a candidate for the download family if it is met for real.
 
 Not seen yet:
 
 - codes read from System events 20/31 when `win_updates` reports 0
   (`files/update_errors.ps1` has not met a real event);
-- a download retry;
-- a full run where a retried round is followed by a normal one (merge of
-  `not_offered_again`, report line "Tried again").
+- a download code of the family returned by WUA (the stall gives none).
 
-Since `eecea9a` (v0.22.2) a failed *search* (0x80240438, Windows Update unreachable)
-fails `wu-scan` and the optional rounds (`run_optional.yaml` throws without an
-HRESULT), so `run_retry` fails the round instead of retrying it. Hence block the
-network only once the download has started, or the test hits the search failure.
-Whether a transient search failure should be retried like a download is still open.
+Whether a transient search failure should be retried like a download is still open
+(since `eecea9a` a failed search fails the round).
 
 Test: on a VM from `baseline` with pending updates, start `wu-run`; during the first
-round start a competing `UsoClient StartInstall` (busy), or, once downloading, drop
-outbound HTTPS with a firewall rule for a minute (download); check `retry_log` and the
-report.
+round's install (after `Download updates, ending a stalled download`) start a competing
+`UsoClient StartInstall` (busy); check `retry_log` and the report.
 
 ## `autoshutdown`: implement the `nouser` mode
 

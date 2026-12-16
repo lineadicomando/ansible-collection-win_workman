@@ -239,7 +239,7 @@ Variables:
 - `win_workman_shutdown_timeout` int (default `30`): Seconds of notice before the shutdown; the logged-on user can cancel it with shutdown /a
 - `win_workman_shutdown_wait` bool (default `True`): After on and if-nouser, wait from the controller for the host to go offline and fail if it does not
 - `win_workman_shutdown_wait_timeout` int (default `900`): Seconds the wait allows on top of the delay (hosts installing updates at shutdown)
-Notes: Does not install software. Override the delay with -e win_workman_shutdown_timeout=<seconds>. The wait watches the connection port from the controller; win_workman_shutdown_wait_timeout (default 900) is the margin after the delay, sized for hosts installing updates at shutdown.
+Notes: Does not install software. A host whose connection port does not answer within 5 s counts as already off for every action: skipped with the message "already off", no error, so a group partly off shuts down cleanly (a host on with sshd stopped or the port filtered looks the same). Override the delay with -e win_workman_shutdown_timeout=<seconds>. The wait watches the connection port from the controller; win_workman_shutdown_wait_timeout (default 900) is the margin after the delay, sized for hosts installing updates at shutdown.
 
 ### sysinfo: System Information
 
@@ -427,6 +427,7 @@ Variables:
 - `win_workman_wu_retries` int (default `3`): Failed rounds wu-run tries again, on top of the rounds, when Windows was installing updates itself (0x80240016, 0x80240035, 0x8007139F, a reboot pending) or a download timed out (0x8024401C...). 0: a failed round fails the host
 - `win_workman_wu_busy_timeout` int (default `1800`): Seconds wu-run waits for Windows to finish its own servicing, at the start and before a retry
 - `win_workman_wu_retry_delays` list (default `[60, 180, 300]`): Seconds before each retry of a failed download, in order
+- `win_workman_wu_stall_timeout` int (default `900`): Seconds a download may go without moving a byte before wu-run stops it; the round then counts as a failed download (0x80072EE2) and is tried again. The Windows Update Agent itself never times a stalled download out. 0: no watch
 - `win_workman_wu_optional_timeout` int (default `7200`): Seconds wu-run-optional-... may take to download and install in one round
 - `win_workman_wu_sync_ui` bool (default `True`): After a wu-run that installed something, refresh the Windows Update page of Settings (as wu-sync_ui); a failed refresh is reported, not fatal
 - `win_workman_wu_sync_ui_timeout` int (default `300`): Seconds wu-sync_ui waits for the Update Orchestrator to record the new scan

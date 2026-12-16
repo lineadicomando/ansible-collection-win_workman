@@ -18,6 +18,29 @@
 
     - name: Install updates
       block:
+        # The agent never times a download out: one whose connection dropped
+        # halfway waits for ever (files/download.ps1). Downloaded here under a
+        # watch, the engine below finds the updates on disk and only installs.
+        # A stalled download fails the round with 0x80072EE2, which run_retry
+        # tries again. SYSTEM and async as in run_optional.yaml; the watch, not
+        # async, is what ends a stall.
+        - name: "Download updates, ending a stalled download (round {{ win_workman_wu_round_number }})"
+          ansible.windows.win_powershell:
+            script: "{{ lookup('ansible.builtin.file', 'download.ps1') }}"
+            parameters:
+              Source: "{{ win_workman_wu_selection.source }}"
+              Categories: "{{ win_workman_wu_selection.categories }}"
+              SkipOptional: "{{ win_workman_wu_selection.skip_optional | bool }}"
+              StallTimeout: "{{ win_workman_wu_stall_timeout | int }}"
+            depth: 5
+          become: true
+          become_method: ansible.builtin.runas
+          become_user: SYSTEM
+          async: 21600
+          poll: 30
+          register: win_workman_wu_download
+          when: win_workman_wu_stall_timeout | int > 0
+
         - name: "Install updates (round {{ win_workman_wu_round_number }})"
           ansible.windows.win_updates:
             category_names: "{{ win_workman_wu_selection.categories }}"

@@ -5,6 +5,12 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.30.0** — `wu-run` downloads the updates of each round before installing them,
+  as SYSTEM, and stops a download that moves no byte for `win_workman_wu_stall_timeout`
+  seconds (default 900): the round then fails with `0x80072EE2` and is tried again,
+  where it used to wait for ever on a connection dropped halfway. Each round searches
+  once more for this. `win_workman_wu_stall_timeout: 0` restores the old path.
+
 - **v0.29.0** — `display_scale-set-100` writes `Win8DpiScaling=1` like the other
   percentages: 100% also where the panel recommends more, and the Scale dropdown of
   Settings is greyed out as for any other value. For the recommended scale run

@@ -24,6 +24,11 @@ win_workman_wu_busy_timeout: 1800
 # Seconds before each retry of a failed download, in order; the last one is
 # used again if retries outnumber them.
 win_workman_wu_retry_delays: [60, 180, 300]
+# Seconds a download may go without moving a byte before wu-run stops it and
+# the round counts as a failed download (0x80072EE2, tried again as above). The
+# Windows Update Agent itself waits for ever on a connection that dropped
+# halfway. 0: no watch, the engine downloads as well as installs.
+win_workman_wu_stall_timeout: 900
 # Seconds wu-run-optional-... may take to download and install in one round.
 win_workman_wu_optional_timeout: 7200
 # After a wu-run that installed something, refresh the Windows Update page of

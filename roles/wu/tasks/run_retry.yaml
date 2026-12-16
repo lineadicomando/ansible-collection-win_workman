@@ -16,9 +16,15 @@
 # win_updates reports 0 for the updates of a call WUA refused as a whole: the
 # codes are filled in from the events Windows logged (files/update_errors.ps1),
 # also for the report.
+# The download before the install (files/download.ps1) shapes its result like
+# win_updates, under the 'result' of win_powershell.
 - name: Keep the failed round
   ansible.builtin.set_fact:
-    _win_workman_wu_failed: "{{ ansible_failed_result }}"
+    _win_workman_wu_failed: >-
+      {{ ansible_failed_result.result
+         if ansible_failed_result.result is defined and ansible_failed_result.result is mapping
+            and 'updates' in ansible_failed_result.result
+         else ansible_failed_result }}
 
 - name: Read the codes Windows logged for the failed updates
   ansible.windows.win_powershell:
@@ -144,7 +150,9 @@
     win_workman_wu_retried_rounds: "{{ win_workman_wu_retried_rounds + [win_workman_wu_round_number | int] }}"
     win_workman_wu_retry_log: >-
       {{ win_workman_wu_retry_log + ['round ' ~ win_workman_wu_round_number ~ ': '
-         ~ ('Windows was installing updates itself' if win_workman_wu_retry_kind == 'busy' else 'download failed')
+         ~ ('Windows was installing updates itself' if win_workman_wu_retry_kind == 'busy'
+            else 'download stalled' if _win_workman_wu_failed.stalled | default(false) | bool
+            else 'download failed')
          ~ ((' (' ~ _hex | join(', ') ~ ')') if _hex else ' (a reboot pending)')
          ~ (', restarted' if win_workman_wu_retry_kind == 'busy' and win_workman_restart | bool
             and win_workman_pending_restart.result.pending | default(false) | bool else '')] }}
