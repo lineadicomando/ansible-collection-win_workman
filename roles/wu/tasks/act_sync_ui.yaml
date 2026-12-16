@@ -19,7 +19,7 @@
 # With nobody logged on there is no page to fix: the host is skipped, and the
 # next automatic scan brings the store up to date before anyone sees it.
 #
-# Leaves win_workman_wu_sync_ui: user, before, after, synced, skipped, message.
+# Leaves win_workman_wu_sync_ui_result: user, before, after, synced, skipped, message.
 - name: Refresh the Windows Update page of Settings
   ansible.windows.win_powershell:
     parameters:
@@ -83,24 +83,24 @@
 
 - name: Keep the Settings refresh result
   ansible.builtin.set_fact:
-    win_workman_wu_sync_ui: "{{ win_workman_wu_sync_ui_raw.result }}"
+    win_workman_wu_sync_ui_result: "{{ win_workman_wu_sync_ui_raw.result }}"
 
 - name: Report the Settings refresh
   ansible.builtin.debug:
     msg: >-
       {{
-        [win_workman_wu_sync_ui.message,
-         'Last scan: ' ~ (win_workman_wu_sync_ui.before
-           if win_workman_wu_sync_ui.before == win_workman_wu_sync_ui.after
-           else win_workman_wu_sync_ui.before ~ ' -> ' ~ win_workman_wu_sync_ui.after)]
+        [win_workman_wu_sync_ui_result.message,
+         'Last scan: ' ~ (win_workman_wu_sync_ui_result.before
+           if win_workman_wu_sync_ui_result.before == win_workman_wu_sync_ui_result.after
+           else win_workman_wu_sync_ui_result.before ~ ' -> ' ~ win_workman_wu_sync_ui_result.after)]
       }}
 
 # Only the stand-alone action fails on a refresh that did not happen; inside
 # wu-run the report says so and the run is judged on the updates alone.
 - name: Fail when the page could not be refreshed
   ansible.builtin.fail:
-    msg: "{{ win_workman_wu_sync_ui.message }}"
+    msg: "{{ win_workman_wu_sync_ui_result.message }}"
   when:
     - not (win_workman_wu_sync_ui_in_run | default(false) | bool)
-    - not (win_workman_wu_sync_ui.synced | bool)
-    - not (win_workman_wu_sync_ui.skipped | bool)
+    - not (win_workman_wu_sync_ui_result.synced | bool)
+    - not (win_workman_wu_sync_ui_result.skipped | bool)

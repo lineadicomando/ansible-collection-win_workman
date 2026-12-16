@@ -26,6 +26,9 @@
       NameLike: "{{ win_workman_schema.package.bundle_parts }}"
       VersionLike: "{{ win_workman_schema.package.version_like | default('*', true) }}"
       ExcludeId: "{{ win_workman_product_id | default('', true) }}"
+      RetryCodesJson: "{{ win_workman_installer_retry_codes | to_json }}"
+      Retries: "{{ win_workman_installer_retries | int }}"
+      RetryDelay: "{{ win_workman_installer_retry_delay | int }}"
       LastJson: >-
         {{
           (
@@ -39,6 +42,9 @@
         [Parameter(Mandatory=$true)] [string]$NameLike,
         [string]$VersionLike = '*',
         [string]$ExcludeId = '',
+        [string]$RetryCodesJson = '[1601, 1618]',
+        [int]$Retries = 5,
+        [int]$RetryDelay = 60,
         [string]$LastJson = '[]'
       )
       # foreach unrolls the array ConvertFrom-Json returns as one object.
@@ -49,6 +55,7 @@
       $removedIds = New-Object System.Collections.Generic.List[string]
       # 0 done, 1605 already gone, 3010 done with reboot pending
       $okRc = @(0, 1605, 3010)
+      $retryRc = @(ConvertFrom-Json -InputObject $RetryCodesJson | ForEach-Object { [int]$_ })
       $machineHives = @(
         'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
         'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -71,8 +78,14 @@
         for ($k = 0; $k -lt $last.Count; $k++) { if ($_.Name -like $last[$k]) { $rank = $k + 1; break } }
         $rank } }, Name
       foreach ($part in $ordered) {
-        $proc = Start-Process -FilePath "$env:WINDIR\System32\msiexec.exe" `
-          -ArgumentList "/x $($part.Id) /qn /norestart" -Wait -PassThru
+        # 1601/1618 (Windows Installer busy, e.g. an MSI started by Windows
+        # Update): retried like the win_package uninstall of the detected MSI.
+        for ($try = 0; ; $try++) {
+          $proc = Start-Process -FilePath "$env:WINDIR\System32\msiexec.exe" `
+            -ArgumentList "/x $($part.Id) /qn /norestart" -Wait -PassThru
+          if ($proc.ExitCode -notin $retryRc -or $try -ge $Retries) { break }
+          Start-Sleep -Seconds $RetryDelay
+        }
         if ($proc.ExitCode -notin $okRc) {
           $Ansible.Failed = $true
           $Ansible.Result = @{ removed = $removed; failed = $part.Name; rc = $proc.ExitCode }

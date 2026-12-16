@@ -145,11 +145,12 @@ Notes: Accepts the 'fresh' task argument with any standard action (libreoffice-o
 ### mysql_server: MySQL Server
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: 'on' installs vcredist14 first. Files only: no instance, service or data directory is configured.
+Notes: 'on' installs vcredist14 first (mysql_server-on-nodep skips it). Files only: no instance, service or data directory is configured.
 
 ### mysql_workbench: MySQL Workbench
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
+Notes: 'on' installs vcredist14 first (mysql_workbench-on-nodep skips it).
 
 ### netbeans: Apache NetBeans
 
@@ -175,7 +176,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### ntop: NTop
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: Console process viewer (not ntopng), portable under C:\PortableApps\NTop. 'on' installs vcredist14 first.
+Notes: Console process viewer (not ntopng), portable under C:\PortableApps\NTop. 'on' installs vcredist14 first (ntop-on-nodep skips it).
 
 ### opera: Opera Browser
 
@@ -261,7 +262,7 @@ Variables:
 - `win_workman_seb_client_settings` dict (default `(baseline lockdown preset)`): Full SEB client settings dict, replaced not merged when overridden. Key fields: startURL, allowQuit, allowVirtualMachine (true in the baseline, for test VMs), browserViewMode (1=fullscreen), createNewDesktop, killExplorerShell, allowScreenSharing (required for Veyon), sebServicePolicy (2=enforce), URLFilterEnable, URLFilterRules, clipboardPolicy, sendBrowserExamKey.
 - `win_workman_seb_client_settings_dest` str (default `C:\ProgramData\SafeExamBrowser\SebClientSettings.seb`): Destination path for the deployed .seb config file
 - `win_workman_seb_shortcuts` bool (default `False`): Create a Desktop shortcut for SEB
-Notes: 'on' installs SEB (and vcredist14) only; run 'deploy' as well to push the config. allowScreenSharing must be true when Veyon is used alongside SEB (prevents black screen). Accepts '32bit' task argument. 'on' and 'off' force-close a running SEB and SEB Config Tool first (an exam in progress ends).
+Notes: 'on' installs SEB (and vcredist14, skipped by seb-on-nodep) only; run 'deploy' as well to push the config. allowScreenSharing must be true when Veyon is used alongside SEB (prevents black screen). Accepts '32bit' task argument. 'on' and 'off' force-close a running SEB and SEB Config Tool first (an exam in progress ends).
 
 ### sketchup2026: SketchUp 2026
 
@@ -277,7 +278,7 @@ Variables:
 - `win_workman_sketchup2026_license_file` str (default `{{ win_workman_sketchup2026_program_data_dir }}\SketchUp.lic`): Activated license file, removed by 'license' when the credentials change and by 'unlicense'
 - `win_workman_sketchup2026_process_names` list (default `['SketchUp', 'LayOut', 'Style Builder']`): Processes whose presence blocks 'license' and 'unlicense' when a change is due
 - `win_workman_sketchup2026_force_close` bool (default `False`): 'license' and 'unlicense' fail on a host where SketchUp or LayOut is running and a license change is due; true kills the processes instead (unsaved work is lost)
-Notes: Trimble offers no command-line activation. The 'license' action deploys activation_info.txt; verified on SketchUp 2026, simply opening the application once per workstation then activates the license with no user interaction at all (Trimble's docs still describe a manual "Add License" click, which turns out not to be needed). The activated license lives in SketchUp.lic next to it and wins over activation_info.txt: 'license' removes it when the credentials change, which was verified to switch a workstation from one network license to another on the next launch. Trimble documents seat removal only through Help > License > Remove License. A seat extracted for offline use is not detected and stays taken until it expires. Run 'unlicense' before 'off': whether the uninstaller removes SketchUp.lic on its own has not been verified.
+Notes: 'on' installs vcredist14 first (sketchup2026-on-nodep skips it). Trimble offers no command-line activation. The 'license' action deploys activation_info.txt; verified on SketchUp 2026, simply opening the application once per workstation then activates the license with no user interaction at all (Trimble's docs still describe a manual "Add License" click, which turns out not to be needed). The activated license lives in SketchUp.lic next to it and wins over activation_info.txt: 'license' removes it when the credentials change, which was verified to switch a workstation from one network license to another on the next launch. Trimble documents seat removal only through Help > License > Remove License. A seat extracted for offline use is not detected and stays taken until it expires. Run 'unlicense' before 'off': whether the uninstaller removes SketchUp.lic on its own has not been verified.
 
 ### tinycad: TinyCAD
 
@@ -336,7 +337,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### winfsp: WinFsp
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: Meant for KVM/QEMU guests: 'on' installs virtiogt first and starts the VirtioFsSvc service.
+Notes: Meant for KVM/QEMU guests: 'on' installs virtiogt first (winfsp-on-nodep skips it) and starts the VirtioFsSvc service.
 
 ### winmerge: WinMerge
 

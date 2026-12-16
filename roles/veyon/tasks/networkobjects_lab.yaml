@@ -117,25 +117,15 @@
       }
       if (-not $veyonCli) { throw "veyon-cli not found. Set win_workman_veyon_cli_path." }
 
-      # veyon-cli writes Qt warnings on stderr: keep them out of the error stream.
-      function Invoke-VeyonCli([string[]]$CliArgs) {
-        $global:LASTEXITCODE = 0
-        $prev = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'
-        try { $out = @(& $veyonCli @CliArgs 2>&1 | ForEach-Object { "$_" }) }
-        finally { $ErrorActionPreference = $prev }
-        [pscustomobject]@{
-          Code  = $LASTEXITCODE
-          Lines = @($out | Where-Object { $_ -notmatch 'qt\.qpa|DPI awareness' })
-        }
-      }
+      {{ lookup('ansible.builtin.file', role_path ~ '/files/veyon_cli.ps1') }}
+
       function Assert-VeyonCli($r, [string]$what) {
-        if ($r.Code -ne 0) { throw "veyon-cli $what failed: $($r.Lines -join ' ')" }
+        if (-not $r.Ok) { throw "veyon-cli $what failed: $($r.Text)" }
       }
 
       $rootId = '00000000-0000-0000-0000-000000000000'
       function Get-NetworkObjects {
-        $r = Invoke-VeyonCli @('networkobjects', 'dump')
+        $r = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('networkobjects', 'dump')
         Assert-VeyonCli $r 'networkobjects dump'
         foreach ($line in $r.Lines) {
           if ($line -notmatch '^\|\s*[0-9a-fA-F]{8}-') { continue }
@@ -163,12 +153,12 @@
 
       $location = Get-Location (Get-NetworkObjects)
       if ($location -and $ForceReplace) {
-        Assert-VeyonCli (Invoke-VeyonCli @('networkobjects', 'remove', $location.Id)) "networkobjects remove $LabName"
+        Assert-VeyonCli (Invoke-VeyonCli -Cli $veyonCli -CliArgs @('networkobjects', 'remove', $location.Id)) "networkobjects remove $LabName"
         $location = $null
         $result.replaced = $true
       }
       if (-not $location) {
-        Assert-VeyonCli (Invoke-VeyonCli @('networkobjects', 'add', 'location', $LabName)) "networkobjects add location $LabName"
+        Assert-VeyonCli (Invoke-VeyonCli -Cli $veyonCli -CliArgs @('networkobjects', 'add', 'location', $LabName)) "networkobjects add location $LabName"
         $location = Get-Location (Get-NetworkObjects)
         if (-not $location) { throw "Veyon location '$LabName' not found after creating it" }
         $result.created = -not $result.replaced
@@ -179,7 +169,7 @@
         $key = Get-Key $o.Name $o.Host $o.Mac
         if ($desiredKeys.Contains($key) -and $kept.Add($key)) { continue }
         if ($desiredNames.Contains($o.Name) -or $kept.Contains($key) -or $Prune) {
-          Assert-VeyonCli (Invoke-VeyonCli @('networkobjects', 'remove', $o.Id)) "networkobjects remove $($o.Name)"
+          Assert-VeyonCli (Invoke-VeyonCli -Cli $veyonCli -CliArgs @('networkobjects', 'remove', $o.Id)) "networkobjects remove $($o.Name)"
           $result.removed += "$($o.Name) $($o.Host) $($o.Mac)"
         } else {
           $result.unmanaged += "$($o.Name) $($o.Host) $($o.Mac)"
@@ -189,7 +179,7 @@
       $missing = @($desired | Where-Object { -not $kept.Contains($_.Key) })
       if ($missing.Count -gt 0) {
         Set-Content -LiteralPath $MissingPath -Encoding Ascii -Value @($missing | ForEach-Object { '{0};{1};{2}' -f $_.Name, $_.Host, $_.Mac })
-        $r = Invoke-VeyonCli @('networkobjects', 'import', $MissingPath, 'location', $LabName, 'format', '%name%;%host%;%mac%')
+        $r = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('networkobjects', 'import', $MissingPath, 'location', $LabName, 'format', '%name%;%host%;%mac%')
         Remove-Item -LiteralPath $MissingPath -Force -ErrorAction SilentlyContinue
         Assert-VeyonCli $r "networkobjects import into $LabName"
         $result.added = @($missing | ForEach-Object { "$($_.Name) $($_.Host) $($_.Mac)" })

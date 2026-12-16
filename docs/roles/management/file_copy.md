@@ -12,7 +12,7 @@ source confined to its own controller folder. No logoff needed.
 | Action | Does |
 |---|---|
 | `push` (default) | Copy the items to the host; files equal to the controller copy are not sent again |
-| `pull` | Fetch the items into `<pull_root>/<dest>/<host>/[<profile>/]<name>`; a source missing on a host is reported, not an error (a student may not have saved the file) |
+| `pull` | Fetch the items into `<pull_root>/<dest>/<host>/[<profile>/]<name>` (`<profile>` is `name.DOMAIN` when a local and a domain account of the same name are both selected); a source missing on a host is reported, not an error (a student may not have saved the file) |
 | `status` | Compare each destination with the controller copy: `match`, `differ` (with counts of missing/different files) or `missing`; published as the `win_workman_file_copy_status` fact; changes nothing |
 | `remove` | Delete what `push` created (below) |
 | `on` / `off` | Aliases of `push` / `remove` |

@@ -4,7 +4,7 @@
   at the root of the installation media. In the specialize pass, as SYSTEM and before
   any logon, it runs C:\Windows\Setup\Scripts\win_workman\setup.ps1, copied there from
   sources\$OEM$ of the same media, which sets up OpenSSH Server (ssh={{ win_workman_win_iso_ssh_mode }}).
-  Then OOBE creates the local administrator {{ win_workman_win_iso_user }}.
+  Then OOBE creates the local administrator {{ win_workman_win_iso_user | e }}.
   It holds the account password: keep the ISO and the USB sticks made from it safe.
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
@@ -99,7 +99,7 @@
 {% endif %}
       <UserData>
         <AcceptEula>true</AcceptEula>
-        <FullName>{{ win_workman_win_iso_user }}</FullName>
+        <FullName>{{ win_workman_win_iso_user | e }}</FullName>
         <Organization>{{ win_workman_win_iso_organization | e }}</Organization>
 {% if win_workman_win_iso_product_key | length > 0 %}
         <ProductKey>
@@ -112,7 +112,7 @@
   </settings>
   <settings pass="specialize">
     <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
-      <ComputerName>{{ win_workman_win_iso_computer_name }}</ComputerName>
+      <ComputerName>{{ win_workman_win_iso_computer_name | e }}</ComputerName>
       <TimeZone>{{ win_workman_win_iso_timezone }}</TimeZone>
     </component>
     <component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
@@ -158,8 +158,8 @@
       <UserAccounts>
         <LocalAccounts>
           <LocalAccount wcm:action="add">
-            <Name>{{ win_workman_win_iso_user }}</Name>
-            <DisplayName>{{ win_workman_win_iso_user }}</DisplayName>
+            <Name>{{ win_workman_win_iso_user | e }}</Name>
+            <DisplayName>{{ win_workman_win_iso_user | e }}</DisplayName>
             <Group>Administrators</Group>
             <Password>
               <Value>{{ win_workman_win_iso_password | e }}</Value>

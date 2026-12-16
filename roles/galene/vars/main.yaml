@@ -89,6 +89,27 @@ win_workman_galene_client_url: >-
   http://{{ win_workman_galene_master_address }}:{{ win_workman_galene_http_port
   }}{{ win_workman_galene_group_path }}?token={{ win_workman_galene_client_token }}
 
+# On the master: the hosts of the clients group whose master is this host. Their
+# win_workman_galene_master_host from the inventory when set there, else the
+# default rule (defaults/main.yaml) applied to their groups.
+win_workman_galene_clients: >-
+  {%- set out = [] -%}
+  {%- for c in groups[win_workman_galene_clients_group] | default([]) -%}
+  {%-   if hostvars[c].win_workman_galene_master_host is defined -%}
+  {%-     set m = hostvars[c].win_workman_galene_master_host -%}
+  {%-   else -%}
+  {%-     set found = [] -%}
+  {%-     for g in hostvars[c].group_names -%}
+  {%-       set t = groups[g] | intersect(groups['teachers'] | default([])) -%}
+  {%-       if t | length == 1 -%}{%- set _ = found.append(t[0]) -%}{%- endif -%}
+  {%-     endfor -%}
+  {%-     set found = (found | unique) if (found | length > 0) else (groups['teachers'] | default([])) -%}
+  {%-     set m = (found | first) if (found | length == 1) else '' -%}
+  {%-   endif -%}
+  {%-   if m == inventory_hostname -%}{%- set _ = out.append(c) -%}{%- endif -%}
+  {%- endfor -%}
+  {{ out }}
+
 # Tokens derived from the secret (tasks/secret.yaml): the master's has op, the
 # clients' carry only the host name.
 win_workman_galene_master_token: "{{ ((win_workman_galene_secret ~ '-master') | hash('sha256'))[:32] }}"

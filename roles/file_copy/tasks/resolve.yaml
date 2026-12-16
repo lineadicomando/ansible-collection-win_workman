@@ -5,6 +5,8 @@
 # default (value missing or hive unreadable), profile, or absolute. Depth is
 # the number of folders the item path adds below the profile folder (0 for an
 # absolute path): the ones remove may delete once they are empty.
+# Profile is the account name, Name.Domain when the item selects a local and
+# a domain account of the same name.
 # Index points into win_workman_file_copy_list. Path is the item field named by
 # win_workman_file_copy_path_field (dest for push, src for pull), absolute when
 # the item has no profile, relative to the profile folder otherwise.
@@ -154,6 +156,10 @@
         if (@($path -split '[\\/]+') -contains '..') {
           throw "file_copy: $label - '..' is not allowed in $Field"
         }
+        # '.' segments add no folder: dropped, so Depth never climbs above
+        # the folders the path really adds (remove would delete the Desktop).
+        $segments = @($path -split '[\\/]+' | Where-Object { $_ -and $_ -ne '.' })
+        $path = $segments -join '\'
 
         $folderKey = 'desktop'
         if ($item['folder']) { $folderKey = $item['folder'].ToString().ToLower() }
@@ -176,6 +182,14 @@
         }
         if ($item['include_default'] -and $defaultProfile) { $selected += $defaultProfile }
 
+        # A local and a domain account of the same name are two profiles:
+        # both get Name.Domain (the Windows convention for profile folders),
+        # so pull writes them to separate folders.
+        $nameCount = @{}
+        foreach ($userProfile in ($selected | Sort-Object LocalPath -Unique)) {
+          $nameCount[$userProfile.Name] = 1 + [int]$nameCount[$userProfile.Name]
+        }
+
         $seen = @{}
         foreach ($userProfile in $selected) {
           if ($seen.ContainsKey($userProfile.LocalPath)) { continue }
@@ -185,10 +199,10 @@
           if ($path) { $full = Join-Path $base $path.Replace('/', '\') }
           $targets += [pscustomobject]@{
             Index   = $i
-            Profile = $userProfile.Name
+            Profile = $(if ($nameCount[$userProfile.Name] -gt 1 -and $userProfile.Domain) { "$($userProfile.Name).$($userProfile.Domain)" } else { $userProfile.Name })
             Path    = $full.TrimEnd('\')
             Source  = $folderSource["$($userProfile.LocalPath)|$folderKey"]
-            Depth   = @($path -split '[\\/]+' | Where-Object { $_ }).Count
+            Depth   = $segments.Count
           }
         }
       }

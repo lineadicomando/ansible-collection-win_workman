@@ -74,7 +74,7 @@
           'username': win_workman_galene_master_username,
           'permissions': ['op', 'present', 'message'],
           'expires': win_workman_galene_token_expires} | to_json }}
-      {% for client in groups[win_workman_galene_clients_group] | default([]) %}
+      {% for client in win_workman_galene_clients %}
       {{ {'token': ((win_workman_galene_secret ~ '-' ~ client) | hash('sha256'))[:32],
           'group': win_workman_galene_group, 'username': client, 'permissions': [],
           'expires': win_workman_galene_token_expires} | to_json }}

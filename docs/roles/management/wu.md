@@ -163,7 +163,7 @@ failed. `wu-sync_ui` runs `UsoClient StartInteractiveScan` in the logged-on user
 through a temporary scheduled task and waits up to `win_workman_wu_sync_ui_timeout` for a
 newer `LastSearchSuccessDate`; `StartScan` from SSH or SYSTEM and the *Schedule Scan*
 task record no scan. With nobody logged on the host is skipped (the next automatic scan
-fixes the store). Fact `win_workman_wu_sync_ui`: `user`, `before`, `after`, `synced`,
+fixes the store). Fact `win_workman_wu_sync_ui_result`: `user`, `before`, `after`, `synced`,
 `skipped`, `message`; the stand-alone action fails when no new scan shows up.
 
 ## reset

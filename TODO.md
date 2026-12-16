@@ -17,7 +17,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P2 | Review 2026-12: known-case failures (pinned `product_id` of `sketchup2026`, AutoCAD, `bundle_parts_off`, Veyon `config`, `file_copy`, `galene`, `win_iso`, …) | [review-2026-12](docs/todo/review-2026-12.md) | Package faults in batches, each tested on a test VM |
+| P2 | Review 2026-12: known-case failures (pinned `product_id` of `sketchup2026`, AutoCAD `act_off`, `secure_dir` not exercised) | [review-2026-12](docs/todo/review-2026-12.md) | `sketchup2026`: is the bundle key stable across releases (SketchUp on a VM) |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump zed 1.29.3 → upstream latest (1.32.0 on 2026-12-15) and test it as the upgrade on a VM with 1.29.3 |
@@ -29,7 +29,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P2 | Defects found reading the code: wrong results with no error (`display_scale-set-100`, `vcredist14-off`, …) | [code-defects](docs/todo/code-defects.md) | Fix and test one at a time, `display_scale` first |
 | P3 | `vlc-rm-data`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | Second target of `vlc-rm`, reusing the Recent and jump list part of `rm_history.yaml` |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
-| P3 | veyon `config`: a crashing `veyon-cli` export reads as a missing key | [package-workflow](docs/todo/package-workflow.md) | Check the exported file, not `$LASTEXITCODE`, in `import_keys.yaml`; only if a 4.10.x lab needs it |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed; choose vendor uninstaller fallback or an `info` warning |
 | P3 | `usr`: fewer round trips in `usr-on` | [usr](docs/todo/usr.md) | Fewer remote tasks: agent as a parameter with a hash check, no payload `win_file` (list in the entry) |
 | P3 | `usr`: test several policies at once | [usr](docs/todo/usr.md) | Blocked on a second `usr` role |

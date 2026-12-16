@@ -38,12 +38,17 @@
       $kind       = "{{ 'private' if (win_workman_veyon_master | bool) else 'public' }}"
       $ref        = "{{ win_workman_veyon_keypairs_dir | basename }}/$kind"
       $exportPath = "{{ win_workman_veyon_remote_key_dir }}\check_key.pem"
+
+      {{ lookup('ansible.builtin.file', role_path ~ '/files/veyon_cli.ps1') }}
+
       Remove-Item -LiteralPath $exportPath -Force -ErrorAction SilentlyContinue
-      $global:LASTEXITCODE = 0
-      & $veyonCli authkeys export $ref $exportPath 2>&1 | Out-Null
+      $r = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('authkeys', 'export', $ref, $exportPath)
+      # A key exported, whatever the exit code: the PEM file is there.
+      $pem = (Test-Path -LiteralPath $exportPath) -and
+             ((Get-Content -LiteralPath $exportPath -TotalCount 1) -match '^-----BEGIN ')
       $Ansible.Changed = $false
       $Ansible.Result = @{
-        exported = ($LASTEXITCODE -eq 0) -and (Test-Path -LiteralPath $exportPath)
+        exported = $r.Ok -and $pem
         path     = $exportPath
       }
   register: win_workman_veyon_export_result
@@ -55,36 +60,21 @@
   when: win_workman_veyon_export_result.result.exported
   no_log: "{{ win_workman_veyon_no_log | bool }}"
 
-- name: Write installed key to temp file on controller
-  ansible.builtin.copy:
-    content: "{{ win_workman_veyon_exported_key_slurp.content | b64decode }}"
-    dest: "/tmp/veyon_check_{{ inventory_hostname }}.pem"
-    mode: "0600"
-  delegate_to: localhost
-  when: win_workman_veyon_export_result.result.exported
-  no_log: "{{ win_workman_veyon_no_log | bool }}"
-
+# The exported key goes to openssl on stdin: no copy on the controller's disk.
 - name: Compute installed key fingerprint on controller
   ansible.builtin.shell:
     cmd: >-
       set -o pipefail &&
       openssl pkey {{ '-pubin' if not (win_workman_veyon_master | bool) else '' }}
-      -in /tmp/veyon_check_{{ inventory_hostname }}.pem
       -pubout -outform DER |
       openssl dgst -sha256 -hex
     executable: /bin/bash
+    stdin: "{{ win_workman_veyon_exported_key_slurp.content | b64decode }}"
   delegate_to: localhost
   changed_when: false
   register: win_workman_veyon_installed_fp_result
   when: win_workman_veyon_export_result.result.exported
   no_log: "{{ win_workman_veyon_no_log | bool }}"
-
-- name: Remove temp installed key file from controller
-  ansible.builtin.file:
-    path: "/tmp/veyon_check_{{ inventory_hostname }}.pem"
-    state: absent
-  delegate_to: localhost
-  when: win_workman_veyon_export_result.result.exported
 
 - name: Set import needed flag
   ansible.builtin.set_fact:
@@ -99,17 +89,9 @@
         )
       }}
 
-- name: Delete existing Veyon key if mismatched
-  ansible.windows.win_powershell:
-    script: |
-      $veyonCli = "{{ win_workman_veyon_cli_resolved.result.path }}"
-      $ref      = "{{ win_workman_veyon_keypairs_dir | basename }}/{{ 'private' if (win_workman_veyon_master | bool) else 'public' }}"
-      $out = (& $veyonCli authkeys delete $ref 2>&1 | Out-String).Trim()
-      if ($LASTEXITCODE -ne 0) { throw "Delete failed for '$ref': $out" }
-  when:
-    - win_workman_veyon_import_needed | bool
-    - win_workman_veyon_export_result.result.exported
-
+# authkeys import refuses an existing key: a mismatched one is deleted first,
+# and put back from the copy just exported if the new one does not import, so
+# the host never stays without a key.
 - name: Import Veyon key
   ansible.windows.win_powershell:
     script: |
@@ -117,8 +99,24 @@
       $kind       = "{{ 'private' if (win_workman_veyon_master | bool) else 'public' }}"
       $ref        = "{{ win_workman_veyon_keypairs_dir | basename }}/$kind"
       $stagedPath = "{{ win_workman_veyon_remote_key_dir }}\${kind}_key.pem"
-      $out = (& $veyonCli authkeys import $ref $stagedPath 2>&1 | Out-String).Trim()
-      if ($LASTEXITCODE -ne 0) { throw "Import failed for '$ref': $out" }
+      $oldPath    = "{{ win_workman_veyon_export_result.result.path }}"
+      $hadOld     = [bool]::Parse('{{ win_workman_veyon_export_result.result.exported | bool }}')
+
+      {{ lookup('ansible.builtin.file', role_path ~ '/files/veyon_cli.ps1') }}
+
+      if ($hadOld) {
+        $r = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('authkeys', 'delete', $ref)
+        if (-not $r.Ok) { throw "Delete failed for '$ref': $($r.Text)" }
+      }
+      $r = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('authkeys', 'import', $ref, $stagedPath)
+      if (-not $r.Ok) {
+        $restored = ''
+        if ($hadOld) {
+          $back = Invoke-VeyonCli -Cli $veyonCli -CliArgs @('authkeys', 'import', $ref, $oldPath)
+          $restored = if ($back.Ok) { ' (previous key restored)' } else { " (previous key NOT restored: $($back.Text))" }
+        }
+        throw "Import failed for '$ref': $($r.Text)$restored"
+      }
   when: win_workman_veyon_import_needed | bool
   no_log: "{{ win_workman_veyon_no_log | bool }}"
   notify: Restart Veyon Service

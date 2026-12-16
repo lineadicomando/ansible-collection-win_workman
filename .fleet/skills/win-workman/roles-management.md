@@ -92,8 +92,8 @@ Notes: Pass the items as extra_vars of run_tasks, e.g. {"win_workman_file_copy_i
 - `galene-build`: Only download the source and WinSW and build galene.exe on the controller
 Variables:
 - `win_workman_galene_master` bool (default `False`): This host runs the server (teacher PC); same as the master task argument
-- `win_workman_galene_master_host` str (default `first host of the teachers group`): Inventory host the client shortcuts point to
-- `win_workman_galene_clients_group` str (default `students`): Inventory group whose hosts get a token on the master
+- `win_workman_galene_master_host` str (default `the teacher sharing a lab group with the host, else the only teacher`): Inventory host the client shortcuts point to
+- `win_workman_galene_clients_group` str (default `students`): Inventory group of the clients; the master writes a token for those whose master it is
 - `win_workman_galene_group` str (default `lab`): Galène group (room) name
 - `win_workman_galene_group_display_name` str (default `Ascolto docente`): Room title shown in the client
 - `win_workman_galene_max_clients` int (default `60`): Maximum clients in the room

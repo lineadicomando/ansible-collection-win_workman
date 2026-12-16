@@ -104,7 +104,7 @@ run.
 | `win_workman_win_iso_editions` | `[Core, Professional, Education, ProfessionalEducation]` | editions kept (edition ID, name or index); empty keeps all |
 | `win_workman_win_iso_image` | `""` | edition installed without asking (index in the output, name or ID); empty: Setup asks or uses the firmware key's |
 | `win_workman_win_iso_product_key` | `""` | key for PCs without one in the firmware |
-| `win_workman_win_iso_wipe_disk` | `false` | erase disk 0 without asking |
+| `win_workman_win_iso_wipe_disk` | `false` | erase disk 0 without asking and write a GPT layout (EFI, MSR, Windows): UEFI PCs only; on a BIOS PC Setup refuses the disk, leave it `false` |
 | `win_workman_win_iso_bypass_requirements` | `true` | lift the TPM, Secure Boot and RAM checks |
 | `win_workman_win_iso_prevent_bitlocker` | `true` | no automatic device encryption |
 | `win_workman_win_iso_computer_name` | `*` | `*` is random |

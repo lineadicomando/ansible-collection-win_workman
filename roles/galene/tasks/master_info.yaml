@@ -16,7 +16,7 @@
       UdpPort: "{{ win_workman_galene_udp_port | int }}"
       Version: "{{ win_workman_galene_version }}"
       Rules: "{{ win_workman_galene_rules | map(attribute='name') | list }}"
-      ExpectedTokens: "{{ (groups[win_workman_galene_clients_group] | default([]) | length) + 1 }}"
+      ExpectedTokens: "{{ (win_workman_galene_clients | length) + 1 }}"
       MbitPerClient: 2.5
     script: |
       param(

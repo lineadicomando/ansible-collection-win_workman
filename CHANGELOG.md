@@ -5,6 +5,16 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.27.0** — `galene`: the default `win_workman_galene_master_host` is the one
+  host of `teachers` sharing a lab group with the client (else the only teacher), no
+  longer the first teacher of the inventory; the master writes tokens only for the
+  clients whose master it is, and a client outside `win_workman_galene_clients_group`
+  fails. With several labs, run `galene-on-master` again on each teacher. Set
+  `win_workman_galene_master_host` in the inventory, not as a play variable. `wu-sync_ui`
+  leaves its result in `win_workman_wu_sync_ui_result` (it overwrote the boolean
+  `win_workman_wu_sync_ui`). `file_copy-pull` writes a local and a domain account of
+  the same name to `name.DOMAIN` folders. `win_iso` `wipe_disk: true` is for UEFI PCs
+  only (as before; now documented).
 - **v0.25.0** — SSH only: the dispatcher refuses `ansible_connection` other than `ssh`
   (WinRM and PSRP were never tested and are no longer supported). The port watched by
   `restart`, `shutdown` and `wol` is `ansible_port`, else 22.

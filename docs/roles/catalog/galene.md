@@ -24,8 +24,8 @@ A host is the master with the `master` argument (`galene-on-master`,
 | Variable | Default | Meaning |
 |---|---|---|
 | `win_workman_galene_master` | `false` | This host is the master (same as the `master` argument) |
-| `win_workman_galene_master_host` | first host of `teachers` | Inventory host the client shortcuts point to (its `ansible_host`, else its name) |
-| `win_workman_galene_clients_group` | `students` | Group whose hosts get a token on the master |
+| `win_workman_galene_master_host` | the teacher of the host's lab (below) | Inventory host the client shortcuts point to (its `ansible_host`, else its name) |
+| `win_workman_galene_clients_group` | `students` | Group of the clients: those whose master is this host get a token on it |
 | `win_workman_galene_group` | `lab` | Galène group (room) |
 | `win_workman_galene_group_display_name` | `Ascolto docente` | Room title shown in the client |
 | `win_workman_galene_max_clients` | `60` | Maximum clients in the room |
@@ -62,8 +62,13 @@ browsers treat as a secure context, so screen and audio sharing work over plain 
 master on another PC would need HTTPS with a certificate the teacher's browser trusts,
 and the role does not manage that. `-turn ""` disables the built-in TURN server.
 
-Set `win_workman_galene_master_host` in the group_vars of labs without a `teachers`
-group: a client fails when it is empty or names the client itself.
+The default master of a host is the one host of `teachers` that shares a group holding a
+single teacher with it (its lab group), else the only host of `teachers`; with several
+labs it is never another lab's teacher. When that finds none or more than one, set
+`win_workman_galene_master_host` in the group_vars of the lab (in the inventory, not as a
+play variable: the master reads it from its clients' hostvars). A client fails when the
+master is empty or names the client itself, and when it is not in
+`win_workman_galene_clients_group` (the master would have no token for it).
 
 ### Access tokens
 
@@ -74,7 +79,7 @@ parallel hosts cannot create two), so tokens are the same on every run:
 
 - the master's token has `op`, `present` and `message` and joins as
   `win_workman_galene_master_username`;
-- each host of `win_workman_galene_clients_group` gets its own token with no
+- each host of `win_workman_galene_clients_group` whose master it is gets its own token with no
   permissions, so it can only watch and listen, and joins with its host name, which
   the teacher sees in the user list.
 

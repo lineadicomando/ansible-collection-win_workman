@@ -66,10 +66,17 @@ upstream in 4.11.4 (veyon/veyon#1184, #1189, #1195).
 3. **Authentication method**: `veyon-cli config set Authentication/Method` to key
    file, unless already set.
 4. **Import**: exports the installed key, compares SHA-256 fingerprints on the
-   controller and deletes and re-imports only when missing or different.
+   controller (the key goes to `openssl` on stdin, never to a file there) and deletes
+   and re-imports only when missing or different; when the new key does not import,
+   the previous one is imported back before the task fails.
 5. **Lab locations** (master with `win_workman_veyon_labs` set), below.
-6. **Clean up** the staged key files. A changed method, key or location restarts
-   `VeyonService`.
+6. **Clean up** the staged and exported key files, also when a step fails. A changed
+   method, key or location restarts `VeyonService`.
+
+`veyon-cli` exits with `0xC0000005` after every command, successful ones included
+(4.10.0, and 4.11.5 over SSH): the role ignores the exit code and reads the status line
+it prints (`[OK]`), the exported PEM file, or the value read back
+(`roles/veyon/files/veyon_cli.ps1`).
 
 The master/agent split in `config` follows `win_workman_veyon_master` only, not the
 `master` task argument: set the variable on the teacher PC.

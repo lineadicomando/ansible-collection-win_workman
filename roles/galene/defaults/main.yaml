@@ -6,11 +6,24 @@
 win_workman_galene_master: false
 
 # Inventory host the client shortcuts point to. Its ansible_host is used in the
-# URL, the host name when it has none.
-win_workman_galene_master_host: "{{ groups['teachers'] | default([]) | first | default('') }}"
+# URL, the host name when it has none. Default: the one host of 'teachers' that
+# shares a group holding a single teacher with this host (its lab group), else
+# the only host of 'teachers'; empty when that leaves none or more than one, so
+# a multi-lab inventory never points a lab at another lab's teacher.
+# Set it in the inventory (group_vars of the lab), not as a play variable: the
+# master reads it from the hostvars of its clients to know whose tokens to write.
+win_workman_galene_master_host: >-
+  {%- set found = [] -%}
+  {%- for g in group_names -%}
+  {%-   set t = groups[g] | intersect(groups['teachers'] | default([])) -%}
+  {%-   if t | length == 1 -%}{%- set _ = found.append(t[0]) -%}{%- endif -%}
+  {%- endfor -%}
+  {%- set teachers = groups['teachers'] | default([]) -%}
+  {%- set found = (found | unique) if (found | length > 0) else teachers -%}
+  {{ (found | first) if (found | length == 1) else '' }}
 
-# Inventory group whose hosts get a token on the master: each one joins with its
-# own host name and can only watch and listen.
+# Inventory group of the clients: each one whose master is this host gets a
+# token on it, joins with its own host name and can only watch and listen.
 win_workman_galene_clients_group: students
 
 # Galène group (room) and its title in the client.

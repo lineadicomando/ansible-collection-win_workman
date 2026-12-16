@@ -21,18 +21,6 @@ wait is load-bearing: NSIS uninstallers copy themselves to `%TEMP%` and the laun
 process exits at once (`b1ce531`, the Dev-C++ roles). So: add the option with the
 job-object wait as default, and switch it off per role only where a hang is observed.
 
-## veyon `config`: a crashing `veyon-cli` export reads as a missing key
-
-**Priority:** P3 — 4.10.x only; matters while a lab still runs it  
-**Status:** found 2026-09-28; not reproduced on 4.11.2 and 4.11.3; code unchanged
-(checked 2026-12-15)
-
-`roles/veyon/tasks/import_keys.yaml:46` decides a key is installed when
-`$LASTEXITCODE -eq 0` and the exported file exists. On 4.10.0 the export succeeds then
-crashes on exit (`0xC0000005`), so the key reads as missing and the import fails with
-"one or more key files already exist". Drop the exit-code test, keep the file (plus
-the fingerprint). Fix only if a 4.10.x lab needs `config` before being upgraded.
-
 ## `version_file`: a program found only that way cannot be removed
 
 **Priority:** P3 — chrome and edge only; the skip message tells the operator  
