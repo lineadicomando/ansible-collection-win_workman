@@ -44,3 +44,9 @@ classic/network license.
   offline use is not detected and stays taken until it expires.
 - Run `unlicense` before `off`: whether the uninstaller removes `SketchUp.lic` is not
   verified. With both files gone, `off` leaves nothing under `C:\ProgramData\SketchUp`.
+- The uninstall key is the InstallShield Suite `SuiteId` of `Setup.xml`, inside the
+  `ISSetupStream` overlay after the last PE section; it can be read without a VM, with
+  HTTP Range requests (file headers, then `Setup.xml` only: XOR with the file name ^
+  `13 35 86 07` in 1024-byte blocks, then zlib). Checked 2026-12-16: the `SuiteId` is
+  the same in 26.1 and 26.2, the inner MSI ProductCodes differ, so `product_id` holds
+  across updates.

@@ -45,3 +45,9 @@ the registry is touched.
   Ansible always does, so it is unaffected.
 - PowerShell 7 keeps its own setting in `powershell.config.json` (default
   `RemoteSigned`): not managed.
+- Probing from Ansible what a user gets: Ansible starts PowerShell with Bypass through
+  `PSExecutionPolicyPreference`, which child processes inherit, and
+  `powershell -ExecutionPolicy Undefined` sets the Process scope to `Restricted` in
+  5.1 (a false negative). Remove `Env:PSExecutionPolicyPreference`, then start
+  `powershell.exe -NoProfile -EncodedCommand <base64>` with no policy flag; or read
+  the registry with `ps_policy-info`.

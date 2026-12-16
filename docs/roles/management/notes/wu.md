@@ -32,6 +32,26 @@ and the preview content ships in the next month's security cumulative. Setting
 not bring the feature update to `wu-run-upgrades`: it hid it from both searches until
 the policy was removed.
 
+On hardware Windows rates unsupported (TPM 1.2, an unsupported CPU: `RedReason CpuFms
+Tpm`) 26H2 is not offered even as optional, also with
+`AllowUpgradesWithUnsupportedTPMOrCPU=1`, and sometimes not on a green verdict either.
+The enablement package KB5121794 (a 173 KB `.msu` on Microsoft's CDN, not in the
+Update Catalog; needs KB5124010 or a later cumulative) moves 25H2 to 26H2 in 2–3
+minutes with one restart. The Enterprise Evaluation test VMs were not offered 26H2.
+
+## Metered connection
+
+A lab PC whose downloads never started (`0x80240034` in the history for weeks, BITS
+in TransientError on the transfer cost policy, Edge Update logging `download
+prohibited [Metered]` with `0x80040825`) had its Ethernet marked metered by hand:
+`HKLM\SOFTWARE\Microsoft\DusmSvc\Profiles\<InterfaceGuid>\*` `UserCost=2`. It looks
+like a damaged store; check the connection cost first. Fix: `UserCost=0`, restart
+`DusmSvc`, then `UsoClient StartScan`/`StartDownload` (the COM downloader from SSH gets
+`E_ACCESSDENIED`). To push Edge Update afterwards: delete `LastChecked` under
+`HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate` and start the scheduled task
+`MicrosoftEdgeUpdateTaskMachineUA` (`MicrosoftEdgeUpdate.exe /ua` from SSH runs in user
+mode and fails with `0x80070002`).
+
 ## sync_ui
 
 Seen on 27 PCs on 2026-11-02 after `wu-run-optional-updates`: Settings kept offering
