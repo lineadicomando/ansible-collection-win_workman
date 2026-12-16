@@ -38,7 +38,7 @@ DISM cmdlets).
 | Action | Does |
 |---|---|
 | `check` *(default)* | `CheckHealth`: reads the flag left by the last scan or repair, so it can be stale either way |
-| `scan` | `ScanHealth`, the real check; reports the state with the corruption counted in the summary written to `CBS.log` (total, payload files, components) |
+| `scan` | `ScanHealth`, the real check; reports the state with the corruption counted in the summary written to `CBS.log` (total, payload files, components) and the versions of the damaged components, with the source that may repair them |
 | `repair` | `ScanHealth`, then `RestoreHealth` only on a `Repairable` store; fails unless it reaches `Healthy` |
 
 | Variable | Default | Meaning |
@@ -82,10 +82,27 @@ error" of a failed module.
   the host's.
 - **Same version only.** DISM repairs a component only from a copy of the very same
   version: an image of the base build lacks what later cumulatives installed;
-  [`uup_wim`](uup_wim.md) builds one of the PC's build. A damaged component of a
-  superseded version still in the store has no source at all: `Missing replacement
-  payload` is expected, and `DISM /Online /Cleanup-Image /StartComponentCleanup` is the
-  remedy to try.
+  [`uup_wim`](uup_wim.md) builds one of the PC's build. The same version can be
+  **older than the build**: on 24H2, 25H2 and 26H2 the deep cleanup of Windows
+  (`Maint: Deepclean`) removes the checkpoint cumulative 26100.1742 and deletes files
+  still referenced, of components at 26100.1455–1742. `StartComponentCleanup` does
+  not remove those (installed packages still reference them), Windows Update does not
+  serve them, and only the 26100.1742 image repairs them (9 PCs out of 9).
+- **Which source.** `scan` names the versions of the damaged components
+  (`Versions`: version → files, read from the `CSI Payload Corrupt` lines of the
+  scan), flags those older than the build (`OlderThanBuild`, by revision: the three
+  releases share it) and suggests a source (`SuggestedSource`), a hint since the
+  role does not know the images at hand: `26100.1742` when all are 24H2 base
+  versions; `<build>, then 26100.1742` when recent and base files are both damaged,
+  two repairs in that order (the 1742 alone left inconsistent attributes on such a
+  PC); the host's build when none is older. E.g. `Image health: Repairable. Detected
+  corruption: 3 (payload: 3, in 2 components). 3 files of components older than the
+  build 26200.7462 (26100.1591, 26100.1742): an image of the host's build may not
+  repair them. Suggested source: 26100.1742.` A failed `repair` says the same of the
+  files no source had (`Missing`, from the `Missing replacement payload` lines).
+- **Scan after a reboot.** `ScanHealth` arms the automatic repair at the next boot
+  (`NonStart: Set pending store consistency check`); after a 26100.1742 repair, scan
+  again after the next automatic maintenance, which may run the deep cleanup again.
 - **`repair` runs as SYSTEM** (become `runas`): the Windows Update Agent refuses
   downloads to a network logon, so from the SSH user, even an administrator, every
   download fails with `0x80070005` and the repair with `0x800f0915`. A failed repair

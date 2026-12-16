@@ -19,7 +19,6 @@ its row and its section; when you touch one, update its **Status** line with the
 | P | Entry | File | Next step |
 |---|---|---|---|
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
-| P2 | `wim-scan`/`wim-repair`: versions of the damaged components and the source that fits | [wim](docs/todo/wim.md) | Parse the version from the `CSI Payload Corrupt` lines already matched; flag those older than the build |
 | P2 | `servicing_state`: pending consistency check, WU install, deep cleanup | [servicing](docs/todo/servicing.md) | Add `pending_check` from the CBS.log tail; check `IsBusy` from a network logon |
 | P2 | `wim-history`, then the `wu-run` report: what Windows did to the store (beyond the busy-retry line) | [servicing](docs/todo/servicing.md) | One CBS/CbsPersist parser (`.cab` included) in `pkg_utils/files/`; P1 if the deep cleanup deletes repaired files again |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
@@ -36,7 +35,6 @@ its row and its section; when you touch one, update its **Status** line with the
 | P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `optimize`: an analysis alone, without defragmenting HDDs | [management](docs/todo/management.md) | An action `optimize-analyze` (`Optimize-Volume -Analyze`), then the skills of win_edulab |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
-| P3 | `wim`: document which source repairs what | [wim](docs/todo/wim.md) | Docs of `wim` and `meta/mcp.yaml` (correct the `StartComponentCleanup` advice) |
 | P3 | Reboots from Veyon during servicing | [servicing](docs/todo/servicing.md) | A note in the `veyon` docs; look for a custom restart command |
 | P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` with an ISO holding `install.esd` on a VM; decide whether the folder form stays documented |
 | P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |

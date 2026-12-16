@@ -1,4 +1,4 @@
-# `wim`: repairs beside Windows servicing, and which source repairs what
+# `wim`: repairs beside Windows servicing
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
@@ -19,56 +19,12 @@ report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)
 - **Repaired by the 26100.1742 image alone** on 9 out of 9; Windows Update does not
   serve those base payloads, so a repair without a source cannot fix them.
 
-## `wim-scan`, `wim-repair`: the versions of the damaged components, and the source that fits
+## Open question: does the deep cleanup delete the repaired files again?
 
-**Priority:** P2 — three times out of three the right source was not the host's build;
-finding out took ad-hoc reads of CBS.log, which rotates meanwhile  
-**Status:** not started; re-checked 2026-12-16 at v0.30.0
+**Status:** waiting for the Fleet operator (due from about 2026-12-17)
 
-`roles/wim/tasks/act_scan.yaml` already matches `CSI Payload Corrupt (x)
-<component>\<file>` and keeps only the count of components; the component name
-carries its version (`amd64_…_31bf3856ad364e35_10.0.26100.1591_none_…`).
-
-What to change:
-
-1. In the result of scan (check does not read CBS.log; adding it there is new parsing):
-   `Versions` (version → number of files) and the host build; in the message, e.g. `… 2
-   files of components older than the build (26100.1742, 26100.1455): an image of the
-   host's build will not repair them.`
-2. `OlderThanBuild: true` when a damaged component is older than the build.
-3. A suggested source, as a hint (the role does not know the images in the storage):
-   all versions ≤ 26100.1742 → `SuggestedSource: 26100.1742`; recent and base together
-   → the two steps of the next entry, in that order.
-4. `wim-repair` failing on `Missing replacement payload`: the same list in the message,
-   from the `Get-CbsEvidence` lines (`act_repair.yaml`).
-
-Test on a VM (throw-away snapshot): delete a payload of a base component in WinSxS
-(take ownership) and one of a recent component; the scan lists both versions and flags
-the old one.
-
-## `wim`: document which source repairs what
-
-**Priority:** P3 — documentation  
-**Status:** partly done: `system-tools.md` and `roles/wim/meta/mcp.yaml` say DISM needs
-a copy of the very same version (checked 2026-12-16); the rest is missing
-
-In `docs/roles/management/system-tools.md` (section `wim`) and
-`roles/wim/meta/mcp.yaml`:
-
-- The same version can be **older than the build** (24H2 base: 26100.1742). Qualify
-  the paragraph that offers `StartComponentCleanup` as the remedy for a damaged
-  component older than the build: a base-version component still referenced by
-  installed packages is not removed by it, and the 1742 image repairs it.
-- Two steps when recent and base files are both missing: the host's build, then
-  26100.1742. Never the 1742 alone in that case (on 2026-12-05 it left inconsistent
-  attributes, reported again after the automatic repair). Base files only: 1742 alone.
-- ScanHealth arms the automatic repair: run `wim-scan` **after a reboot**, and after a
-  1742 repair again after the next automatic maintenance.
-- Windows Update does not serve the 26100.1742 base payloads.
-- Optional: an example that removes a source copied to the host also when the repair
-  fails (an `always`); the project's `maint_wim_repair.yaml` still lacks it.
-
-**Open question:** does the next deep cleanup delete the repaired 1742 files again?
-Read `wim-scan` on the repaired PCs after a CbsTask session with `Maint: Deepclean`
-(due from about 2026-12-17; ask the Fleet operator). If they go again, the entry above
-and `wim-history` in [servicing](servicing.md) become P1.
+`wim-scan` now names the versions of the damaged components and suggests the source
+(done 2026-12-16; docs: the `wim` section of `system-tools.md`). Still open: read
+`wim-scan` on the PCs repaired with the 26100.1742 image after a CbsTask session with
+`Maint: Deepclean`. If the files go again, `wim-history` in
+[servicing](servicing.md) becomes P1.

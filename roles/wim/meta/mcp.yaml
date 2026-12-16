@@ -2,7 +2,7 @@
 display_name: Windows Image (DISM)
 custom_actions:
   - name: scan
-    description: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected
+    description: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected, the versions of the damaged components (Versions, OlderThanBuild) and the image that may repair them (SuggestedSource, a hint)
   - name: check
     description: Default. Check whether the component store is repairable (DISM /CheckHealth), from the flag left by the last scan or repair
   - name: repair
@@ -48,4 +48,10 @@ defaults:
     type: bool
     default: true
     description: With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
-notes: "Does not install software. Typical sequence: check → scan → repair. The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version."
+notes: >-
+  Does not install software. Typical sequence: check → scan → repair. The source path is
+  local to the host: no UNC paths. DISM repairs a component only from a copy in the very
+  same version, which may be older than the build: damaged 24H2 base components
+  (26100.1455-1742, removed by the deep cleanup of Windows) need the 26100.1742 image,
+  not StartComponentCleanup nor Windows Update; recent and base together: the host build
+  image, then 26100.1742.

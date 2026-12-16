@@ -49,6 +49,8 @@
         [string]$Edition = ''
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/files/cbs_corrupt.ps1') }}
+
       $Ansible.Changed = $false
       $Ansible.Failed  = $false
       $Ansible.Result  = @{}
@@ -121,10 +123,9 @@
         }
       }
 
-      # What CBS logged after $Offset that explains a failed repair: the
-      # outcome of each download from Windows Update and the payloads no
-      # source had. CBS.log is open for writing, hence the shared read.
-      function Get-CbsEvidence([long]$Offset) {
+      # What CBS logged after $Offset, the start of RestoreHealth. CBS.log is
+      # open for writing, hence the shared read.
+      function Read-CbsTail([long]$Offset) {
         $path = Join-Path $env:SystemRoot 'Logs\CBS\CBS.log'
         try {
           $stream = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
@@ -136,12 +137,35 @@
             $stream.Dispose()
           }
         } catch {
-          return @("CBS.log not readable: $($_.Exception.Message)")
+          return @{ Lines = @(); Error = "CBS.log not readable: $($_.Exception.Message)" }
         }
-        $lines = @($text -split "`r?`n" | Where-Object {
+        return @{ Lines = @($text -split "`r?`n"); Error = $null }
+      }
+
+      # What explains a failed repair: the outcome of each download from Windows
+      # Update and the payloads no source had, with their versions (Missing:
+      # version -> files, and the source that may have them)
+      function Get-CbsEvidence([long]$Offset) {
+        $tail = Read-CbsTail $Offset
+        if ($tail.Error) {
+          return @{ Lines = @($tail.Error); Missing = $null }
+        }
+        $lines = @($tail.Lines | Where-Object {
           $_ -match 'download results|Missing replacement payload|Failed to run Detect and repair|hrStatus'
         } | ForEach-Object { ($_ -replace '^\S+ \S+, \w+\s+(CBS|CSI)?\s*', '').Trim() } | Select-Object -Unique)
-        return @($lines | Select-Object -Last 10)
+        $missing = $null
+        $files = @(Get-WinWorkmanMissingPayloadFiles -Lines $tail.Lines)
+        if ($files.Count -gt 0) {
+          $missing = Get-WinWorkmanCorruptSummary -Files $files
+          $missing['Files'] = $files.Count
+        }
+        return @{ Lines = @($lines | Select-Object -Last 10); Missing = $missing }
+      }
+
+      # The sentence a failed repair adds for the payloads no source had
+      function Format-Missing($Missing) {
+        if (-not $Missing) { return '' }
+        return " No source for $($Missing.Files) files.$($Missing.Text)"
       }
 
       # Mounts the ISO and picks the image of the edition: an index, an image
@@ -260,14 +284,16 @@
               }
             } else {
               $Ansible.Failed = $true
+              $evidence = Get-CbsEvidence $cbsOffset
               $Ansible.Result = @{
                 Status       = 'RepairFailed'
-                Message      = "Image health: Repairable. RestoreHealth did not reach Healthy (state: $restoreState).$note"
+                Message      = "Image health: Repairable. RestoreHealth did not reach Healthy (state: $restoreState).$note$(Format-Missing $evidence.Missing)"
                 Source       = $Source
                 Image        = $image
                 ScanState    = $healthState
                 RestoreState = $restoreState
-                Cbs          = @(Get-CbsEvidence $cbsOffset)
+                Cbs          = $evidence.Lines
+                Missing      = $evidence.Missing
                 ScanRaw      = $scan
                 RestoreRaw   = $restore
               }
@@ -304,15 +330,16 @@
         $Ansible.Failed = $true
         $err = $_.Exception
         $hresult = '0x{0:X8}' -f $err.HResult
-        $cbs = @()
-        if ($null -ne $cbsOffset) { $cbs = @(Get-CbsEvidence $cbsOffset) }
+        $evidence = @{ Lines = @(); Missing = $null }
+        if ($null -ne $cbsOffset) { $evidence = Get-CbsEvidence $cbsOffset }
         $Ansible.Result = @{
           Status  = 'Error'
-          Message = "Repair-WindowsImage failed ($hresult): $($err.Message)$note"
+          Message = "Repair-WindowsImage failed ($hresult): $($err.Message)$note$(Format-Missing $evidence.Missing)"
           HResult = $hresult
           Source  = $Source
           Image   = $image
-          Cbs     = $cbs
+          Cbs     = $evidence.Lines
+          Missing = $evidence.Missing
         }
       } finally {
         if ($mounted) {

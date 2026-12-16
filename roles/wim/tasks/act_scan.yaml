@@ -7,6 +7,8 @@
         [bool]$FailOnRepairable = $true
       )
 
+      {{ lookup('ansible.builtin.file', role_path ~ '/files/cbs_corrupt.ps1') }}
+
       $Ansible.Changed = $false
       $Ansible.Failed  = $false
       $Ansible.Result  = @{}
@@ -25,6 +27,7 @@
         $detected   = $null
         $payload    = $null
         $components = $null
+        $summary    = $null
         $logFile    = Join-Path $env:windir 'Logs\CBS\CBS.log'
         if (Test-Path -Path $logFile) {
           $lines = @(Select-String -Path $logFile `
@@ -41,9 +44,11 @@
             $payload = [int]$csi.Matches[0].Groups[1].Value
           }
           if ($null -ne $detected) {
-            $components = @($lines | Where-Object { $_.Line -match 'CSI Payload Corrupt\s+\(' } |
-              ForEach-Object { ($_.Matches[0].Groups[1].Value -split '\\')[0] } |
-              Sort-Object -Unique).Count
+            $files = @(Get-WinWorkmanCorruptFiles -Lines @($lines | ForEach-Object { $_.Line }))
+            $components = @($files | ForEach-Object { $_.Component } | Sort-Object -Unique).Count
+            if ($files.Count -gt 0) {
+              $summary = Get-WinWorkmanCorruptSummary -Files $files
+            }
           }
         }
 
@@ -55,6 +60,26 @@
           }
           $counts += '.'
         }
+        if ($summary) {
+          $counts += $summary.Text
+        }
+
+        # What CBS.log says, beside the state: how much, and the versions of the
+        # damaged components (an image repairs only its own versions)
+        $details = @{
+          Detected        = $detected
+          Payload         = $payload
+          Components      = $components
+          Versions        = $null
+          HostBuild       = $null
+          OlderThanBuild  = $false
+          SuggestedSource = $null
+        }
+        if ($summary) {
+          foreach ($key in 'Versions', 'HostBuild', 'OlderThanBuild', 'SuggestedSource') {
+            $details[$key] = $summary[$key]
+          }
+        }
 
         switch ($healthState) {
           'Healthy' {
@@ -63,11 +88,8 @@
               Status     = 'Healthy'
               Message    = "Image health: Healthy.$counts"
               ScanState  = $healthState
-              Detected   = $detected
-              Payload    = $payload
-              Components = $components
               ScanRaw    = $scan
-            }
+            } + $details
           }
           'Repairable' {
             $Ansible.Failed = $FailOnRepairable
@@ -75,11 +97,8 @@
               Status     = 'Repairable'
               Message    = "Image health: Repairable.$counts"
               ScanState  = $healthState
-              Detected   = $detected
-              Payload    = $payload
-              Components = $components
               ScanRaw    = $scan
-            }
+            } + $details
           }
           'NonRecoverable' {
             $Ansible.Failed = $true
@@ -87,11 +106,8 @@
               Status     = 'NonRecoverable'
               Message    = "Image health: NonRecoverable.$counts"
               ScanState  = $healthState
-              Detected   = $detected
-              Payload    = $payload
-              Components = $components
               ScanRaw    = $scan
-            }
+            } + $details
           }
           Default {
             $Ansible.Failed = $true

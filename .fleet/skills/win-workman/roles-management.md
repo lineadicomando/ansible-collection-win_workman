@@ -345,7 +345,7 @@ Notes: Does not install software; manages policy/registry only. Both actions log
 
 ### wim: Windows Image (DISM)
 
-- `wim-scan`: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected
+- `wim-scan`: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected, the versions of the damaged components (Versions, OlderThanBuild) and the image that may repair them (SuggestedSource, a hint)
 - `wim-check`: Default. Check whether the component store is repairable (DISM /CheckHealth), from the flag left by the last scan or repair
 - `wim-repair`: Repair the component store (DISM /RestoreHealth), from Windows Update or from a local source
 Variables:
@@ -358,7 +358,7 @@ Variables:
 - `win_workman_wim_repair_source` str: Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index, iso:C:\Temp\Win11.iso (mounted for the repair; edition from win_workman_wim_repair_edition) or a folder of components (a Windows directory or its WinSxS). Empty: Windows Update.
 - `win_workman_wim_repair_edition` str: With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
 - `win_workman_wim_repair_limit_access` bool (default `True`): With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
-Notes: Does not install software. Typical sequence: check → scan → repair. The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version.
+Notes: Does not install software. Typical sequence: check → scan → repair. The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version, which may be older than the build: damaged 24H2 base components (26100.1455-1742, removed by the deep cleanup of Windows) need the 26100.1742 image, not StartComponentCleanup nor Windows Update; recent and base together: the host build image, then 26100.1742.
 
 ### win_iso: Windows installation ISO
 
