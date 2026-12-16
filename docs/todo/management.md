@@ -5,7 +5,7 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## `wu-run`: retry paths not exercised on a host
 
 **Priority:** P2 — written in v0.14.0, only part of it seen working  
-**Status:** proposed 2026-12-09; download path done 2026-12-16 (v0.30.0)
+**Status:** proposed 2026-12-09; download path done 2026-12-16 (v0.30.0); events path tried 2026-12-16, not reached
 
 `run_retry.yaml` retries a failed round when WUA was busy (0x80240016, 0x80240035,
 0x8007139F, or a pending reboot) or a download failed (codes in
@@ -41,6 +41,23 @@ Test: on a VM from `baseline` with pending updates, start `wu-run`; once the fir
 round's `Install updates` is running (after `Download updates, ending a stalled
 download`), start a competing `UsoClient StartInstall`; check that the report shows
 `[failed 0x80240016]` read from the events and the retry line.
+
+Tried 2026-12-16 on a test VM from `baseline` (25H2 26200.6584), not reached:
+- round 1 failed again with "A reboot is required before more updates can be
+  installed" (no code): Windows staged the cumulative itself during the ~15 minutes
+  of the download, as in the earlier busy run. The busy path took it (restart, round
+  2 installed KB5143579 to 26200.10251, round 3 found nothing): the only install
+  window of the run was taken by Windows. A second `wu-run` found 0 updates (Windows
+  had installed the .NET and Defender updates left "not offered again" by itself);
+- the controller cannot time the competing install: the run log is written in
+  blocks, a `TASK [... Install updates ...]` header shows up with its result;
+- on the host, `Microsoft.Update.Installer` gives E_ACCESSDENIED from a network
+  logon; System event 43 (WindowsUpdateClient, installation started) is readable and
+  is a usable trigger, but it marks an install already under way.
+Next attempt needs Windows kept from installing on its own during the download
+and a competitor that holds the install when `win_updates` calls it: e.g. a
+SYSTEM scheduled task installing one small update through WUA, started when
+`download.ps1` ends on the host, from `baseline` with automatic updates held back.
 
 ## `autoshutdown`: implement the `nouser` mode
 
