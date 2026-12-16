@@ -3,38 +3,6 @@
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md). The cases are
 those of [wim](wim.md#context): read that context first.
 
-## `servicing_state`: the pending check, Windows Update installs, the deep cleanup
-
-**Priority:** P2 — three states that mattered in production and the probe cannot see  
-**Status:** proposed 2026-12-10; none of the three in the probe (checked 2026-12-16)
-
-`roles/pkg_utils/files/servicing_state.ps1` reads: an automatic repair open since boot
-(Setup 1013/1014), TiWorker over 2 minutes with CBS.log written in the last 5 (its
-`LastWriteTime` only), dism/DismHost/sfc, RebootPending and pending.xml. Each reason
-carries its start time, and the process ones (TiWorker, dism, sfc) their process; the
-automatic-repair one has no process name (add AutomaticCorruptionRepairTool). The probe
-also drives the busy retry of `wu-run` (`servicing_wait`).
-
-What to add, read-only:
-
-1. **`pending_check`**: the last `Set pending store consistency check` in CBS.log since
-   boot with no AutomaticCorruptionRepairTool session closed after it; read the tail
-   only (shared read, last ~2 MB). Reported apart like `reboot_pending`, not `busy`: the
-   next boot will start an automatic repair (a `wim-scan` arms it).
-2. **A Windows Update install in progress**: `Microsoft.Update.Installer.IsBusy`, or an
-   UpdateAgentLCU client open in CBS (a fresh install has no TiWorker older than 2
-   minutes; but see the `wu` field notes, `docs/roles/management/notes/wu.md`, *Failed
-   rounds tried again*: `servicing_wait` held ~11 min while another WUA client
-   installed). Check that the COM call works from a network logon (WUA refuses
-   downloads to one, see `wim` `act_repair.yaml`).
-3. **A deep cleanup in progress**: a CBS session of client CbsTask or Arbiter with
-   `Maint: Deepclean` or `Scavenge: Begin` and no `Scavenge: Completed` after it; busy,
-   even with a young TiWorker. Name the CBS client in the reason.
-
-Test on a VM: `wim-scan`, then `servicing_state`: `pending_check` at the scan's time;
-empty after a reboot whose automatic repair ended (1014). Item 3: start
-`\Microsoft\Windows\Servicing\StartComponentCleanup` by hand, read during and after.
-
 ## `wim-history`: what Windows did to the store, and when
 
 **Priority:** P2 — "was it our run?" took five ad-hoc runs (one over 20 minutes), and
@@ -56,6 +24,23 @@ the Setup log:
 
 One line per event, capped (~200) so 30 hosts stay readable. One parser in
 `pkg_utils/files/`, shared with the `wu` report below.
+
+Read on a VM (2026-12-16, 26200.10251), what `servicing_state.ps1` now relies on:
+- columns are padded (`Maint: processing started.  Client: CbsTask, Session: …`, two
+  spaces): match with `\s+`;
+- a maintenance pass: `Maint: processing started. Client: <C>, Session: <S>` …
+  `Maint: begin|end <step>` (deep clean, drain catalogs, archive logs, scavenge) …
+  `Maint: Deepclean: Trying to uninstall package <P>`, then `packages pruned: <n>`,
+  `packages removed: <n>` … `Maint: processing complete. Session: <S>.`; each package
+  it removes is an `Exec: Processing started` session of the same client, not all
+  closed one by one;
+- an install: `Exec: Processing started. Client: <C>, Session: <S>, Package: <P>` until
+  `Exec: Processing complete. Session: <S>, Package: <P>` or `Session: <S> finalized`;
+- a deep cleanup wrote 30 MB in 2 minutes, a cumulative 200 MB: read backwards, and
+  `CbsPersist_*.cab` holds another `.cab` (expand twice). The pass also archives the
+  older logs into `.cab` (`Maint: begin archive logs`);
+- registry: `SideBySide\LastSuccessfullScavenge` (FILETIME), CBS
+  `LastDeferrableMaintenanceTime`.
 
 Test: on a VM, `StartComponentCleanup` by hand and a reboot, then `wim-history` from
 before: session, cleanup and reboot in order; again after the logs rotated into a

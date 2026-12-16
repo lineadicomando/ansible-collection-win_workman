@@ -5,6 +5,14 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.31.0** — `pkg_utils` `servicing_state` names the CBS session at work (a
+  maintenance pass of CbsTask or Arbiter, with the deep cleanup and the scavenge, or a
+  package installed by Windows Update or DISM) and counts it as busy even with a
+  TiWorker younger than 2 minutes: `wu-run` (busy retry), `wim-repair` and every
+  `servicing_wait` now also wait for those, within their timeouts. The result gains
+  `repair_pending` (CBS `Corrupt`, `AutoRepairNeeded`). The probe reads up to 64 MB of
+  CBS.log backwards: about 1 s during a deep cleanup, up to ~3 s during a cumulative.
+
 - **v0.30.0** — `wu-run` downloads the updates of each round before installing them,
   as SYSTEM, and stops a download that moves no byte for `win_workman_wu_stall_timeout`
   seconds (default 900): the round then fails with `0x80072EE2` and is tried again,

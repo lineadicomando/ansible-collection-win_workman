@@ -6,9 +6,17 @@
 # finds nothing), and a gate on it would make healthy hosts wait for nothing.
 #
 # Busy means one of:
-# - a servicing session: TiWorker alive for over two minutes and CBS.log
-#   written in the last five (TiWorker also starts for a few seconds at a
-#   time, for Store apps and update scans);
+# - a CBS session open in the running TiWorker, named with its client: a
+#   maintenance pass (CbsTask, Arbiter: the deep cleanup, which removes the
+#   packages Windows deems superseded, and the scavenge, which deletes their
+#   files) or a package being installed or removed (UpdateAgentLCU: Windows
+#   Update installing on its own, DISM). Read backwards from CBS.log and the
+#   newest CbsPersist_*.log, up to 64 MB (a cumulative writes hundreds: past
+#   that the next test applies). The WUA installer's IsBusy is no use here:
+#   it refuses a network logon (0x80070005);
+# - a servicing session no line names: TiWorker alive for over two minutes
+#   and CBS.log written in the last five (TiWorker also starts for a few
+#   seconds at a time, for Store apps and update scans);
 # - DISM or sfc running: dism.exe, sfc.exe, or DismHost.exe, which Windows
 #   maintenance starts too (a DISM or sfc call past its time limit runs on);
 # - an automatic repair open since the last boot: Setup event 1013 with
@@ -17,7 +25,11 @@
 #   without that flag; and the automatic repair does not always log 1013.
 # A pending reboot (CBS RebootPending, WinSxS\pending.xml) is reported apart:
 # ScanHealth and CheckHealth run with it, and CBS sets RebootPending for a
-# while during sessions that end without one.
+# while during sessions that end without one. So is a pending repair: the CBS
+# values Corrupt (corruption found) and AutoRepairNeeded (an automatic repair
+# that could not run in the session that wanted it), not 0. Not the line
+# "NonStart: Set pending store consistency check": CBS writes it at most
+# TiWorker starts.
 - name: Read the state of component servicing
   ansible.windows.win_powershell:
     script: "{{ lookup('ansible.builtin.file', 'servicing_state.ps1') }}"

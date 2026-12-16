@@ -100,9 +100,11 @@ error" of a failed module.
   build 26200.7462 (26100.1591, 26100.1742): an image of the host's build may not
   repair them. Suggested source: 26100.1742.` A failed `repair` says the same of the
   files no source had (`Missing`, from the `Missing replacement payload` lines).
-- **Scan after a reboot.** `ScanHealth` arms the automatic repair at the next boot
-  (`NonStart: Set pending store consistency check`); after a 26100.1742 repair, scan
-  again after the next automatic maintenance, which may run the deep cleanup again.
+- **Scan after a reboot.** A boot after a Repairable scan may run the automatic
+  repair (AutomaticCorruptionRepairTool); `NonStart: Set pending store consistency
+  check` in CBS.log is no sign of it, CBS writes it at most TiWorker starts. After a
+  26100.1742 repair, scan again after the next automatic maintenance, which may run the
+  deep cleanup again.
 - **`repair` runs as SYSTEM** (become `runas`): the Windows Update Agent refuses
   downloads to a network logon, so from the SSH user, even an administrator, every
   download fails with `0x80070005` and the repair with `0x800f0915`. A failed repair

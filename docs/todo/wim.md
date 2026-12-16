@@ -8,9 +8,13 @@ From a Fleet operator report of 2026-12-10 (30 Windows 11 26H2 laptops, build
 26300.10248; [full
 report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)):
 
-- **ScanHealth arms the automatic repair**: it leaves `NonStart: Set pending store
-  consistency check` in CBS.log, and the next boot runs AutomaticCorruptionRepairTool
-  (Setup 1013, "Automatically Triggered: 1"), which held DISM for 78 minutes.
+- **The automatic repair at boot**: AutomaticCorruptionRepairTool (Setup 1013,
+  "Automatically Triggered: 1") held DISM for 78 minutes. The report blamed
+  ScanHealth for it through `NonStart: Set pending store consistency check`, but on a
+  VM (2026-12-16) CBS writes that line at most TiWorker starts, scan or not, and a
+  Healthy scan was followed by no automatic repair: more likely the corruption the
+  scans found arms it (CBS `Corrupt`, `AutoRepairNeeded`, read by `servicing_state`
+  as `repair_pending` since v0.31.0; not yet seen set).
 - **Windows' deep cleanup damages the store**: `Maint: Deepclean` (client Arbiter or
   CbsTask) removed the 24H2 checkpoint `Package_for_RollupFix…26100.1742.1.10`
   (KB5043080) and the `Scavenge` deleted files still referenced: 9 healthy PCs became
@@ -27,4 +31,11 @@ report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)
 (done 2026-12-16; docs: the `wim` section of `system-tools.md`). Still open: read
 `wim-scan` on the PCs repaired with the 26100.1742 image after a CbsTask session with
 `Maint: Deepclean`. If the files go again, `wim-history` in
-[servicing](servicing.md) becomes P1.
+[servicing](servicing.md) becomes P1. On a Repairable PC, read `pkg_utils`
+`servicing_state` too: whether `repair_pending` shows `Corrupt` or `AutoRepairNeeded`,
+and whether the next boot then runs the automatic repair (Setup 1013/1014).
+
+On a 25H2 VM (26200.10251, 2026-12-16) a deep cleanup started by hand
+(`StartComponentCleanup`) removed 73 packages, `Package_for_RollupFix…26100.1742.1.10`
+among them, and the scan after it was Healthy: the removal alone does not damage the
+store; what the lab PCs had more is not known.

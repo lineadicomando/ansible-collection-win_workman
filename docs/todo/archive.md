@@ -16,7 +16,9 @@ the automatic repair at boot, the deep cleanup, the second reboot after a cumula
   "Automatically Triggered: 1"). It held DISM for 78 minutes on several PCs (the case
   behind v0.13.0). A plain ScanHealth leaves the same mark: after a `wim-scan` the line
   was on all 11 PCs read, healthy ones included. After a successful repair, the next
-  boot started no automatic repair (9 out of 9).
+  boot started no automatic repair (9 out of 9). *Read again on a VM, 2026-12-16:*
+  CBS writes that line at most TiWorker starts, scan or not, so it is no sign of a
+  repair to come (see [wim](wim.md#context)).
 - **Deep cleanup.** `Maint: Deepclean` removed packages Windows deems superseded, among
   them `Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10` (KB5043080, the
   24H2 checkpoint cumulative) and the Core and Professional editions at 1742; the
