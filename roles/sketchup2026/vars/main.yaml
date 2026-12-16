@@ -16,6 +16,10 @@ win_workman_sketchup2026_schema:
     searchName: "SketchUp 2026"
     version: "26.2.243.76"
     provider: registry
+    # SuiteId of the InstallShield suite (its Uninstall key): the same in 26.1 and
+    # 26.2, while the inner MSI ProductCodes change per release. Pinned because the
+    # detected entry may be an inner MSI, whose removal leaves the suite. Re-check
+    # the SuiteId (Setup.xml in the setup stream) when the major version changes.
     product_id: "{bf48c79b-90c4-5ce8-8235-2a1dec3593bf}"
     install_args: "/silent /FEATURES=it"
     uninstall_args: "/silent"
