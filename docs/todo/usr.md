@@ -19,23 +19,6 @@ already maps it:
   `Start-ScheduledTask` on it hits every interactive session; domain users and groups
   share the `S-1-5-21-` prefix (`LookupAccountSid` tells them apart).
 
-## Test a version upgrade
-
-**Priority:** P2 — the 1.19.2 → 1.29.3 bump (`022adee`) reached hosts by an untested path  
-**Status:** never exercised on a host; zed pinned at 1.29.3, upstream at 1.32.0
-(checked 2026-12-15)
-
-Expected: a new `usr.version` and `usr-on` stage `payload\<schema>\<new>`, *Remove
-staged installers of other versions* deletes the old directory, and the agent upgrades
-each user at logon because `Compare-PkgVersion installed policy < 0`
-(`files/usr_agent.ps1`).
-
-**Steps:** the next zed bump is the test. On a VM with 1.29.3 staged and installed for
-a user: bump `roles/zed/vars/main.yaml` (skill `win-workman-pkg-update`), `usr-on` +
-`usr-apply`; assert the receipt `Message` is `installed (exit 0)` with the new
-`Version` and only one directory under `payload\zed\`. Zed updates itself only when
-launched, which the test never does. Then add the steps to `tests/usr_zed.yaml`.
-
 ## Fewer round trips in `usr-on`
 
 **Priority:** P3 — performance only; ~90 s per host is tolerable with one `usr` role  

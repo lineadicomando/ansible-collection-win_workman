@@ -17,9 +17,9 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
+| P1 | `shutdown`: a host already off fails the run (UNREACHABLE, exit 4) | [management](docs/todo/management.md) | Dispatcher: skip the remote_tmp ACL for `shutdown`; shared port check in `act_on`/`act_if`/`act_abort` |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
-| P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump zed 1.29.3 → upstream latest (1.32.0 on 2026-12-15) and test it as the upgrade on a VM with 1.29.3 |
 | P2 | `wu-run`: retry paths not exercised (event codes, download retry, a full retried run) | [management](docs/todo/management.md) | On a VM: a competing `UsoClient StartInstall` (busy), HTTPS blocked *after* the search (download) |
 | P2 | `wim-scan`/`wim-repair`: versions of the damaged components and the source that fits | [wim](docs/todo/wim.md) | Parse the version from the `CSI Payload Corrupt` lines already matched; flag those older than the build |
 | P2 | `servicing_state`: pending consistency check, WU install, deep cleanup | [servicing](docs/todo/servicing.md) | Add `pending_check` from the CBS.log tail; check `IsBusy` from a network logon |
