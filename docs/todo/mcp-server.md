@@ -9,8 +9,8 @@ keeps a byte-identical copy of `runlog.py`.
 ## `run_powershell`: `timeout` is ignored with `background=true`
 
 **Priority:** P3 — no harm observed, but a hung background run is never killed  
-**Status:** found 2026-10-08; still open (checked 2026-12-15: project
-`mcp/server.py:411` calls `start_run` without `timeout`)
+**Status:** found 2026-10-08; still open (checked 2026-12-16: project
+`mcp/server.py:416` calls `start_run` without `timeout`)
 
 A `DISM /StartComponentCleanup` started with `background=true` and `timeout=3600` ran
 65 minutes. The schema says `timeout` is "Seconds before the run is killed", with no

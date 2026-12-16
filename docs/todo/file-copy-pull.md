@@ -7,7 +7,7 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 **Priority:** P2 — on a large folder it silently drops files and can bring down the MCP
 client  
 **Status:** found 2026-11-05 on a production host; `tasks/act_pull.yaml` unchanged
-since `03660be` (checked 2026-12-15), fix not written
+since `03660be` (checked 2026-12-16), fix not written
 
 A pull of 1702 files (three directories of ~570 files, 36 MB, no `archive`) through
 `run_tasks` lost 40 consecutive files while the host stopped answering over SSH, yet

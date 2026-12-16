@@ -5,8 +5,8 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## `wu-run`: retry paths not exercised on a host
 
 **Priority:** On hold — waits for a lab run that meets the cases below  
-**Status:** download path done 2026-12-16 (v0.30.0); events path done 2026-12-16 on a
-test VM; the rest waits for evidence from production (2026-12-16)
+**Status:** stalled-download path done 2026-12-16 (v0.30.0); events path done 2026-12-16
+on a test VM; the rest waits for evidence from production (2026-12-16)
 
 `run_retry.yaml` retries a failed round when WUA was busy (0x80240016, 0x80240035,
 0x8007139F, or a pending reboot) or a download failed (codes in
@@ -25,16 +25,18 @@ poll. Restarting `DoSvc` leaves the jobs Paused, then fails them with 0x800706BA
 once the network is back: a candidate for the download family if it is met for real.
 
 Not seen, and not reproducible on a VM without faking the network: a download code of
-the family returned by WUA, or an event 31 read for one (the stall gives none). Open:
-whether a transient search failure should be retried like a download (since `eecea9a`
-a failed search fails the round). Resume when a lab report shows a round failed on a
-download code, or a search that failed and passed on a second run: check the
-"Tried again" line and the codes in the report.
+the family returned by WUA, or an event 31 read for one (the stall gives none). In an
+install round a search or download that fails as a whole is retried when its code is in
+the download family (read from the `win_updates` message, `run_retry.yaml`, since
+`68da43b`). Open: whether other transient search failures (0x80240438) and those of the
+optional rounds (`run_optional.yaml`, no code read) should be retried too. Resume when a
+lab report shows a round failed on a download code, or a search that failed and passed
+on a second run: check the "Tried again" line and the codes in the report.
 
 ## `autoshutdown`: implement the `nouser` mode
 
 **Priority:** P3 — nothing depends on `nouser` yet  
-**Status:** still rejected by validation (checked 2026-12-15)
+**Status:** still rejected by validation (checked 2026-12-16)
 
 `win_workman_autoshutdown_mode` accepts `always` only: `nouser` is listed but missing
 from `win_workman_autoshutdown_modes_implemented` (`vars/main.yaml`), checked in
@@ -51,7 +53,7 @@ on, off.
 ## `optimize`: an analysis alone, without defragmenting HDDs
 
 **Priority:** P3 — an improvement; the role does what its docs say  
-**Status:** proposed 2026-11-27; no `analyze` in `roles/optimize` (checked 2026-12-15)
+**Status:** proposed 2026-11-27; no `analyze` in `roles/optimize` (checked 2026-12-16)
 
 `optimize-on` calls `Optimize-Volume` without an operation: retrim on SSDs, analysis
 *and* defragmentation on HDDs; `win_workman_optimize_defrag` only forces `-Defrag`.
@@ -85,7 +87,7 @@ SCOOBE" decision (inference, undocumented).
 ## `wim-repair`: the `esd:`, `iso:` and folder forms of the source
 
 **Priority:** P3 — the common case (`wim:`) is tested  
-**Status:** all three forms parsed in `act_repair.yaml` (checked 2026-12-15); `esd:`
+**Status:** all three forms parsed in `act_repair.yaml` (checked 2026-12-16); `esd:`
 never run, `iso:` never run on a host, folder form run once
 
 `996f5d4` tested invalid and missing sources and full and partial repairs from `wim:`.
@@ -101,15 +103,17 @@ message lists `wim:`, `iso:` and a folder but not `esd:`.
 ## `web_lock`: allow or block lists of sites
 
 **Priority:** P3 — second step of `web_lock`, asked for when the role was written  
-**Status:** proposed 2026-12-04; nothing in `roles/web_lock` yet (checked 2026-12-15)
+**Status:** proposed 2026-12-04; nothing in `roles/web_lock` yet (checked 2026-12-16)
 
-`web_lock-on` blocks everything outside the lab network; next, only some sites, or all
-but some. Allowing by IP in the firewall fails: shared CDN addresses let Tor's meek
-(domain fronting) and any co-hosted site through, and addresses change; blocking by
-address is as weak (snowflake, webtunnel). What holds:
+`web_lock-on` blocks everything outside the lab network and
+`win_workman_web_lock_allow`; next, only some sites, or all but some (a mode such as
+`web_lock-on-list`). Allowing by IP in the firewall fails: shared CDN addresses let
+Tor's meek (domain fronting) and any co-hosted site through, and addresses change;
+blocking by address is as weak (snowflake, webtunnel). What holds:
 
-- the firewall lock as is, plus one allowed address: a filtering proxy deciding by host
-  name and checking the TLS SNI against the CONNECT target (refuses fronting);
+- the firewall lock as is, plus one allowed address (`win_workman_web_lock_allow`): a
+  filtering proxy deciding by host name and checking the TLS SNI against the CONNECT
+  target (refuses fronting);
 - browsers get the proxy by policy (Edge/Chrome `ProxySettings`, Firefox
   `policies.json`), with `URLAllowlist`/`URLBlocklist` as a second layer;
 - a blocklist mode cannot stop Tor unless the proxy refuses CONNECT to bare addresses
@@ -122,7 +126,7 @@ or only points the hosts to it.
 ## `veyon`: manage the predefined applications and websites
 
 **Priority:** P3 — the lists are filled by hand, one teacher profile at a time  
-**Status:** proposed 2026-11-21; not in `roles/veyon` (checked 2026-12-15)
+**Status:** proposed 2026-11-21; not in `roles/veyon` (checked 2026-12-16)
 
 Veyon Master's *Start application* / *Open website* menus read two lists: global,
 `HKLM\SOFTWARE\Veyon Solutions\Veyon\DesktopServices` values `PredefinedApplications`
@@ -141,4 +145,6 @@ master hosts with a name-based UUID as `Uid` (idempotent, no reordering); option
 report the per-user entries found in every profile's `VeyonMaster.json` without
 removing them (a per-user copy of a global entry shows twice). Check: whether
 the master deduplicates equal `Uid`s, and whether `veyon-cli config set` takes a JSON
-array or needs a whole configuration import.
+array or needs a whole configuration import; call `veyon-cli` through
+`files/veyon_cli.ps1` (`Invoke-VeyonCli`: 4.10/4.11 crash on exit, success is the `[OK]`
+line).

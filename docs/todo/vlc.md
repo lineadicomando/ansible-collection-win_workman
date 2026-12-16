@@ -5,7 +5,8 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## `vlc-rm-data`: remove all of VLC's per-user data
 
 **Priority:** P3 — improvement, on request  
-**Status:** proposed 2026-12-11; `act_rm.yaml` accepts only `history` (checked 2026-12-15)
+**Status:** proposed 2026-12-11; `act_rm.yaml` accepts only `history` (checked
+2026-12-16)
 
 `vlc-rm-history` removes only the record of opened media. A full reset, as
 `libreoffice-rm_data` and `chrome-rm-profile` do, would delete `AppData\Roaming\vlc`

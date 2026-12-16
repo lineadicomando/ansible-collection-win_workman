@@ -3,7 +3,7 @@
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
 Implemented and validated 2026-09-16 with local and Samba AD domain users; `zed` is
-still the only `usr` role (checked 2026-12-15). Before opening any file, load what
+still the only `usr` role (checked 2026-12-16). Before opening any file, load what
 already maps it:
 
 - **Skills** (project repo, `.claude/skills/`): `win-workman-pkg-utils` (*Per-user
@@ -22,19 +22,23 @@ already maps it:
 ## Fewer round trips in `usr-on`
 
 **Priority:** P3 — performance only; ~90 s per host is tolerable with one `usr` role  
-**Status:** proposed, measured 2026-09-16; task list re-read 2026-12-15
+**Status:** proposed, measured 2026-09-16; task list re-read 2026-12-16 (after `ccac93e`)
 
-Each `win_powershell` task costs 10-20 s on the domain-joined VMs. `usr-on` runs seven
-remote tasks: `pkg_usr_stage.yaml` (tree+ACL script, agent `win_copy`, task
-registration script), then `pkg_usr_on.yaml` (payload `win_file`, payload `win_copy`,
-`pkg_usr_policy.yaml`, prune script); `usr-off` four.
+Each `win_powershell` task costs 10-20 s on the domain-joined VMs. `usr-on` runs eight
+remote tasks (nine round trips): `pkg_usr_stage.yaml` (the shared `secure_dir.yaml` for
+the tree and its ACL, a `win_file` loop over `policies` and `payload`, agent
+`win_copy`, task registration script), then `pkg_usr_on.yaml` (payload `win_file`,
+payload `win_copy`, `pkg_usr_policy.yaml`, prune script); `usr-off` runs the stage and
+the policy (six round trips).
 
-**Plan:** (1) one script for tree+ACL+task registration, with the agent content as a
-parameter (`lookup('file', 'usr_agent.ps1')`, ~9 KB) written only when its hash
-differs, dropping the agent `win_copy`; (2) drop the payload `win_file` (`win_copy`
-creates parents); (3) fold the prune into the policy script (optional `KeepVersion`).
-Keep payload before policy: the agent must never see a policy whose installer is
-missing. Result: 3 round trips for `on`, 1 for `off`. Idempotency check: `zed-usr-on`
+**Plan:** (1) one script for the subfolders and the task registration, with the agent
+content as a parameter (`lookup('file', 'usr_agent.ps1')`, ~9 KB) written only when
+its hash differs, dropping the stage `win_file` loop and the agent `win_copy`; keep
+`secure_dir.yaml`, now shared with `remote_tmp` and PortableApps, unless its items
+can be passed to that script; (2) drop the payload `win_file` (`win_copy` creates
+parents); (3) fold the prune into the policy script (optional `KeepVersion`). Keep
+payload before policy: the agent must never see a policy whose installer is missing.
+Result: about 5 round trips for `on`, 4 for `off`. Idempotency check: `zed-usr-on`
 twice, `changed=0` the second time.
 
 ## Test several policies at once
@@ -54,7 +58,8 @@ tree.
 **Status:** proposed
 
 No schema has both `package` and `usr`; *Validate install scope* in
-`pkg_workflow.yaml` and `install_scopes` in `mcp/roles.py` should accept it. Candidate:
+`pkg_workflow.yaml:31-37` and `install_scopes` in `mcp/roles.py:74` appear to accept it
+already (read 2026-12-16): confirm with the first dual-scope role. Candidate:
 `vscode` (`VSCodeUserSetup-x64-<ver>.exe`; the API
 `https://update.code.visualstudio.com/api/update/win32-x64-user/stable/latest` gives
 `url`, `productVersion`, `sha256hash`). Check first by a manual install: the HKCU

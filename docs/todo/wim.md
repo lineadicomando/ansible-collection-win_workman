@@ -5,7 +5,8 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 ## Context
 
 From a Fleet operator report of 2026-12-10 (30 Windows 11 26H2 laptops, build
-26300.10248; [full report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)):
+26300.10248; [full
+report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)):
 
 - **ScanHealth arms the automatic repair**: it leaves `NonStart: Set pending store
   consistency check` in CBS.log, and the next boot runs AutomaticCorruptionRepairTool
@@ -22,7 +23,7 @@ From a Fleet operator report of 2026-12-10 (30 Windows 11 26H2 laptops, build
 
 **Priority:** P2 — three times out of three the right source was not the host's build;
 finding out took ad-hoc reads of CBS.log, which rotates meanwhile  
-**Status:** not started; re-checked 2026-12-15 at v0.22.4
+**Status:** not started; re-checked 2026-12-16 at v0.30.0
 
 `roles/wim/tasks/act_scan.yaml` already matches `CSI Payload Corrupt (x)
 <component>\<file>` and keeps only the count of components; the component name
@@ -30,9 +31,10 @@ carries its version (`amd64_…_31bf3856ad364e35_10.0.26100.1591_none_…`).
 
 What to change:
 
-1. In the result of scan (and check): `Versions` (version → number of files) and the
-   host build; in the message, e.g. `… 2 files of components older than the build
-   (26100.1742, 26100.1455): an image of the host's build will not repair them.`
+1. In the result of scan (check does not read CBS.log; adding it there is new parsing):
+   `Versions` (version → number of files) and the host build; in the message, e.g. `… 2
+   files of components older than the build (26100.1742, 26100.1455): an image of the
+   host's build will not repair them.`
 2. `OlderThanBuild: true` when a damaged component is older than the build.
 3. A suggested source, as a hint (the role does not know the images in the storage):
    all versions ≤ 26100.1742 → `SuggestedSource: 26100.1742`; recent and base together
@@ -48,7 +50,7 @@ the old one.
 
 **Priority:** P3 — documentation  
 **Status:** partly done: `system-tools.md` and `roles/wim/meta/mcp.yaml` say DISM needs
-a copy of the very same version (checked 2026-12-15); the rest is missing
+a copy of the very same version (checked 2026-12-16); the rest is missing
 
 In `docs/roles/management/system-tools.md` (section `wim`) and
 `roles/wim/meta/mcp.yaml`:
@@ -72,10 +74,13 @@ and `wim-history` in [servicing](servicing.md) become P1.
 ## The copy of the source left on the host
 
 **Priority:** P3 — 4.8–7.2 GB on laptops with little disk  
-**Status:** still open in the project playbook (checked 2026-12-15)
+**Status:** still open in the project playbook (checked 2026-12-16)
 
-A failed repair leaves the copied image in `C:\win_workman_repair` (the project's
-`playbooks/maint_wim_repair.yaml` says so; a later run removes it); a successful one
+A failed repair leaves the copied image in `wim_repair` under the remote temporary
+directory (`C:\Windows\Temp\ansible\wim_repair`, admin-only since the project's
+`ff1f1f4`: a disk-space issue, no longer a security one; the project's
+`playbooks/maint_wim_repair.yaml` says so; a later run removes it, and an old
+`C:\win_workman_repair` from earlier versions must be deleted by hand); a successful one
 runs `file_copy-remove`, which leaves the folder empty by design (`act_remove.yaml`
 never removes an absolute destination). Fix in the project playbook: remove the copy
 and the folder after a failure too (an `always`). In the collection, at most an example

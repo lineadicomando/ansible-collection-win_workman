@@ -15,10 +15,12 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 - `autocadlt2026-off-full` has never run since the GUIDs became runtime-resolved
   (`65baf6b`).
 - `autocadlt2026-off` and `autocadlt2023-off` changed statically on 2026-12-16 (review
-  2026-12): ODIS paths quoted, the 2026 locale chosen from the bundle manifests on
-  disk in a fact of its own (it no longer pins the language for a later
-  `autocadlt2026-on-<lang>`), 3010 accepted, a verify step after the uninstall.
-  Exercise `off` on the first host with AutoCAD LT 2026.
+  2026-12, `f0dfdc0`): ODIS paths quoted in both; in 2026 only, the locale chosen from
+  the bundle manifests on disk in a fact of its own (it no longer pins the language for
+  a later `autocadlt2026-on-<lang>`), 3010 accepted and a verify step after the
+  uninstall, as 2023 already had. `autocadlt2026-on` also lets the inventory language
+  win over the detected one (`e41f60d`). Exercise `off` on the first host with AutoCAD
+  LT 2026.
 - `secure_dir` of `C:\Autodesk` in `autocadlt2026/tasks/act_on.yaml` never ran (the
   role itself is tested, with `win_iso`): check the ACL at the first `on`.
 

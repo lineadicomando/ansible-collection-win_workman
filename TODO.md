@@ -5,24 +5,25 @@ row per entry, with what to do next. The full entry (cause, evidence, what to ch
 how to test) is in the linked file under `docs/todo/`; open only the one you work on.
 Closed history worth keeping: [archive](docs/todo/archive.md).
 
-Every entry was re-checked against the code on 2026-12-15 at v0.22.4 (`c8b8e3b`):
-files, variables and line references read in the tree, upstream releases checked for
-`openssh` and `zed`; nothing was re-run on a host. When an entry is done, delete its
-row and its section; when you touch one, update its **Status** line with the date.
+Every entry was re-checked against the code on 2026-12-16 at v0.30.0 (`d4eb496`): files,
+variables and line references read in the tree (upstream releases of `openssh` and `zed`
+last checked on 2026-12-15); nothing was re-run on a host. When an entry is done, delete
+its row and its section; when you touch one, update its **Status** line with the date.
 
 - **P1** — affects the labs in production or is a correctness bug; do next.
-- **P2** — merged or written code that has never been exercised; do before relying on it.
+- **P2** — merged or written code that has never been exercised; do before relying on
+  it.
 - **P3** — improvements, refactoring, work that waits on something else.
 - **On hold** — suspended: nothing can be done until the condition in the entry changes.
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `wim-scan`/`wim-repair`: versions of the damaged components and the source that fits | [wim](docs/todo/wim.md) | Parse the version from the `CSI Payload Corrupt` lines already matched; flag those older than the build |
 | P2 | `servicing_state`: pending consistency check, WU install, deep cleanup | [servicing](docs/todo/servicing.md) | Add `pending_check` from the CBS.log tail; check `IsBusy` from a network logon |
-| P2 | `wim-history`, then the `wu-run` report: what Windows did to the store | [servicing](docs/todo/servicing.md) | One CBS/CbsPersist parser (`.cab` included) in `pkg_utils/files/`; P1 if the deep cleanup deletes repaired files again |
+| P2 | `wim-history`, then the `wu-run` report: what Windows did to the store (beyond the busy-retry line) | [servicing](docs/todo/servicing.md) | One CBS/CbsPersist parser (`.cab` included) in `pkg_utils/files/`; P1 if the deep cleanup deletes repaired files again |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
+| P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P3 | `vlc-rm-data`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | Second target of `vlc-rm`, reusing the Recent and jump list part of `rm_history.yaml` |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed; choose vendor uninstaller fallback or an `info` warning |
@@ -35,12 +36,12 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `optimize`: an analysis alone, without defragmenting HDDs | [management](docs/todo/management.md) | An action `optimize-analyze` (`Optimize-Volume -Analyze`), then the skills of win_edulab |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
-| P3 | `wim`: document which source repairs what; the copy left on the host | [wim](docs/todo/wim.md) | Docs of `wim` and `meta/mcp.yaml` (correct the `StartComponentCleanup` advice); the copy is fixed in the project playbook |
+| P3 | `wim`: document which source repairs what; the copy left on the host | [wim](docs/todo/wim.md) | Docs of `wim` and `meta/mcp.yaml` (correct the `StartComponentCleanup` advice); the copy left after a failure is fixed in the project playbook |
 | P3 | Reboots from Veyon during servicing | [servicing](docs/todo/servicing.md) | A note in the `veyon` docs; look for a custom restart command |
 | P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` with an ISO holding `install.esd` on a VM; decide whether the folder form stays documented |
 | P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
-| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.22.4): remove it in the next minor, with the variable fallbacks |
+| P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.30.0): remove it in the next minor, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; the manifest fixes in one pass (then `fleet_skills.py`); then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Decide the default for background runs, then pass `timeout` through `start_run` (project repo `mcp/`) |
 | On hold | `wu-run`: retry paths not seen in a lab (a WUA download code, a failed search) | [management](docs/todo/management.md) | Busy, events and stalled-download paths done on a VM; resume on a lab report of a round failed on a download code or a search |
