@@ -131,8 +131,8 @@
     win_workman_odis_exec_path: "{{ win_workman_autocadlt2023_installer_exe }}"
     win_workman_odis_exec_args: >-
       -i uninstall -q --trigger_point system
-      -m {{ win_workman_autocadlt2023_bundle.result.manifest_path }}
-      -x {{ win_workman_autocadlt2023_bundle.result.xsd_path }}
+      -m "{{ win_workman_autocadlt2023_bundle.result.manifest_path }}"
+      -x "{{ win_workman_autocadlt2023_bundle.result.xsd_path }}"
   when:
     - win_workman_autocadlt2023_present | bool
     - win_workman_autocadlt2023_via_odis | bool

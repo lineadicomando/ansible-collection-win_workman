@@ -10,35 +10,101 @@
     win_workman_detect_sw_args:
       name_like: "*AutoCAD LT 2026*"
 
-- name: Align uninstall locale to installed variant
+# The best uninstall entry is not always the product entry, and a bundle may be
+# missing from the hive: the ODIS manifest on disk is what the uninstall needs,
+# so the locale follows the manifests that exist.
+- name: Find the installed AutoCAD LT 2026 bundle manifests
+  ansible.windows.win_powershell:
+    script: |
+      param(
+        [string]$MetadataPath,
+        [string]$LocalesJson
+      )
+      $Ansible.Changed = $false
+      $locales = ConvertFrom-Json -InputObject $LocalesJson
+      $found = New-Object System.Collections.Generic.List[string]
+      foreach ($prop in $locales.PSObject.Properties) {
+        $manifest = Join-Path (Join-Path $MetadataPath $prop.Value.bundle_guid) 'bundleManifest.xml'
+        if (Test-Path -LiteralPath $manifest) { $found.Add($prop.Name) }
+      }
+      $Ansible.Result = @{ langs = @($found) }
+    parameters:
+      MetadataPath: "{{ win_workman_autodesk_odis_metadata_path }}"
+      LocalesJson: "{{ win_workman_autocadlt2026_locale_data | to_json }}"
+  register: win_workman_autocadlt2026_manifests
+
+- name: Choose the locale to uninstall
   ansible.builtin.set_fact:
-    win_workman_autocadlt2026_lang: >-
+    # The current locale if its manifest exists, else the first one found, else
+    # the locale whose name the detected entry carries. A fact of its own, passed
+    # to the uninstall only: a later autocadlt2026-on-<lang> keeps its argument.
+    win_workman_autocadlt2026_off_lang: >-
       {{
         (
-          win_workman_autocadlt2026_locale_data
-          | dict2items
-          | selectattr('value.search_name', 'equalto', win_workman_detect_sw.result.display_name | default(''))
-          | map(attribute='key')
-          | list
-          | first
-        ) | default(win_workman_autocadlt2026_lang)
+          ([win_workman_autocadlt2026_lang] | intersect(win_workman_autocadlt2026_found_langs))
+          + win_workman_autocadlt2026_found_langs
+          + (
+            win_workman_autocadlt2026_locale_data | dict2items
+            | selectattr('value.search_name', 'equalto', win_workman_detect_sw.result.display_name | default(''))
+            | map(attribute='key') | list
+          )
+        ) | first | default(win_workman_autocadlt2026_lang)
       }}
-  when: win_workman_detect_sw.result.installed | bool
+    win_workman_autocadlt2026_present: >-
+      {{
+        (win_workman_detect_sw.result.installed | default(false) | bool)
+        or win_workman_autocadlt2026_found_langs | length > 0
+      }}
+  vars:
+    win_workman_autocadlt2026_found_langs: "{{ win_workman_autocadlt2026_manifests.result.langs | default([]) }}"
+
+- name: Fail if AutoCAD LT 2026 is installed but its bundle manifest is missing
+  ansible.builtin.fail:
+    msg: >-
+      AutoCAD LT 2026 appears to be installed
+      ("{{ win_workman_detect_sw.result.display_name | default('', true) }}")
+      but no ODIS bundle manifest of a known locale exists under
+      {{ win_workman_autodesk_odis_metadata_path }}. Remove it manually from
+      Windows "Apps & features".
+  when:
+    - win_workman_autocadlt2026_present | bool
+    - win_workman_autocadlt2026_manifests.result.langs | default([]) | length == 0
 
 # The ODIS bundle may not be registered in the Windows uninstall hive (Italian locale),
 # so we use the known bundle_guid to locate the manifest directly.
+# 1604 = suspended until a reboot, 3010 = soft reboot required (as in 2023).
 - name: Uninstall AutoCAD LT 2026 via the ODIS bundle manifest
   ansible.builtin.include_tasks:
     file: odis_uninstall.yaml
   vars:
-    win_workman_odis_success_exit_codes: [0, 1604]
+    win_workman_autocadlt2026_lang: "{{ win_workman_autocadlt2026_off_lang }}"
+    win_workman_odis_success_exit_codes: [0, 1604, 3010]
     win_workman_odis_timeout: "{{ win_workman_autocadlt2026_uninstall_timeout }}"
     win_workman_odis_exec_path: "{{ win_workman_autodesk_installer_exe }}"
     win_workman_odis_exec_args: >-
       -i uninstall -q --trigger_point system
-      -m {{ win_workman_autodesk_bundle_manifest_path }}
-      -x {{ win_workman_autodesk_bundle_xsd_path }}
-  when: win_workman_detect_sw.result.installed | bool
+      -m "{{ win_workman_autodesk_bundle_manifest_path }}"
+      -x "{{ win_workman_autodesk_bundle_xsd_path }}"
+  when: win_workman_autocadlt2026_present | bool
+
+- name: Verify AutoCAD LT 2026 is gone
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: detect_sw
+  vars:
+    win_workman_detect_sw_args:
+      name_like: "*AutoCAD LT 2026*"
+  when: win_workman_autocadlt2026_present | bool
+
+- name: Fail if AutoCAD LT 2026 is still registered
+  ansible.builtin.fail:
+    msg: >-
+      AutoCAD LT 2026 is still registered after the uninstall
+      ("{{ win_workman_detect_sw.result.display_name | default('', true) }}").
+      Check the Autodesk ODIS logs under C:\ProgramData\Autodesk\ODIS\logs.
+  when:
+    - win_workman_autocadlt2026_present | bool
+    - win_workman_detect_sw.result.installed | default(false) | bool
 
 - name: Kill Autodesk Access processes
   ansible.builtin.include_role:
@@ -133,7 +199,7 @@
     win_workman_odis_exec_path: "{{ win_workman_autodesk_installer_exe }}"
     win_workman_odis_exec_args: >-
       -i uninstall -q --trigger_point system
-      -m {{ win_workman_autodesk_access_manifest_path }}
+      -m "{{ win_workman_autodesk_access_manifest_path }}"
       -x "{{ win_workman_autodesk_manifest_xsd_path }}"
       --manifest_type package
   when:

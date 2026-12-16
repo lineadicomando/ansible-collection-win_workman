@@ -17,7 +17,7 @@ row and its section; when you touch one, update its **Status** line with the dat
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P2 | Review 2026-12: known-case failures (pinned `product_id` of `sketchup2026`, AutoCAD `act_off`, `secure_dir` not exercised) | [review-2026-12](docs/todo/review-2026-12.md) | `sketchup2026`: is the bundle key stable across releases (SketchUp on a VM) |
+| P2 | Review 2026-12: `secure_dir` not exercised (`win_iso` `ssh=dism`, `autocadlt2026`) | [review-2026-12](docs/todo/review-2026-12.md) | An ISO build with `ssh=dism` on a VM |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P2 | `usr`: test a version upgrade | [usr](docs/todo/usr.md) | Bump zed 1.29.3 → upstream latest (1.32.0 on 2026-12-15) and test it as the upgrade on a VM with 1.29.3 |

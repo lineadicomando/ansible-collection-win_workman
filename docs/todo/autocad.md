@@ -14,10 +14,11 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
   was not (that host still had exactly the leftovers it targets).
 - `autocadlt2026-off-full` has never run since the GUIDs became runtime-resolved
   (`65baf6b`).
-- Known defect: `autocadlt2026-off` pins the language for the rest of the play
-  (`roles/autocadlt2026/tasks/act_off.yaml:14`, `set_fact`), so a later
-  `autocadlt2026-on-<lang>` in the same run ignores its argument (moved here from
-  [code-defects](code-defects.md), checked 2026-12-15).
+- `autocadlt2026-off` and `autocadlt2023-off` changed statically on 2026-12-16 (review
+  2026-12): ODIS paths quoted, the 2026 locale chosen from the bundle manifests on
+  disk in a fact of its own (it no longer pins the language for a later
+  `autocadlt2026-on-<lang>`), 3010 accepted, a verify step after the uninstall.
+  Exercise `off` on the first host with AutoCAD LT 2026.
 
 ## Promote `odis_uninstall` and `find_products` to `pkg_utils`
 
