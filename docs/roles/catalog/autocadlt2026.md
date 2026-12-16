@@ -15,8 +15,9 @@ licence entitlement is still required). One role for the locales `en` and `it`.
 
 ## Locales
 
-Resolved in this order: a code in the task (`autocadlt2026-on-it`), the host locale
-from `pkg_utils/detect_lang` (`it-IT` → `it`), `en`. Each locale is a separate ODIS
+Resolved in this order: a code in the task (`autocadlt2026-on-it`),
+`win_workman_default_lang` (inventory), the host locale from `pkg_utils/detect_lang`
+(`it-IT` → `it`), `en`. Each locale is a separate ODIS
 bundle with its own GUID and the two cannot coexist: `on` fails if the other one is
 installed (`autocadlt2026-off` first). `off` detects the installed locale by wildcard
 and aligns to it.

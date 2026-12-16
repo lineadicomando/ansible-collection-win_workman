@@ -7,15 +7,14 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 `defaults/maint.yaml` (`e65b809`), python310 "imminent" warning (`e65b809`),
 `edge-on-32bit` paths (`b8b1883`), seb killing `seb` (`kill_processes`, `d65b46c`), `display_scale-set-100` (2026-12-16: `Win8DpiScaling=1`, tested on a VM
 recommending 125 %), `vcredist14-off` removing 2012/2013 (`version_like: "14.*"`,
-tested on a VM with only 2013 x64). The
+tested on a VM with only 2013 x64), the detected language overriding
+`win_workman_default_lang` (`detect_lang` writes `win_workman_detected_lang`; tested with
+an inventory value on a VM). The
 `autocadlt2026-off` language pin moved to [autocad](autocad.md) (on hold). Role pages
 already describe the current behaviour. Fix one, test it, delete its line.
 
 ## P2: wrong result with no error
 
-- **`firefox`: the detected language overrides `win_workman_default_lang` from the
-  inventory** (`roles/firefox/tasks/main.yaml:2`, `detect_lang` sets it whenever the
-  locale matches); only a task token or `-e` forces it.
 - **`seb-config_key` probably prints a wrong key.** `plugins/modules/seb_config.py:165`
   hashes the gzipped file; SEB derives the Config Key from the settings. Check against
   SEB's source before relying on it.

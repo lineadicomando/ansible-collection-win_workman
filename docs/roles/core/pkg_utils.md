@@ -167,7 +167,7 @@ workflow's own files are not listed: `pkg_act_*`, `pkg_usr_*`, `pkg_workflow`,
 | `detect_sw` | find an installed program in the Uninstall keys (HKLM, WOW6432Node, HKCU), optionally AppX; best match by version, then MSI over registry, machine over user | `win_workman_detect_sw_args: {name_like (string or list), version_like, version_not_like, search_appx}` → `win_workman_detect_sw.result` (`installed`, `id`, `provider`, `display_name`, `display_version`, `install_location`, `uninstall_string`, `scope`, `registry_key`, `match_count`, `results` when > 1) |
 | `registry_read` | read one registry value (accepts `HKLM\…` and `HKLM:\…` forms) | `win_workman_winreg_path`, `win_workman_winreg_name` → `win_workman_registry_read.result` (`exists`, `value`, `kind`) |
 | `se_read` | read the holders of a user right through `secedit /export` (fails if the export fails) | `win_workman_se_read_right` → `win_workman_se_read.result` |
-| `detect_lang` | set `win_workman_default_lang` from the host locale | `win_workman_detect_lang_allowed` (required), `_map` (BCP47 → code); match order: map, `it-IT`→`it_IT`, `it`; unchanged when nothing matches |
+| `detect_lang` | set `win_workman_detected_lang` from the host locale (`""` when nothing matches) | `win_workman_detect_lang_allowed` (required), `_map` (BCP47 → code); match order: map, `it-IT`→`it_IT`, `it` |
 | `download` | fetch `win_workman_schema.files` to `win_workman_storage_path` on the controller, run once, 3 retries | `win_workman_schema` |
 | `win_copy` | copy the files (or `setup_file`) to `win_workman_remote_tmp` (portable: `win_workman_portable_path`, honouring `dest_dir`), extract `extract: 7z` entries, run `after_copy_ps_script` | `win_workman_schema` |
 | `win_clean_temp` | delete the copied files and `setup_dir` from `win_workman_remote_tmp`; a locked file is reported, not failed | `win_workman_schema` |
@@ -211,7 +211,7 @@ fails with `Get-WinWorkmanHiveLeftMessage` (restart the host before that user lo
 | `win_workman_portable_path` | `C:\PortableApps` | root of portable packages and of `path_dirs`; `win_copy` gives it `secure_dir` with Users read-only (created in `C:\` it would inherit Modify for Authenticated Users) |
 | `win_workman_portable_marker_name` | `.win_workman_source` | marker of a portable install ([providers](../../architecture.md#providers)) |
 | `win_workman_tasks` | `[]` | task strings for the dispatcher (its own default) |
-| `win_workman_default_lang` | `en_US` | locale hint of multi-locale roles; `detect_lang` overwrites it |
+| `win_workman_default_lang` | `""` | language of multi-locale roles (`firefox`, `autocadlt2026`) when the task has no token; wins over the host locale (`detect_lang`); empty: host locale, then the role's fallback |
 | `win_workman_restart` | `true` | roles may reboot (read by `wu`, `sfc` and `wim`; `restart.yaml` does not check it) |
 | `win_workman_restart_timeout` | `600` | seconds `restart` waits for the host after the reboot, until it is ready |
 | `win_workman_restart_servicing_wait` | `1800` | seconds `restart` waits, before rebooting, for an automatic repair, DISM or sfc to end |

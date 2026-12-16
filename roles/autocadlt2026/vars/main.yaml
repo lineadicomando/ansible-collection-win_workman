@@ -48,14 +48,20 @@ win_workman_autocadlt2026_locale_data:
 
 # --- locale resolution -------------------------------------------------------
 
-# Resolve win_workman_default_lang (BCP47, e.g. "it-IT") to an allowed lang code.
-# Tries exact match first, then ISO 639-1 base code (e.g. "it-IT" → "it").
+# Resolve win_workman_default_lang (inventory), else the detected host language,
+# to an allowed lang code. Tries exact match first, then ISO 639-1 base code
+# (e.g. "it-IT" → "it").
+win_workman_autocadlt2026_hint_lang: >-
+  {{
+    win_workman_default_lang | default('', true)
+    | default(win_workman_detected_lang | default('', true), true)
+  }}
 win_workman_autocadlt2026_default_lang: >-
   {{
     (
       [
-        win_workman_default_lang | default('', true),
-        win_workman_default_lang | default('', true) | regex_replace('^([a-z]{2})[-_].*$', '\\1')
+        win_workman_autocadlt2026_hint_lang,
+        win_workman_autocadlt2026_hint_lang | regex_replace('^([a-z]{2})[-_].*$', '\\1')
       ]
       | select('in', win_workman_autocadlt2026_allowed_langs)
       | list | first

@@ -86,7 +86,7 @@ Variables:
 - `win_workman_firefox_shortcut_url` str: Default URL to open; empty means default new tab
 - `win_workman_firefox_private` bool (default `False`): Add --private-window to the shortcut
 - `win_workman_firefox_kiosk` bool (default `False`): Add --kiosk to the shortcut
-Notes: Accepts the '32bit' task argument and a language token (firefox-on-de, firefox-on-en_GB); without a token the language is detected from the host locale, falling back to win_workman_default_lang. Force-closes a running Firefox before install and uninstall (unsaved work is lost).
+Notes: Accepts the '32bit' task argument and a language token (firefox-on-de, firefox-on-en_GB); without a token win_workman_default_lang (inventory) wins, else the host locale, else en_US. Force-closes a running Firefox before install and uninstall (unsaved work is lost).
 
 ### foxit_pdf_reader: Foxit PDF Reader
 

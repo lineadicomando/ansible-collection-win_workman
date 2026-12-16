@@ -35,6 +35,6 @@ defaults:
     description: Add --kiosk to the shortcut
 notes: >-
   Accepts the '32bit' task argument and a language token (firefox-on-de,
-  firefox-on-en_GB); without a token the language is detected from the host
-  locale, falling back to win_workman_default_lang. Force-closes a running
+  firefox-on-en_GB); without a token win_workman_default_lang (inventory) wins,
+  else the host locale, else en_US. Force-closes a running
   Firefox before install and uninstall (unsaved work is lost).

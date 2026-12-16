@@ -160,7 +160,11 @@ win_workman_firefox_lang: >-
       | select('in', win_workman_firefox_allowed_langs)
       | list
       | first
-    ) | default(win_workman_default_lang, true) | replace('_', '-')
+    )
+    | default(win_workman_default_lang, true)
+    | default(win_workman_detected_lang | default('', true), true)
+    | default('en_US', true)
+    | replace('_', '-')
   }}
 
 win_workman_firefox_setup_filename: "Firefox_Setup_{{ win_workman_firefox_version }}_{{ win_workman_firefox_lang }}.exe"

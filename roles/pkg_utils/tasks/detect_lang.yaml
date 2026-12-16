@@ -1,5 +1,6 @@
 ---
-# Detect the Windows host locale and write win_workman_default_lang.
+# Detect the Windows host locale and write win_workman_detected_lang (a fact of its
+# own: win_workman_default_lang, set in the inventory, keeps priority over it).
 #
 # Input variables (pass via vars: on the include_role call):
 #   win_workman_detect_lang_allowed  list of accepted lang codes (required)
@@ -12,13 +13,15 @@
 #   2. candidate | replace('-','_') direct normalisation
 #   3. ISO 639-1 base code          e.g. "it-IT" → "it"
 # First candidate that produces a match in allowed_langs is used.
-# win_workman_default_lang is left unchanged when no match is found.
+# win_workman_detected_lang is "" when no match is found, so the value of a
+# previous role never leaks into the next one.
 
 - name: Detect default language from host locale
   block:
     - name: Read host locale
       ansible.windows.win_powershell:
         script: |
+          $Ansible.Changed = $false
           $Ansible.Result = @(
               (Get-WinSystemLocale).Name,
               (Get-SystemPreferredUILanguage),
@@ -59,7 +62,6 @@
           {%- endfor -%}
           {{- ns.result -}}
 
-    - name: Apply detected locale as default language
+    - name: Record the detected language
       ansible.builtin.set_fact:
-        win_workman_default_lang: "{{ _win_workman_detect_lang }}"
-      when: _win_workman_detect_lang | length > 0
+        win_workman_detected_lang: "{{ _win_workman_detect_lang }}"

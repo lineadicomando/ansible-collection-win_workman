@@ -22,14 +22,12 @@ removal for every user.
 | `win_workman_firefox_shortcut_url` | `""` | URL appended to the shortcut arguments |
 | `win_workman_firefox_private` | `false` | Add `--private-window` to the shortcut |
 | `win_workman_firefox_kiosk` | `false` | Add `--kiosk` to the shortcut |
-| `win_workman_default_lang` | `en_US` (pkg_utils) | Language when neither a token nor detection gives one |
+| `win_workman_default_lang` | `""` (pkg_utils) | Language when the task has no token; empty: the host locale, then `en_US` |
 
 ## Notes
 
-- Language: a token in the task string wins; otherwise every action first reads the
-  host locale (`pkg_utils` `detect_lang`) and `set_fact`s `win_workman_default_lang`
-  when it maps to an allowed language. A `set_fact` beats inventory variables, so
-  `win_workman_default_lang` in `group_vars` is ignored on any host whose locale is
-  recognised: force a language with the token or `-e`.
+- Language, first that applies: a token in the task string, `win_workman_default_lang`
+  (inventory or `-e`), the host locale when it maps to an allowed language (`pkg_utils`
+  `detect_lang`), `en_US`.
 - Unlike chrome and edge, the privacy set has no allow/force list for extensions and
   no variable to keep cookies.
