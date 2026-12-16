@@ -5,6 +5,10 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.28.0** — `autocadlt2026-off` fails when AutoCAD LT 2026 is detected but no
+  ODIS bundle manifest of a known locale exists, or when it is still registered after
+  the uninstall (it used to report ok); 3010 counts as success. The locale removed is
+  the one whose manifest is on disk, no longer only the one of the best uninstall entry.
 - **v0.27.0** — `galene`: the default `win_workman_galene_master_host` is the one
   host of `teachers` sharing a lab group with the client (else the only teacher), no
   longer the first teacher of the inventory; the master writes tokens only for the
