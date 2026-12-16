@@ -88,6 +88,15 @@ copying. When the host's build is older than the image the role warns and goes o
 WIM travels over SSH both ways and each edition takes minutes: fewer editions, shorter
 run.
 
+**DISM host: one nobody uses during the run.** The working folder is closed to users
+(`pkg_utils` `secure_dir`), but while an edition is mounted its `mount` folder carries
+the ACL of the image root, where Authenticated Users may create folders, and Windows
+lets every user reach a path without rights on the folders above it. A user logged on
+to the DISM host could add files to the image, and so to every PC installed from the
+ISO, for the minutes of DISM. Run the build on a PC that is not in use, as for any
+maintenance: put it in maintenance mode first (`lock-on`, which logs users off and keeps
+them from logging on) and `lock-off` after.
+
 ## Variables
 
 | Variable | Default | Meaning |
