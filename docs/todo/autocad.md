@@ -19,6 +19,8 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
   disk in a fact of its own (it no longer pins the language for a later
   `autocadlt2026-on-<lang>`), 3010 accepted, a verify step after the uninstall.
   Exercise `off` on the first host with AutoCAD LT 2026.
+- `secure_dir` of `C:\Autodesk` in `autocadlt2026/tasks/act_on.yaml` never ran (the
+  role itself is tested, with `win_iso`): check the ACL at the first `on`.
 
 ## Promote `odis_uninstall` and `find_products` to `pkg_utils`
 
