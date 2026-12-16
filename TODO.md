@@ -19,7 +19,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 |---|---|---|---|
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
-| P2 | `wu-run`: retry paths not exercised (codes from events 20/31) | [management](docs/todo/management.md) | On a VM: a competing `UsoClient StartInstall` once `win_updates` installs; stall and busy with a pending reboot done (v0.30.0) |
 | P2 | `wim-scan`/`wim-repair`: versions of the damaged components and the source that fits | [wim](docs/todo/wim.md) | Parse the version from the `CSI Payload Corrupt` lines already matched; flag those older than the build |
 | P2 | `servicing_state`: pending consistency check, WU install, deep cleanup | [servicing](docs/todo/servicing.md) | Add `pending_check` from the CBS.log tail; check `IsBusy` from a network logon |
 | P2 | `wim-history`, then the `wu-run` report: what Windows did to the store | [servicing](docs/todo/servicing.md) | One CBS/CbsPersist parser (`.cab` included) in `pkg_utils/files/`; P1 if the deep cleanup deletes repaired files again |
@@ -44,5 +43,6 @@ row and its section; when you touch one, update its **Status** line with the dat
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.22.4): remove it in the next minor, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; the manifest fixes in one pass (then `fleet_skills.py`); then the rest |
 | P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Decide the default for background runs, then pass `timeout` through `start_run` (project repo `mcp/`) |
+| On hold | `wu-run`: retry paths not seen in a lab (a WUA download code, a failed search) | [management](docs/todo/management.md) | Busy, events and stalled-download paths done on a VM; resume on a lab report of a round failed on a download code or a search |
 | On hold | AutoCAD: end-to-end validation on a real host | [autocad](docs/todo/autocad.md) | No host with AutoCAD left; resume only if a lab needs it again |
 | On hold | AutoCAD: promote `odis_uninstall` and `find_products` to `pkg_utils` | [autocad](docs/todo/autocad.md) | After the end-to-end validation |

@@ -10,6 +10,17 @@ Setup log), and 4 with `0x8024401C` (all downloading at once on one Wi-Fi access
 a second run with a restart, and with 6 hosts at a time, cleared all of them. Hence the
 retry families and the advice to keep Wi-Fi runs to forks 5–8.
 
+Reproduced on a test VM (2026-12-16, v0.30.0): a second WUA client running as SYSTEM
+was installing the cumulative when `win_updates` made its install call. `win_updates`
+reported the cumulative and the .NET update failed with code 0; System event 20 had
+`0x80240016` for the first and `0x80240035` for the second, which
+`files/update_errors.ps1` filled in. The round was classified busy, waited for
+servicing to be idle (about 11 minutes), restarted and tried again; the report showed
+"Windows was installing updates itself (0x80240035, 0x80240016), restarted", and the
+cumulative, installed by the other client, as not offered again. From a fresh image
+Windows usually gets there first instead: it stages the cumulative during the
+download, and the round fails on the pending reboot with no code (same retry).
+
 ## Restart not left to `win_updates`
 
 After a cumulative Windows rebooted again on its own (TrustedInstaller, twice in 13

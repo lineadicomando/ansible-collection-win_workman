@@ -4,20 +4,18 @@ Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
 ## `wu-run`: retry paths not exercised on a host
 
-**Priority:** P2 — written in v0.14.0, only part of it seen working  
-**Status:** proposed 2026-12-09; download path done 2026-12-16 (v0.30.0); events path tried 2026-12-16, not reached
+**Priority:** On hold — waits for a lab run that meets the cases below  
+**Status:** download path done 2026-12-16 (v0.30.0); events path done 2026-12-16 on a
+test VM; the rest waits for evidence from production (2026-12-16)
 
 `run_retry.yaml` retries a failed round when WUA was busy (0x80240016, 0x80240035,
 0x8007139F, or a pending reboot) or a download failed (codes in
-`roles/wu/vars/main.yaml`). Seen on a VM: the initial `servicing_wait`, a real
-0x80240016 while a competing install ran, 0x8007139F gone on the next run, the busy
-path (wait, restart, log line) with a real pending reboot; since 2026-12-16 a stalled
-download stopped by the watch of `files/download.ps1`, retried, and followed by a
-normal round (merge, "Tried again" line); the same day the busy path again (a
-competing `UsoClient StartInstall` staged a reboot before the install): the two updates
-Windows installed itself during the retry were reported `[not installed]`, since WUA
-refused the call before giving them a code; the merge now marks them `not offered
-again` too.
+`roles/wu/vars/main.yaml`). Seen on a VM: the initial `servicing_wait`, 0x8007139F
+gone on the next run, the busy path with a real pending reboot, a stalled download
+stopped by the watch of `files/download.ps1` and retried, and the codes read from
+System event 20 when `win_updates` reports 0 (0x80240016 and 0x80240035, classified
+busy, restart, retry; how it was reproduced: the `wu` field notes, "Failed rounds tried
+again").
 
 Found on 2026-12-16: with HTTPS dropped halfway the agent never fails a download
 (`No-Progress-Timeout 4294967295`, Delivery Optimization jobs Downloading or Paused,
@@ -26,38 +24,12 @@ does not work: its cancel event aborts the WUA job but deadlocks its pipe with t
 poll. Restarting `DoSvc` leaves the jobs Paused, then fails them with 0x800706BA
 once the network is back: a candidate for the download family if it is met for real.
 
-Not seen yet:
-
-- codes read from System events 20/31 when `win_updates` reports 0
-  (`files/update_errors.ps1` has not met a real event): the competing install has to
-  start once `win_updates` is installing, not before, to get 0x80240016 rather than a
-  pending reboot;
-- a download code of the family returned by WUA (the stall gives none).
-
-Whether a transient search failure should be retried like a download is still open
-(since `eecea9a` a failed search fails the round).
-
-Test: on a VM from `baseline` with pending updates, start `wu-run`; once the first
-round's `Install updates` is running (after `Download updates, ending a stalled
-download`), start a competing `UsoClient StartInstall`; check that the report shows
-`[failed 0x80240016]` read from the events and the retry line.
-
-Tried 2026-12-16 on a test VM from `baseline` (25H2 26200.6584), not reached:
-- round 1 failed again with "A reboot is required before more updates can be
-  installed" (no code): Windows staged the cumulative itself during the ~15 minutes
-  of the download, as in the earlier busy run. The busy path took it (restart, round
-  2 installed KB5143579 to 26200.10251, round 3 found nothing): the only install
-  window of the run was taken by Windows. A second `wu-run` found 0 updates (Windows
-  had installed the .NET and Defender updates left "not offered again" by itself);
-- the controller cannot time the competing install: the run log is written in
-  blocks, a `TASK [... Install updates ...]` header shows up with its result;
-- on the host, `Microsoft.Update.Installer` gives E_ACCESSDENIED from a network
-  logon; System event 43 (WindowsUpdateClient, installation started) is readable and
-  is a usable trigger, but it marks an install already under way.
-Next attempt needs Windows kept from installing on its own during the download
-and a competitor that holds the install when `win_updates` calls it: e.g. a
-SYSTEM scheduled task installing one small update through WUA, started when
-`download.ps1` ends on the host, from `baseline` with automatic updates held back.
+Not seen, and not reproducible on a VM without faking the network: a download code of
+the family returned by WUA, or an event 31 read for one (the stall gives none). Open:
+whether a transient search failure should be retried like a download (since `eecea9a`
+a failed search fails the round). Resume when a lab report shows a round failed on a
+download code, or a search that failed and passed on a second run: check the
+"Tried again" line and the codes in the report.
 
 ## `autoshutdown`: implement the `nouser` mode
 
