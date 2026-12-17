@@ -23,17 +23,21 @@ report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)
 - **Repaired by the 26100.1742 image alone** on 9 out of 9; Windows Update does not
   serve those base payloads, so a repair without a source cannot fix them.
 
-## Open question: does the deep cleanup delete the repaired files again?
+## Answered: the deep cleanup did not delete the repaired files again
 
-**Status:** waiting for the Fleet operator (due from about 2026-12-17)
+**Status:** answered by the Fleet operator on 2026-12-17; 3 PCs still to read
 
-`wim-scan` now names the versions of the damaged components and suggests the source
-(done 2026-12-16; docs: the `wim` section of `system-tools.md`). Still open: read
-`wim-scan` on the PCs repaired with the 26100.1742 image after a CbsTask session with
-`Maint: Deepclean`. If the files go again, `wim-history` in
-[servicing](servicing.md) becomes P1. On a Repairable PC, read `pkg_utils`
-`servicing_state` too: whether `repair_pending` shows `Corrupt` or `AutoRepairNeeded`,
-and whether the next boot then runs the automatic repair (Setup 1013/1014).
+On 15 PCs repaired with the 26100.1742 image (build 26300.10253), read 5–8 days later:
+12 had at least one full CbsTask `Maint: Deepclean` with `Scavenge: Completed` after
+the repair (10–94 packages pruned each; two of them one hour after the repair, pruning
+as many packages as the cleanup that had damaged them), the 9 of the first report
+among them. All 15 `wim-scan` Healthy, 0 corruptions; `Corrupt` and
+`AutoRepairNeeded` 0; no Setup 1013 "Automatically Triggered: 1" after the repair (the
+automatic repairs at boot were all before it). So `wim-history` stays P2.
+
+Not known: which packages those cleanups pruned (only counted), so whether the
+26100.1742 ones were among them. The 3 PCs with no deep cleanup since the repair: read
+`wim-scan` after their next one; reopen this entry only if one turns Repairable.
 
 On a 25H2 VM (26200.10251, 2026-12-16) a deep cleanup started by hand
 (`StartComponentCleanup`) removed 73 packages, `Package_for_RollupFix…26100.1742.1.10`

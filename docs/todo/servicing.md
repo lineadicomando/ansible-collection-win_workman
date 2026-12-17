@@ -7,7 +7,8 @@ those of [wim](wim.md#context): read that context first.
 
 **Priority:** P2 — "was it our run?" took five ad-hoc runs (one over 20 minutes), and
 on two PCs the hour needed was already in `.cab` archives  
-**Status:** proposed 2026-12-10; no such action (checked 2026-12-16)
+**Status:** proposed 2026-12-10; no such action (checked 2026-12-16); stays P2: the
+repaired files survived the next deep cleanups ([wim](wim.md), 2026-12-17)
 
 A read-only action (or a field of `wim-scan` when not Healthy) summarising, from a
 date on, CBS.log, `CbsPersist_*.log` (`.cab` ones expanded to a temporary folder) and
@@ -37,7 +38,9 @@ Read on a VM (2026-12-16, 26200.10251), what `servicing_state.ps1` now relies on
 - an install: `Exec: Processing started. Client: <C>, Session: <S>, Package: <P>` until
   `Exec: Processing complete. Session: <S>, Package: <P>` or `Session: <S> finalized`;
 - a deep cleanup wrote 30 MB in 2 minutes, a cumulative 200 MB: read backwards, and
-  `CbsPersist_*.cab` holds another `.cab` (expand twice). The pass also archives the
+  `CbsPersist_*.cab` holds another `.cab` (expand twice); in the field
+  (2026-12-17) that inner one was already plain text, and rotated `CbsPersist_*.log`
+  also exist uncompressed: read all three forms. The pass also archives the
   older logs into `.cab` (`Maint: begin archive logs`);
 - registry: `SideBySide\LastSuccessfullScavenge` (FILETIME), CBS
   `LastDeferrableMaintenanceTime`.
