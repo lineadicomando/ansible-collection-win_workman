@@ -20,7 +20,8 @@ its row and its section; when you touch one, update its **Status** line with the
 |---|---|---|---|
 | P1 | `optimize`: a host fails when Windows' own optimization holds the volume | [management](docs/todo/management.md) | Reproduce on a VM (`ScheduledDefrag` or `defrag C: /X` running, then `optimize-on`); then wait, retry once, say why |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
-| P2 | `wim-history`, then the `wu-run` report: what Windows did to the store (beyond the busy-retry line) | [servicing](docs/todo/servicing.md) | One CBS/CbsPersist parser (`.cab` included) in `pkg_utils/files/` |
+| P2 | `wu-run` report: what Windows did to the store during the run (beyond the busy-retry line) | [servicing](docs/todo/servicing.md) | Call `pkg_utils/cbs_history` from the run's start in `run_report.yaml`; warn after a deep cleanup |
+| P3 | `wim-history`: the first log line naming each component a scan found damaged | [servicing](docs/todo/servicing.md) | Needs a host with a Repairable store |
 | P2 | `file_copy-pull`: large directories lose files and flood the output | [file-copy-pull](docs/todo/file-copy-pull.md) | Slim the loop items, retry fetch, list missing files |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P3 | `vlc-rm-data`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | Second target of `vlc-rm`, reusing the Recent and jump list part of `rm_history.yaml` |

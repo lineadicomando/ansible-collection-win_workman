@@ -348,17 +348,20 @@ Notes: Does not install software; manages policy/registry only. Both actions log
 - `wim-scan`: Scan the component store for corruption (DISM /ScanHealth) and report how much was detected, the versions of the damaged components (Versions, OlderThanBuild) and the image that may repair them (SuggestedSource, a hint)
 - `wim-check`: Default. Check whether the component store is repairable (DISM /CheckHealth), from the flag left by the last scan or repair
 - `wim-repair`: Repair the component store (DISM /RestoreHealth), from Windows Update or from a local source
+- `wim-history`: Read only: what Windows servicing did to the component store since a date, one line per event from CBS.log, its rotated and archived logs (.cab) and the System and Setup logs: maintenance passes, deep cleanups with the packages they pruned by build, scavenges, update installs, store checks and repairs, reboots with who asked
 Variables:
 - `win_workman_wim_check_fail_on_repairable` bool (default `True`): 'check' fails on a Repairable store. false reports the state without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_scan_fail_on_repairable` bool (default `True`): 'scan' fails on a Repairable store. false reports state and counts without failing, so the tasks after it still run; NonRecoverable and errors fail anyway.
 - `win_workman_wim_timeout` int (default `2700`): Seconds 'scan' and 'check' may take before the host fails, the message saying what component servicing was doing (an automatic repair of Windows, another DISM, a servicing session). 0: no limit.
 - `win_workman_wim_repair_servicing_wait` int (default `1800`): Seconds 'repair' waits for Windows to finish servicing the store on its own (automatic repair, update install, DISM, sfc) before it starts; still busy then, the host fails with the reasons. 0: no wait.
 - `win_workman_wim_repair_timeout` int (default `5400`): Seconds 'repair' may take before the host fails, the message saying what component servicing was doing. DISM is not stopped. 0: no limit.
+- `win_workman_wim_history_since` str: 'history' from this date, host time: yyyy-MM-dd or 'yyyy-MM-dd HH:mm'. Empty: 7 days back.
+- `win_workman_wim_history_lines` int (default `200`): 'history' shows at most this many lines, the newest; the deep cleanups and their packages are always given.
 - `win_workman_restart` bool (default `True`): 'repair' restarts the host first, whoever is logged on, when Windows has a reboot pending: RestoreHealth cannot run with one. false skips it
 - `win_workman_wim_repair_source` str: Local source for 'repair': wim:C:\Temp\install.wim:1 (or esd:) with its index, iso:C:\Temp\Win11.iso (mounted for the repair; edition from win_workman_wim_repair_edition) or a folder of components (a Windows directory or its WinSxS). Empty: Windows Update.
 - `win_workman_wim_repair_edition` str: With an iso: source, the edition whose image is used: its index, its name (Windows 11 Pro) or its edition ID (Professional). Empty: the host's own.
 - `win_workman_wim_repair_limit_access` bool (default `True`): With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
-Notes: Does not install software. Typical sequence: check → scan → repair. The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version, which may be older than the build: damaged 24H2 base components (26100.1455-1742, removed by the deep cleanup of Windows) need the 26100.1742 image, not StartComponentCleanup nor Windows Update; recent and base together: the host build image, then 26100.1742.
+Notes: Does not install software. Typical sequence: check → scan → repair; history to see what Windows did to the store before (was it our run?). The source path is local to the host: no UNC paths. DISM repairs a component only from a copy in the very same version, which may be older than the build: damaged 24H2 base components (26100.1455-1742, removed by the deep cleanup of Windows) need the 26100.1742 image, not StartComponentCleanup nor Windows Update; recent and base together: the host build image, then 26100.1742.
 
 ### win_iso: Windows installation ISO
 

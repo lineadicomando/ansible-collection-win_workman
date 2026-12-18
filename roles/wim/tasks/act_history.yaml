@@ -1,0 +1,43 @@
+---
+# history: what Windows servicing did to the component store since a date, reading
+# only (pkg_utils/cbs_history.yaml). Answers "was it our run?" after a store turned
+# Repairable: the deep cleanups name the packages they pruned, by build (did the
+# 26100.1742 ones go again?), beside the updates, repairs and reboots of the span.
+- name: Check the date
+  ansible.builtin.assert:
+    that: win_workman_wim_history_since | default('', true) | string is match('^(\d{4}-\d\d-\d\d( \d\d:\d\d(:\d\d)?)?)?$')
+    fail_msg: "win_workman_wim_history_since is a date: yyyy-MM-dd or 'yyyy-MM-dd HH:mm' (empty: 7 days back)"
+    quiet: true
+
+- name: Read the history of component servicing
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: cbs_history
+  vars:
+    win_workman_cbs_history_since: "{{ win_workman_wim_history_since }}"
+    win_workman_cbs_history_lines: "{{ win_workman_wim_history_lines }}"
+
+- name: Keep the history
+  ansible.builtin.set_fact:
+    win_workman_wim_history: "{{ win_workman_cbs_history.result }}"
+
+- name: Show the history
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        ['Since ' ~ _h.Since ~ ', from ' ~ (_h.Files | join(', ') or 'no log')
+          ~ ('; last scavenge ' ~ _h.LastScavenge if _h.LastScavenge else '')]
+        + (['(' ~ _h.Omitted ~ ' older line(s) left out: raise win_workman_wim_history_lines or move the date)'] if _h.Omitted | int > 0 else [])
+        + _h.Lines
+        + (['Not read: ' ~ (_h.Skipped | join('; '))] if _h.Skipped else [])
+      }}
+  vars:
+    _h: "{{ win_workman_wim_history }}"
+
+- name: Show the packages of each deep cleanup, by build
+  ansible.builtin.debug:
+    msg: >-
+      {{ dict(win_workman_wim_history.DeepCleanups
+              | map(attribute='Start') | map('regex_replace', '^', 'deep cleanup ')
+              | zip(win_workman_wim_history.DeepCleanups | map(attribute='ByBuild'))) }}
+  when: win_workman_wim_history.DeepCleanups | length > 0

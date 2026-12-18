@@ -7,6 +7,12 @@ custom_actions:
     description: Default. Check whether the component store is repairable (DISM /CheckHealth), from the flag left by the last scan or repair
   - name: repair
     description: Repair the component store (DISM /RestoreHealth), from Windows Update or from a local source
+  - name: history
+    description: >-
+      Read only: what Windows servicing did to the component store since a date, one line
+      per event from CBS.log, its rotated and archived logs (.cab) and the System and
+      Setup logs: maintenance passes, deep cleanups with the packages they pruned by
+      build, scavenges, update installs, store checks and repairs, reboots with who asked
 defaults:
   - var: win_workman_wim_check_fail_on_repairable
     type: bool
@@ -28,6 +34,14 @@ defaults:
     type: int
     default: 5400
     description: "Seconds 'repair' may take before the host fails, the message saying what component servicing was doing. DISM is not stopped. 0: no limit."
+  - var: win_workman_wim_history_since
+    type: str
+    default: ""
+    description: "'history' from this date, host time: yyyy-MM-dd or 'yyyy-MM-dd HH:mm'. Empty: 7 days back."
+  - var: win_workman_wim_history_lines
+    type: int
+    default: 200
+    description: "'history' shows at most this many lines, the newest; the deep cleanups and their packages are always given."
   - var: win_workman_restart
     type: bool
     default: true
@@ -49,7 +63,7 @@ defaults:
     default: true
     description: With a source, keep DISM from falling back on Windows Update (/LimitAccess). Ignored without a source.
 notes: >-
-  Does not install software. Typical sequence: check → scan → repair. The source path is
+  Does not install software. Typical sequence: check → scan → repair; history to see what Windows did to the store before (was it our run?). The source path is
   local to the host: no UNC paths. DISM repairs a component only from a copy in the very
   same version, which may be older than the build: damaged 24H2 base components
   (26100.1455-1742, removed by the deep cleanup of Windows) need the 26100.1742 image,

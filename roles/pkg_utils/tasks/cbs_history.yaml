@@ -1,0 +1,31 @@
+---
+# What component servicing did since a date, reading only (wim-history, and later the
+# wu-run report): one line per event in time order, at most
+# win_workman_cbs_history_lines (the newest), and the deep cleanups with the packages
+# they pruned or removed, by build. Sources:
+# - CBS.log, the rotated CbsPersist_*.log and the archived CbsPersist_*.cab (expanded to
+#   a temporary folder; the file inside is another cabinet or the log as plain text,
+#   whatever its name), skipping those that ended before the date: maintenance passes
+#   by client (CbsTask, CbsAuto, Arbiter), deep cleanups (Maint: Deepclean), scavenges,
+#   package sessions of other clients (UpdateAgentLCU, DISM) with their result, and the
+#   startup processing after a reboot (packages that changed state);
+# - the System log: restarts and shutdowns with the process that asked (1074), boots
+#   (6005), clean (6006) and unexpected (6008) shutdowns;
+# - the Setup log: package changes of clients other than CbsTask (1, 2, 3), reboots
+#   required (4), store checks and automatic repairs (1013-1015);
+# - the time of the last scavenge (SideBySide LastSuccessfullScavenge).
+# Times are the host's local time, as in the logs.
+#
+# In: win_workman_cbs_history_since ('yyyy-MM-dd[ HH:mm]'; empty: 7 days back),
+#     win_workman_cbs_history_lines (200)
+# Out: win_workman_cbs_history.result: Since, Files, Skipped, Lines, Omitted,
+#      LastScavenge, DeepCleanups [{Start, End, Pruned, Removed, ByBuild {build: ["package (prune+uninstall)"]}}]
+- name: Read the history of component servicing
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'cbs_history.ps1') }}"
+    parameters:
+      Since: "{{ win_workman_cbs_history_since | default('', true) | string }}"
+      MaxLines: "{{ win_workman_cbs_history_lines | default(200) | int }}"
+    depth: 5
+  register: win_workman_cbs_history
+  changed_when: false

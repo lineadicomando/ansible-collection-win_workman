@@ -40,6 +40,7 @@ DISM cmdlets).
 | `check` *(default)* | `CheckHealth`: reads the flag left by the last scan or repair, so it can be stale either way |
 | `scan` | `ScanHealth`, the real check; reports the state with the corruption counted in the summary written to `CBS.log` (total, payload files, components) and the versions of the damaged components, with the source that may repair them |
 | `repair` | `ScanHealth`, then `RestoreHealth` only on a `Repairable` store; fails unless it reaches `Healthy` |
+| `history` | reads only: what Windows servicing did to the store since a date, one line per event, and the packages each deep cleanup pruned, by build |
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -51,6 +52,8 @@ DISM cmdlets).
 | `win_workman_restart` | `true` | `repair` restarts the host first when Windows has a reboot pending (not for `PendingFileRenameOperations` alone); `false` skips it |
 | `win_workman_wim_repair_source` | `""` | local source of `repair`; empty: Windows Update |
 | `win_workman_wim_repair_edition` | `""` | with an `iso:` source, the edition: index, name (`Windows 11 Pro`) or edition ID (`Professional`); empty: the host's own |
+| `win_workman_wim_history_since` | `""` | `history` from this date, host time: `yyyy-MM-dd` or `yyyy-MM-dd HH:mm`; empty: 7 days back |
+| `win_workman_wim_history_lines` | `200` | `history` shows at most this many lines, the newest (the deep cleanups always in full) |
 | `win_workman_wim_repair_limit_access` | `true` | with a source, `/LimitAccess`: no fallback on Windows Update, so the outcome says whether the source works |
 
 `NonRecoverable` and errors fail whatever the variables say. A failure says the state
@@ -110,6 +113,20 @@ error" of a failed module.
   download fails with `0x80070005` and the repair with `0x800f0915`. A failed repair
   reports the HRESULT and, in `Cbs`, the CBS.log lines of the attempt (`download
   results`, `Missing replacement payload`).
+- **`history`: was it our run?** After a store turns `Repairable`, it says what touched
+  it in the span (`pkg_utils/cbs_history`), from CBS.log, the rotated
+  `CbsPersist_*.log` and the archived `CbsPersist_*.cab` (the file inside is another
+  cabinet or the log itself, whatever its name), the System and the Setup logs:
+  maintenance passes by client (`CbsTask`, `CbsAuto`, `Arbiter`) with the space they
+  freed, deep cleanups, scavenges, package sessions of Windows Update
+  (`UpdateAgentLCU`) and DISM with their result, the startup processing after a reboot,
+  store checks and automatic repairs (Setup 1013-1015), restarts with the process that
+  asked (1074). The deep cleanup is one line (`deep cleanup ends: 79 pruned, 73
+  removed; distinct packages by build: 26100.1: 3, 26100.1742: 76, 26100.5074: 1`)
+  and its packages are listed by build: whether the 26100.1742 ones went again shows
+  at a glance. Its per-package Setup events are left out. The result is kept in
+  `win_workman_wim_history` (`Lines`, `DeepCleanups`). Not yet: the first log line
+  naming each component a scan found damaged.
 
 ## ms_account
 

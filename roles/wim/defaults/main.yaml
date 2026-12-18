@@ -25,3 +25,8 @@ win_workman_wim_repair_servicing_wait: 1800
 # with what component servicing was doing (a repair stuck downloading from
 # Windows Update can hold on for hours). 0: no limit.
 win_workman_wim_repair_timeout: 5400
+# history: from when ('yyyy-MM-dd' or 'yyyy-MM-dd HH:mm', host time). Empty: 7 days
+# back.
+win_workman_wim_history_since: ""
+# history: at most this many lines, the newest.
+win_workman_wim_history_lines: 200
