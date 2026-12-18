@@ -49,6 +49,13 @@ defaults:
     type: str
     default: "{{ win_workman_storage_path }}/file_copy_pull"
     description: Controller folder pull writes to
+  - var: win_workman_file_copy_pull_retry_timeout
+    type: int
+    default: 300
+    description: >-
+      pull: seconds to wait for a host that dropped its connection during the fetch;
+      the files that did not arrive are then tried once more, and those still missing
+      are listed and fail the host.
   - var: win_workman_file_copy_profiles_exclude
     type: list
     default: []

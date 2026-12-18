@@ -12,6 +12,9 @@ win_workman_file_copy_root: "{{ win_workman_storage_path }}/file_copy"
 
 # Controller directory pull writes to: <pull_root>/<dest>/<host>/[<profile>/]
 win_workman_file_copy_pull_root: "{{ win_workman_storage_path }}/file_copy_pull"
+# pull: seconds to wait for a host that dropped its connection during the fetch before
+# the files that did not arrive are tried again once.
+win_workman_file_copy_pull_retry_timeout: 300
 
 # Profiles left out when profile is a wildcard ("all", "stud*"). A profile
 # named explicitly is never excluded. Same pattern syntax as profile.

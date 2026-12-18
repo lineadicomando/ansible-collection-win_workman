@@ -102,19 +102,77 @@
           + (win_workman_file_copy_pull_targets | map(attribute='Name') | list))
          | select('search', '(^|/)[.][.](/|$)|^/') | list }}
 
+# One flat list of small items: looping over subelements('Files') put the whole target,
+# with its Files list, into each item and its result, so the output grew with the square
+# of the files per directory (380 MB for 1700 files).
+- name: List the files one by one
+  ansible.builtin.set_fact:
+    win_workman_file_copy_pull_files: >-
+      {%- set ns = namespace(out=[]) -%}
+      {%- for t in win_workman_file_copy_pull_targets -%}
+        {%- for f in t.Files -%}
+          {%- set ns.out = ns.out + [{'Index': t.Index, 'Profile': t.Profile | default('', true), 'Path': f.Path, 'Rel': f.Rel}] -%}
+        {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.out }}
+
+# A host that drops its SSH connection halfway (seen on a lab PC) no longer leaves the
+# loop with the files after it never fetched and no report: each failed or unreachable
+# fetch is kept, tried again once the host answers, and what is still missing then is
+# listed and fails the host.
 - name: Fetch the files
   ansible.builtin.fetch:
-    src: "{{ item.1.Path }}"
-    dest: >-
-      {{ [win_workman_file_copy_pull_root,
-          win_workman_file_copy_list[item.0.Index].dest | default('', true),
-          inventory_hostname, item.0.Profile | default('', true), item.1.Rel]
-         | select | join('/') | regex_replace('/+', '/') }}
+    src: "{{ item.Path }}"
+    dest: "{{ _win_workman_file_copy_pull_dest }}"
     flat: true
-  loop: "{{ win_workman_file_copy_pull_targets | subelements('Files') }}"
+  loop: "{{ win_workman_file_copy_pull_files }}"
   loop_control:
-    label: "{{ item.1.Path }}"
+    label: "{{ item.Path }}"
   register: win_workman_file_copy_fetched
+  ignore_errors: true
+  ignore_unreachable: true
+  vars:
+    _win_workman_file_copy_pull_dest: >-
+      {{ [win_workman_file_copy_pull_root,
+          win_workman_file_copy_list[item.Index].dest | default('', true),
+          inventory_hostname, item.Profile, item.Rel]
+         | select | join('/') | regex_replace('/+', '/') }}
+
+- name: Try the files that did not arrive again
+  when: _win_workman_file_copy_pull_retry | length > 0
+  vars:
+    _win_workman_file_copy_pull_retry: >-
+      {{ win_workman_file_copy_fetched.results | default([])
+         | selectattr('failed', 'defined') | selectattr('failed')
+         | map(attribute='item') | list
+         + win_workman_file_copy_fetched.results | default([])
+         | selectattr('unreachable', 'defined') | selectattr('unreachable')
+         | map(attribute='item') | list }}
+  block:
+    - name: Wait for the host to answer again
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ win_workman_file_copy_pull_retry_timeout | int }}"
+      register: win_workman_file_copy_pull_back
+      # Still away: the second fetch records each file as unreachable
+      ignore_errors: true
+
+    - name: Fetch them again
+      ansible.builtin.fetch:
+        src: "{{ item.Path }}"
+        dest: "{{ _win_workman_file_copy_pull_dest }}"
+        flat: true
+      loop: "{{ _win_workman_file_copy_pull_retry }}"
+      loop_control:
+        label: "{{ item.Path }}"
+      register: win_workman_file_copy_refetched
+      ignore_errors: true
+      ignore_unreachable: true
+      vars:
+        _win_workman_file_copy_pull_dest: >-
+          {{ [win_workman_file_copy_pull_root,
+              win_workman_file_copy_list[item.Index].dest | default('', true),
+              inventory_hostname, item.Profile, item.Rel]
+             | select | join('/') | regex_replace('/+', '/') }}
 
 - name: Fetch the archive items
   ansible.builtin.include_tasks: pull_archive.yaml
@@ -127,8 +185,23 @@
 - name: Report what was pulled
   ansible.builtin.debug:
     msg: >-
-      {{ (win_workman_file_copy_fetched.results | default([]) | selectattr('changed') | list | length) }}
+      {{ _fetched | selectattr('changed', 'defined') | selectattr('changed') | list | length }}
       file(s) fetched or updated into {{ win_workman_file_copy_pull_root }};
       {{ win_workman_file_copy_pull_targets | selectattr('Archive') | list | length }} folder(s) as zip;
       missing on this host:
       {{ win_workman_file_copy_pull_targets | selectattr('Kind', 'eq', 'missing') | map(attribute='Path') | list or 'none' }}
+  vars:
+    _fetched: "{{ win_workman_file_copy_fetched.results | default([]) + win_workman_file_copy_refetched.results | default([]) }}"
+
+- name: Fail on the files that did not arrive
+  ansible.builtin.fail:
+    msg: >-
+      file_copy pull: {{ _lost | length }} of {{ win_workman_file_copy_pull_files | length }} file(s)
+      not fetched, after a second try: {{ _lost[:20] | map(attribute='item.Path') | join(', ') }}{{
+      ' ...' if _lost | length > 20 else '' }}. First error: {{ _lost[0].msg | default('host unreachable') }}
+  when: _lost | length > 0
+  vars:
+    _last: "{{ win_workman_file_copy_refetched.results | default([]) if win_workman_file_copy_refetched.results is defined else win_workman_file_copy_fetched.results | default([]) }}"
+    _lost: >-
+      {{ _last | selectattr('failed', 'defined') | selectattr('failed') | list
+         + _last | selectattr('unreachable', 'defined') | selectattr('unreachable') | list }}

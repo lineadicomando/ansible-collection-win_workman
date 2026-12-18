@@ -43,6 +43,7 @@ profiles; a wildcard matching nothing is not an error and skips
 | `win_workman_file_copy_items` | `[]` | The items, above |
 | `win_workman_file_copy_root` | `{{ win_workman_storage_path }}/file_copy` | Controller folder push sources are relative to |
 | `win_workman_file_copy_pull_root` | `{{ win_workman_storage_path }}/file_copy_pull` | Controller folder pull writes to |
+| `win_workman_file_copy_pull_retry_timeout` | `300` | seconds `pull` waits for a host that dropped its connection before trying the files that did not arrive again |
 | `win_workman_file_copy_profiles_exclude` | `[]` | Profiles skipped by wildcards and `all`, e.g. `[maint, admin]` |
 
 ```yaml
@@ -88,7 +89,9 @@ Through MCP the items go in `extra_vars` of `run_tasks`
   (`ZipFile.CreateFromDirectory` on .NET Framework writes backslashes, which unzip
   turns into file names) and is always transferred again. Names coming from the host
   are trusted less: any that could climb out of the pull root fails the run.
-- Known issue (P2): `pull` of large directories without `archive` can lose files on a
-  transient SSH outage without saying which, and its loop output grows with the square
-  of the file count (a 1700-file pull logged ~380 MB). See
-  [file-copy-pull](../../todo/file-copy-pull.md); use `archive` meanwhile.
+- `pull` survives a dropped connection: a file whose fetch fails or finds the host
+  unreachable is tried again once the host answers (up to
+  `win_workman_file_copy_pull_retry_timeout`, 300 s); those still missing are listed
+  and fail the host. Each loop item holds one file, so the output grows with the file
+  count, not its square. One file at a time is slow over SSH (seen: about 6 s per file
+  on a test VM): for hundreds of small files use `archive`.
