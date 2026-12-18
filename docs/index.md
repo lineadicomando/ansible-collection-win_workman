@@ -65,7 +65,7 @@ also what `get_role_info` returns.
 | [`geogebra`](roles/catalog/geogebra.md) | GeoGebra Calculator Suite (Classic 6) | — |
 | [`geogebra5`](roles/catalog/geogebra5.md) | GeoGebra Classic 5 | — |
 | [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary; installs `vcredist14` first | `nodep` |
-| [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `rm_data`; `fresh` |
+| [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `noupdate`, `rm_data`; `fresh` |
 | [`zoom`](roles/catalog/zoom.md) | Zoom Workplace (MSI) | — |
 | [`googledrive`](roles/catalog/googledrive.md) | Google Drive for desktop, installs Chrome first | `nodep` |
 | [`adobe_reader_dc`](roles/catalog/adobe_reader_dc.md) | Adobe Acrobat Reader 64-bit MUI | — |

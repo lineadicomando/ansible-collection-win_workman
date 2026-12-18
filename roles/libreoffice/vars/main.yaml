@@ -35,6 +35,51 @@ win_workman_libreoffice_version: "{{ win_workman_libreoffice_branch_version[win_
 win_workman_libreoffice_full_version: >-
   {{ win_workman_libreoffice_branch_full_version[win_workman_libreoffice_branch] }}
 
+# Turn off LibreOffice's own updates, which Ansible handles: true (default) makes
+# on apply the noupdate action after every run, also on hosts where LibreOffice
+# was already installed.
+win_workman_libreoffice_noupdate: true
+
+# Machine policies, read through LibreOffice's Windows registry layer
+# (HKLM\SOFTWARE\Policies\LibreOffice\<node path>\<property>, values Value,
+# Type, Final): Final=1 also greys the option out in Tools > Options. Two
+# mechanisms check for updates: the UpdateCheck job (notice and download) and
+# the MAR updater (Update/Enabled), whose updater.exe asks a standard user for
+# an administrator's credentials.
+win_workman_libreoffice_policy_root: 'HKLM:\SOFTWARE\Policies\LibreOffice'
+win_workman_libreoffice_noupdate_policies:
+  - 'org.openoffice.Office.Update\Update\Enabled'
+  - 'org.openoffice.Office.Jobs\Jobs\org.openoffice.Office.Jobs:Job[''UpdateCheck'']\Arguments\AutoCheckEnabled'
+  - 'org.openoffice.Office.Jobs\Jobs\org.openoffice.Office.Jobs:Job[''UpdateCheck'']\Arguments\AutoDownloadEnabled'
+
+# Writes the policies above as false and disables the Maintenance Service,
+# which only the updater uses (an MSI upgrade or repair sets it back to
+# Manual: on runs this again).
+win_workman_libreoffice_noupdate_script: |
+  param([string]$Root, [string[]]$Policies)
+  $Ansible.Changed = $false
+  $changed = @()
+  foreach ($p in $Policies) {
+    $key = Join-Path $Root $p
+    if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+    $want = [ordered]@{ Value = @('false', 'String'); Type = @('xs:boolean', 'String'); Final = @(1, 'DWord') }
+    foreach ($n in $want.Keys) {
+      $cur = (Get-ItemProperty -LiteralPath $key -Name $n -ErrorAction SilentlyContinue).$n
+      if ($null -eq $cur -or "$cur" -ne "$($want[$n][0])") {
+        New-ItemProperty -LiteralPath $key -Name $n -Value $want[$n][0] -PropertyType $want[$n][1] -Force | Out-Null
+        $changed += "$p\$n"
+      }
+    }
+  }
+  $svc = Get-Service -Name LibreOfficeMaintenance -ErrorAction SilentlyContinue
+  if ($svc -and $svc.StartType -ne 'Disabled') {
+    if ($svc.Status -ne 'Stopped') { Stop-Service -Name LibreOfficeMaintenance -Force -ErrorAction SilentlyContinue }
+    Set-Service -Name LibreOfficeMaintenance -StartupType Disabled
+    $changed += 'service LibreOfficeMaintenance disabled'
+  }
+  if ($changed.Count -gt 0) { $Ansible.Changed = $true }
+  $Ansible.Result = @{ changed = $changed }
+
 win_workman_libreoffice_service_cleanup_script: |
   $Ansible.Changed = $false
   $removed = @()
@@ -53,6 +98,25 @@ win_workman_libreoffice_service_cleanup_script: |
     if ($item -and $item.SubKeyCount -eq 0 -and $item.ValueCount -eq 0) {
       Remove-Item -LiteralPath $parent -Force
       $removed += $parent
+    }
+  }
+  # The noupdate policies, then the keys above them left empty, up to the root.
+  $root = '{{ win_workman_libreoffice_policy_root }}'
+  $policies = @'
+  {{ win_workman_libreoffice_noupdate_policies | to_json }}
+  '@ | ConvertFrom-Json
+  foreach ($p in $policies) {
+    $key = Join-Path $root $p
+    if (Test-Path -LiteralPath $key) {
+      Remove-Item -LiteralPath $key -Recurse -Force
+      $removed += $key
+    }
+    $parent = Split-Path -Path $key -Parent
+    while ($parent.Length -ge $root.Length) {
+      $i = Get-Item -LiteralPath $parent -ErrorAction SilentlyContinue
+      if (-not $i -or $i.SubKeyCount -gt 0 -or $i.ValueCount -gt 0) { break }
+      Remove-Item -LiteralPath $parent -Force
+      $parent = Split-Path -Path $parent -Parent
     }
   }
   if ($removed.Count -gt 0) { $Ansible.Changed = $true }

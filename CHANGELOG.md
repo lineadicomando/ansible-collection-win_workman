@@ -5,6 +5,13 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.33.0** — `libreoffice-on` now also turns off LibreOffice's own updates (the
+  check and the MAR updater whose `updater.exe` asks users for admin credentials):
+  locked policies under `HKLM\SOFTWARE\Policies\LibreOffice`, Maintenance Service
+  disabled. On hosts already installed, the next `libreoffice` run applies it; or run
+  `libreoffice-noupdate`. `win_workman_libreoffice_noupdate: false` keeps the old
+  behaviour.
+
 - **v0.32.1** — `file_copy-pull` tries the files that did not arrive again once the
   host answers (`win_workman_file_copy_pull_retry_timeout`, 300 s) and **fails the host**
   on those still missing, listed; it used to end with them silently lost. One `fetch`

@@ -1,6 +1,11 @@
 ---
 display_name: LibreOffice
 custom_actions:
+  - name: noupdate
+    description: >-
+      Turn off LibreOffice's own update check and MAR updater with locked machine
+      policies (HKLM\SOFTWARE\Policies\LibreOffice) and disable the Maintenance
+      Service; on runs it too unless win_workman_libreoffice_noupdate is false
   - name: rm_data
     description: >-
       Force-close soffice.bin and delete AppData\Roaming\LibreOffice in every local

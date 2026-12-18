@@ -139,6 +139,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### libreoffice: LibreOffice
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
+- `libreoffice-noupdate`: Turn off LibreOffice's own update check and MAR updater with locked machine policies (HKLM\SOFTWARE\Policies\LibreOffice) and disable the Maintenance Service; on runs it too unless win_workman_libreoffice_noupdate is false
 - `libreoffice-rm_data`: Force-close soffice.bin and delete AppData\Roaming\LibreOffice in every local profile (resets per-user settings for all users)
 Notes: Accepts the 'fresh' task argument with any standard action (libreoffice-on-fresh, libreoffice-info-fresh, libreoffice-download-fresh): targets the Fresh branch instead of the default Still branch. Still is the branch The Document Foundation recommends for institutional deployments.
 

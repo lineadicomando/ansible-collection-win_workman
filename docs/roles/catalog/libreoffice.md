@@ -8,6 +8,7 @@ institutions) by default, Fresh on request.
 | Action | Does |
 |---|---|
 | `<action>-fresh` | any standard action on the Fresh branch (`libreoffice-on-fresh`, `libreoffice-info-fresh`) |
+| `noupdate` | turns off LibreOffice's own update check and updater (machine policies, locked in Tools > Options) and disables the Maintenance Service; `on` runs it too |
 | `rm_data` | force-closes `soffice.bin` and deletes `AppData\Roaming\LibreOffice` in every local profile (resets per-user settings) |
 
 ## Notes
@@ -28,6 +29,23 @@ institutions) by default, Fresh on request.
   at install time: with `REMOVE=gm_o_Onlineupdate` the MSI installs nothing on a new
   product (unnamed features keep their absent state), and `ADDLOCAL=ALL` would add
   every optional feature.
+- LibreOffice is updated by `on`, so its own updates are turned off. Two mechanisms
+  check for them: the `UpdateCheck` job (notice, optional download) and the MAR
+  updater (`org.openoffice.Office.Update/Update/Enabled`), whose `updater.exe` asks a
+  standard user for an administrator's credentials. `noupdate` writes `false` with
+  `Final=1` for `Update/Enabled`, `AutoCheckEnabled` and `AutoDownloadEnabled` under
+  `HKLM\SOFTWARE\Policies\LibreOffice` (LibreOffice's Windows registry layer, the
+  same as its ADMX templates): every user, profiles created later included, and the
+  options are greyed out with a padlock. It also disables the Maintenance Service
+  (an MSI upgrade or repair sets it back to Manual). `on` applies it after every run,
+  installed or not; `win_workman_libreoffice_noupdate: false` leaves both alone.
+  `off` removes exactly those policy keys (and the keys above them left empty).
+  The *Check now* button in Online Update stays active.
 - Tested 2026-11-25 on a Windows test VM: `on` upgraded Still in place, `off` left no
   service, registry key, directory, shortcut or uninstall entry; Fresh was upgraded
   and removed in an earlier run.
+- How to read the effective configuration on a host: [notes](notes/libreoffice.md).
+- `noupdate` tested 2026-12-18 on a Windows test VM (Still 26.2.7): settings read
+  `false` through the configuration API with the policies and `true` without, the
+  three options greyed out with a padlock, `on` over an installed and a new product,
+  second run unchanged, `off` left no policy key.

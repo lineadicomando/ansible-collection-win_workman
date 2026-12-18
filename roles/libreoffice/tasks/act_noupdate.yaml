@@ -1,0 +1,7 @@
+---
+- name: Turn off LibreOffice's own update check and updater
+  ansible.windows.win_powershell:
+    script: "{{ win_workman_libreoffice_noupdate_script }}"
+    parameters:
+      Root: "{{ win_workman_libreoffice_policy_root }}"
+      Policies: "{{ win_workman_libreoffice_noupdate_policies }}"
