@@ -1,0 +1,43 @@
+---
+# Removes the boot-time check scheduled on each volume (chkdsk-fix, chkdsk /f or
+# /spotfix, Repair-Volume): its "autocheck autochk ... \??\X:" entry in BootExecute.
+# Edited directly rather than with chkntfs /x, which rewrites the whole value and
+# would also drop the entries of other volumes. A volume left dirty is still checked
+# at boot by "autocheck autochk *": only chkntfs /x excludes it, and that is not done.
+- name: Cancel the scheduled boot-time check
+  ansible.windows.win_powershell:
+    script: |
+      param([string[]]$DriveLetters)
+
+      $Ansible.Changed = $false
+      $sessionKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+      $boot = @((Get-ItemProperty -Path $sessionKey).BootExecute)
+      $patterns = @($DriveLetters | ForEach-Object { '^autocheck\s+autochk\s+.*\\\?\?\\' + $_.ToUpper() + ':$' })
+      $removed = @()
+      $kept = @()
+      foreach ($line in $boot) {
+        if (@($patterns | Where-Object { $line -match $_ }).Count -gt 0) { $removed += $line }
+        else { $kept += $line }
+      }
+      if ($removed.Count -gt 0) {
+        Set-ItemProperty -Path $sessionKey -Name BootExecute -Value ([string[]]$kept) -Type MultiString
+        $Ansible.Changed = $true
+      }
+      $dirty = @(foreach ($d in $DriveLetters) {
+        $disk = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DeviceID='$($d.ToUpper()):'"
+        if ($disk -and $disk.VolumeDirty) { "$($d.ToUpper()):" }
+      })
+      $Ansible.Result = @{
+        Removed     = $removed
+        BootExecute = $kept
+        Dirty       = $dirty
+      }
+    parameters:
+      DriveLetters: "{{ win_workman_chkdsk_volumes }}"
+  register: win_workman_chkdsk_cancel
+
+- name: Show the cancelled checks
+  ansible.builtin.debug:
+    msg: >-
+      {{ ('Removed: ' ~ (win_workman_chkdsk_cancel.result.Removed | join(', '))) if win_workman_chkdsk_cancel.result.Removed else 'Nothing scheduled' }}
+      {{- ('. Still dirty, checked at boot anyway: ' ~ (win_workman_chkdsk_cancel.result.Dirty | join(', '))) if win_workman_chkdsk_cancel.result.Dirty else '' }}

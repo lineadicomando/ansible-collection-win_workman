@@ -142,11 +142,13 @@ account) and `DisableUserAuth=1` (`HKLM\SOFTWARE\Policies\Microsoft\MicrosoftAcc
 ## chkdsk
 
 Online scan (`chkdsk <X>: /scan`) of `win_workman_chkdsk_volumes` (default `["C"]`), with
-the volume in use: no restart, nothing scheduled for the next boot.
+the volume in use, and the offline repair it may ask for, scheduled at the next boot.
 
 | Action | Does |
 |---|---|
-| `on` *(default)* | scan each volume; findings fixable online (unneeded index links, lost files under temporary folders) are repaired and reported `changed` |
+| `on` *(default)* | scan each volume, with no restart and nothing scheduled; findings fixable online (unneeded index links, lost files under temporary folders) are repaired and reported `changed` |
+| `fix` | schedule the offline repair at the next boot (`Repair-Volume -SpotFix`) on the volumes that need it: dirty or not `Healthy`, as `on` leaves them. `fix-restart` also restarts and scans again; `fix-force` schedules on a healthy volume too (a full check). The arguments combine in any order |
+| `cancel` | remove the check scheduled on each volume from `BootExecute`; a volume still dirty is checked at boot anyway |
 
 The exit code is a `Volume.RepairStatus` value (the enum of `Repair-Volume`, in the
 Storage module's `Volume.cdxml`), not only the classic 0–3. The role classifies it and
@@ -162,10 +164,28 @@ offline fix).
 | 3, 6, 7, 13 | `Failed`, `…NeedSpotFix`, `NeedOfflineScanAndFix` | failed |
 | 8, 10, 11, 12 | `ScanNeedsRetry`, snapshot errors | scan repeated once, then `Repair-Volume -Scan` decides |
 
-A failure means `chkdsk <X>: /spotfix` (or `/f`) at the next restart; its `msg` names the
-volume, the status and the output lines naming a file (they carry its id as
-`<0x1,0x24>` in every language). Over SSH, with no console, chkdsk writes in the ANSI
-code page, not the OEM one.
+A failure means `chkdsk <X>: /spotfix` (or `/f`) at the next restart, which
+`chkdsk-fix-restart` does; its `msg` names the volume, the status and the output lines
+naming a file (they carry its id as `<0x1,0x24>` in every language). Over SSH, with no
+console, chkdsk writes in the ANSI code page, not the OEM one.
+
+`fix` reads the schedule, not the answer of `Repair-Volume`: on a volume in use it
+reports a failure and still writes `autocheck autochk /p \??\X:` to `BootExecute`
+(`chkdsk /f` and `/spotfix` write the same entry, after a localised Y/N question). With
+the defects recorded by `/scan`, autochk runs a spotfix at boot, seconds long; on a
+volume with none recorded (`fix-force`) a full check, minutes to hours on a large disk.
+autochk offers to cancel the check for `AutoChkTimeout` seconds, a key press at the PC
+skips it: `fix` sets that to `win_workman_chkdsk_fix_countdown` (0, no prompt), and it
+stays so for later checks. A volume that can be locked (no page file, not the system
+one) is repaired at once by the same call, and nothing is scheduled.
+
+| Variable | Default | |
+|---|---|---|
+| `win_workman_chkdsk_volumes` | `["C"]` | drive letters |
+| `win_workman_chkdsk_fix_countdown` | `0` | `fix`: seconds autochk offers to cancel the check at boot |
+| `win_workman_chkdsk_fix_restart_timeout` | `3600` | `fix-restart`: seconds to wait for the host after the restart |
+
+Tests behind these choices: [notes/chkdsk.md](notes/chkdsk.md).
 
 ## sfc
 

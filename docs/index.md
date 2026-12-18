@@ -97,7 +97,7 @@ also what `get_role_info` returns.
 | [`wu`](roles/management/wu.md) | Windows Update: install in rounds, pause/resume, Settings refresh, reset | `run`, `scan`, `sync_ui`, `reset`, `on`, `off`, `pause`, `resume`, `max_pause_days`, `is_paused`, `policy_standard` |
 | [`sysinfo`](roles/management/sysinfo.md) | read-only inventory: OS, hardware, disks, network, TPM, WU | `on`, `os`, `security`, `wu`, `full`, `save` |
 | [`optimize`](roles/management/optimize.md) | Optimize-Volume: retrim SSDs, defragment HDDs | `on` |
-| [`chkdsk`](roles/management/system-tools.md#chkdsk) | Check Disk | `on` |
+| [`chkdsk`](roles/management/system-tools.md#chkdsk) | Check Disk | `on`, `fix`, `cancel` |
 | [`sfc`](roles/management/system-tools.md#sfc) | System File Checker | `on` |
 | [`wim`](roles/management/system-tools.md#wim) | DISM component store: CheckHealth, ScanHealth, RestoreHealth, servicing history | `check`, `scan`, `repair`, `history` |
 | [`uup_wim`](roles/management/uup_wim.md) | `install.wim` of a build for DISM repairs, made from UUP dump on a Windows host | `build`, `search`, `clean`, `on`, `off` |

@@ -3,11 +3,29 @@ display_name: Check Disk (chkdsk)
 custom_actions:
   - name: "on"
     description: Run an online scan (chkdsk /scan) on target volumes and report the outcome
+  - name: fix
+    description: >-
+      Schedule the offline repair that chkdsk-on asks for (Repair-Volume -SpotFix) at the
+      next boot, only on volumes that need it (dirty or not Healthy, as the scan leaves
+      them). Arguments, in any order: restart (chkdsk-fix-restart) restarts the host,
+      then scans again; force schedules a full check on a healthy volume too
+  - name: cancel
+    description: >-
+      Remove the boot-time check scheduled on target volumes from BootExecute; a volume
+      left dirty is still checked at boot
 defaults:
   - var: win_workman_chkdsk_volumes
     type: list
     default: ["C"]
-    description: Drive letters to scan
+    description: Drive letters to scan, repair or cancel
+  - var: win_workman_chkdsk_fix_countdown
+    type: int
+    default: 0
+    description: "fix: seconds autochk offers to cancel the scheduled check at boot (AutoChkTimeout); 0 asks nothing, so nobody at the PC can skip it"
+  - var: win_workman_chkdsk_fix_restart_timeout
+    type: int
+    default: 3600
+    description: "fix-restart: seconds to wait for the host after the restart (the repair runs before sshd)"
 notes: >
   The scan runs at once with the volume in use: no restart, and nothing is scheduled
   for the next boot. Errors it can fix are repaired online and the task reports changed.
@@ -15,4 +33,4 @@ notes: >
   scan and fix), cross-checked against the volume's dirty bit and health; Repair-Volume
   -Scan decides only an unknown code or a contradiction. The task fails only when an
   offline repair is still needed (chkdsk /spotfix or /f), with a msg naming the volume,
-  the status and the files involved.
+  the status and the files involved: chkdsk-fix-restart repairs them at boot.

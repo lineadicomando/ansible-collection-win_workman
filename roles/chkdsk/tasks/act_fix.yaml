@@ -1,0 +1,160 @@
+---
+# Schedules the offline repair that chkdsk-on asks for, at the next boot: autochk
+# runs it before Windows starts. Tried on a Windows 11 25H2 test VM (2026-12-18):
+# - Repair-Volume -SpotFix on a volume in use writes "autocheck autochk /p \??\X:"
+#   to BootExecute and still reports a failure ("The repair failed", or Failed):
+#   only that entry tells whether it is scheduled. chkdsk /spotfix and /f write the
+#   same entry, but ask for a localised confirmation (S/N in Italian, a Y is refused).
+# - With defects recorded by /scan, autochk at boot runs a spotfix ("scanning and
+#   repairing drive"), seconds long; on a clean volume it runs a full check, minutes
+#   to hours. Scheduling is therefore done only for a volume that needs it (dirty,
+#   or HealthStatus not Healthy, both set by the scan), unless forced.
+# - Before the check autochk shows "press any key to cancel" for AutoChkTimeout
+#   seconds: a student at the PC skips it. The action sets it to
+#   win_workman_chkdsk_fix_countdown (0, no prompt).
+# - A volume that can be locked (not the system one, no page file) is repaired at
+#   once by the same call: then nothing is scheduled.
+- name: Validate chkdsk-fix arguments
+  ansible.builtin.assert:
+    that: win_workman_task_argv[2:] | difference(['restart', 'force']) | length == 0
+    fail_msg: "chkdsk-fix takes only restart and force: chkdsk-fix, chkdsk-fix-restart, chkdsk-fix-force, chkdsk-fix-restart-force"
+    quiet: true
+
+- name: Schedule the boot-time repair
+  ansible.windows.win_powershell:
+    script: |
+      param(
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z]$')]
+        [string]$DriveLetter,
+        [bool]$Force,
+        [int]$Countdown
+      )
+
+      $Ansible.Changed = $false
+      $DriveLetter = $DriveLetter.ToUpper()
+      $drive = "${DriveLetter}:"
+      $sessionKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+      $entry = '^autocheck\s+autochk\s+.*\\\?\?\\' + $DriveLetter + ':$'
+
+      function Get-State {
+        $disk = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DeviceID='$drive'"
+        $volume = Get-Volume -DriveLetter $DriveLetter -ErrorAction SilentlyContinue
+        $health = 'Unknown'
+        if ($volume) { $health = "$($volume.HealthStatus)" }
+        $boot = @((Get-ItemProperty -Path $sessionKey).BootExecute)
+        [pscustomobject]@{
+          Dirty     = [bool]($disk -and $disk.VolumeDirty)
+          Health    = $health
+          Scheduled = [bool]($boot | Where-Object { $_ -match $entry })
+        }
+      }
+
+      try {
+        $before = Get-State
+        $needed = $before.Dirty -or $before.Health -ne 'Healthy'
+        $repair = $null
+
+        if ($before.Scheduled) {
+          $outcome = 'Scheduled'
+        }
+        elseif (-not $needed -and -not $Force) {
+          $outcome = 'Clean'
+        }
+        else {
+          # Its result is not the answer: read BootExecute and the volume again
+          try {
+            $repair = [string](Repair-Volume -DriveLetter $DriveLetter -SpotFix -ErrorAction Stop)
+          }
+          catch {
+            $repair = $_.Exception.Message
+          }
+          $after = Get-State
+          if ($after.Scheduled) {
+            $outcome = 'Scheduled'
+            $Ansible.Changed = $true
+          }
+          elseif (-not $after.Dirty -and $after.Health -eq 'Healthy') {
+            # The volume could be locked: repaired now
+            $outcome = 'Repaired'
+            $Ansible.Changed = $needed
+          }
+          else {
+            $outcome = 'Error'
+          }
+          $before = $after
+        }
+
+        if ($outcome -eq 'Scheduled') {
+          $current = (Get-ItemProperty -Path $sessionKey -Name AutoChkTimeout -ErrorAction SilentlyContinue).AutoChkTimeout
+          if ($current -ne $Countdown) {
+            Set-ItemProperty -Path $sessionKey -Name AutoChkTimeout -Value $Countdown -Type DWord
+            $Ansible.Changed = $true
+          }
+        }
+
+        $Ansible.Result = @{
+          Drive   = $drive
+          Outcome = $outcome
+          Needed  = $needed
+          Dirty   = $before.Dirty
+          Health  = $before.Health
+          Repair  = $repair
+        }
+      }
+      catch {
+        $Ansible.Result = @{
+          Drive   = $drive
+          Outcome = 'Error'
+          Repair  = $_.Exception.Message
+        }
+      }
+    parameters:
+      DriveLetter: "{{ win_workman_chkdsk_volume }}"
+      Force: "{{ 'force' in win_workman_task_argv[2:] }}"
+      Countdown: "{{ win_workman_chkdsk_fix_countdown | int }}"
+  loop: "{{ win_workman_chkdsk_volumes }}"
+  loop_control:
+    loop_var: win_workman_chkdsk_volume
+  register: win_workman_chkdsk_fix
+
+- name: Show what was scheduled
+  ansible.builtin.debug:
+    msg: >-
+      {{ item.result.Drive }} {{ item.result.Outcome }}
+      (health {{ item.result.Health | default('?') }}, dirty {{ item.result.Dirty | default('?') }}
+      {{- (', Repair-Volume: ' ~ item.result.Repair) if item.result.Repair | default('') else '' }})
+  loop: "{{ win_workman_chkdsk_fix.results }}"
+  loop_control:
+    label: "{{ item.result.Drive }}"
+
+- name: Fail on volumes whose repair could not be scheduled
+  ansible.builtin.fail:
+    msg: >-
+      {%- for v in win_workman_chkdsk_fix_bad -%}
+      {{ v.Drive }}: the boot-time repair is not scheduled and the volume is not healthy
+      (health {{ v.Health | default('?') }}, dirty {{ v.Dirty | default('?') }}, Repair-Volume: {{ v.Repair }}).
+      {{- ' ' if not loop.last else '' }}
+      {%- endfor %}
+  when: win_workman_chkdsk_fix_bad | length > 0
+  vars:
+    win_workman_chkdsk_fix_bad: >-
+      {{ win_workman_chkdsk_fix.results | map(attribute='result')
+         | selectattr('Outcome', 'equalto', 'Error') | list }}
+
+# autochk runs before sshd: the restart waits longer than the default, then the
+# online scan tells whether the repair worked
+- name: Restart and check the repaired volumes
+  when:
+    - "'restart' in win_workman_task_argv[2:]"
+    - win_workman_chkdsk_fix.results | map(attribute='result') | selectattr('Outcome', 'equalto', 'Scheduled') | list | length > 0
+  block:
+    - name: Restart to run the repair
+      ansible.builtin.include_role:
+        name: lineadicomando.win_workman.pkg_utils
+        tasks_from: restart
+      vars:
+        win_workman_restart_timeout: "{{ win_workman_chkdsk_fix_restart_timeout }}"
+
+    - name: Scan the volumes again
+      ansible.builtin.include_tasks: act_on.yaml

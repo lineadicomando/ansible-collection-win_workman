@@ -1,3 +1,9 @@
 ---
 win_workman_chkdsk_volumes:
   - "C"
+# chkdsk-fix: seconds autochk offers to cancel the scheduled check at boot
+# (AutoChkTimeout); 0 runs it without asking, so nobody at the PC can skip it
+win_workman_chkdsk_fix_countdown: 0
+# chkdsk-fix-restart: seconds to wait for the host after the restart; the repair
+# runs before sshd starts (a spotfix takes seconds, a full check on a large disk much longer)
+win_workman_chkdsk_fix_restart_timeout: 3600
