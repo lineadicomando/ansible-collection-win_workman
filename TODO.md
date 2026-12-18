@@ -18,7 +18,6 @@ its row and its section; when you touch one, update its **Status** line with the
 
 | P | Entry | File | Next step |
 |---|---|---|---|
-| P1 | `optimize`: a host fails when Windows' own optimization holds the volume | [management](docs/todo/management.md) | Cause confirmed (8 PCs of 30 in one round): busy check before each volume, `when_busy` skip (default) / wait / fail, recheck on failure; test on a VM |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P3 | `wim-history`: the first log line naming each component a scan found damaged | [servicing](docs/todo/servicing.md) | Needs a host with a Repairable store |
 | P3 | `file_copy-pull`: slow one file at a time; `archive` above a file count | [file-copy-pull](docs/todo/file-copy-pull.md) | Decide the threshold; check the MCP summary stays small |

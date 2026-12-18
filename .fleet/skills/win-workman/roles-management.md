@@ -173,6 +173,8 @@ Notes: Requires OpenSSH Server to be already installed. Roll out update on one h
 Variables:
 - `win_workman_optimize_volumes` list (default `['C']`): Drive letters to optimize
 - `win_workman_optimize_defrag` bool (default `False`): Force defragmentation even on SSDs (not recommended)
+- `win_workman_optimize_when_busy` str (default `skip`): A volume Windows is already optimizing (ScheduledDefrag running, a defrag.exe on it): skip (neither failed nor changed, the reason in the result), wait (up to win_workman_optimize_wait_timeout, then try; skipped if still busy) or fail
+- `win_workman_optimize_wait_timeout` int (default `1800`): Seconds optimize waits for Windows' own optimization with win_workman_optimize_when_busy wait (seen lasting 20-27 minutes)
 Notes: Only 'on' is implemented; there is no 'off'. Without win_workman_optimize_defrag Windows picks the operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which can take long.
 
 ### ping: Host Ping

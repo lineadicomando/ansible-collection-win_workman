@@ -12,4 +12,15 @@ defaults:
     type: bool
     default: false
     description: Force defragmentation even on SSDs (not recommended)
+  - var: win_workman_optimize_when_busy
+    type: str
+    default: skip
+    description: >-
+      A volume Windows is already optimizing (ScheduledDefrag running, a defrag.exe on it):
+      skip (neither failed nor changed, the reason in the result), wait (up to
+      win_workman_optimize_wait_timeout, then try; skipped if still busy) or fail
+  - var: win_workman_optimize_wait_timeout
+    type: int
+    default: 1800
+    description: Seconds optimize waits for Windows' own optimization with win_workman_optimize_when_busy wait (seen lasting 20-27 minutes)
 notes: "Only 'on' is implemented; there is no 'off'. Without win_workman_optimize_defrag Windows picks the operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which can take long."

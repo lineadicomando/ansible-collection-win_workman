@@ -5,6 +5,15 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.39.0** — `optimize` skips a drive Windows is already optimizing (the
+  `ScheduledDefrag` task of the automatic maintenance, or a `defrag.exe` on it) instead
+  of failing the host: the drive is neither failed nor changed, the reason is in the
+  output and in the new fact `win_workman_optimize_report`. Hosts that failed
+  maintenance rounds with "Another volume optimization operation is currently in
+  progress" now pass. `win_workman_optimize_when_busy: wait` (up to
+  `win_workman_optimize_wait_timeout`, 1800 s) or `fail` (the old outcome, with the
+  reason) change it. A failed `Optimize-Volume` now shows its StorageWMI code.
+
 - **v0.38.0** — the `wu-run` report reads what component servicing did during the run
   (`pkg_utils` `cbs_history`, a few seconds) and prints it when a round failed or was
   tried again; when Windows ran a deep cleanup meanwhile it adds `Windows removed

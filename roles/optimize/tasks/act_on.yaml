@@ -1,56 +1,85 @@
 ---
+# Optimize-Volume on each of win_workman_optimize_volumes, unless Windows is already
+# optimizing it (files/optimize.ps1 reads the signals: the ScheduledDefrag task of the
+# automatic maintenance, a defrag.exe on that volume). Optimize-Volume then fails with
+# "Another volume optimization operation is currently in progress" or a bare "Failed":
+# seen on many lab PCs left idle for chkdsk, wim-scan and sfc, when Windows starts its
+# maintenance, for up to 27 minutes. win_workman_optimize_when_busy decides:
+# skip (neither failed nor changed, the reason in the result), wait (up to
+# win_workman_optimize_wait_timeout, then try, and skip if still busy), fail.
+# A start refused because Windows began right after the check is judged the same way.
+# Every volume is tried and reported before the host fails.
+- name: Check the busy mode of optimize
+  ansible.builtin.assert:
+    that: win_workman_optimize_when_busy in ['skip', 'wait', 'fail']
+    fail_msg: "win_workman_optimize_when_busy must be skip, wait or fail, not {{ win_workman_optimize_when_busy }}"
+    quiet: true
+
+- name: Wait for Windows' own optimization of each volume
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'optimize.ps1') }}"
+    parameters:
+      DriveLetter: "{{ win_workman_optimize_volume }}"
+      CheckOnly: true
+  vars:
+    _win_workman_optimize_retries: "{{ [win_workman_optimize_wait_timeout | int // 30, 0] | max }}"
+  loop: "{{ win_workman_optimize_volumes }}"
+  loop_control:
+    loop_var: win_workman_optimize_volume
+    label: "{{ win_workman_optimize_volume }}:"
+  register: win_workman_optimize_wait
+  # Also true on the last attempt: a loop that runs out is shown as an error even with
+  # failed_when false, and the wait is no failure (the optimize below decides)
+  until: >-
+    not (win_workman_optimize_wait.result.Busy | default(true) | bool)
+    or win_workman_optimize_wait.attempts | default(1) | int > _win_workman_optimize_retries | int
+  retries: "{{ _win_workman_optimize_retries }}"
+  delay: 30
+  changed_when: false
+  failed_when: false
+  when: win_workman_optimize_when_busy == 'wait'
+
 - name: Optimize volumes
   ansible.windows.win_powershell:
-    script: |
-      param(
-        [Parameter(Mandatory = $true)]
-        [ValidatePattern('^[A-Z]$')]
-        [string]$DriveLetter,
-
-        [bool]$Defrag = $false
-      )
-
-      try {
-        $params = @{
-          DriveLetter  = $DriveLetter
-          ErrorAction  = 'Stop'
-        }
-
-        if ($Defrag) {
-          $params.Defrag = $true
-        }
-
-        # Optimize-Volume reports what it did only on the verbose stream,
-        # progress included: "<step>:  33% ..." lines by the hundred
-        $output = Optimize-Volume @params -Verbose 4>&1 | ForEach-Object { "$_".Trim() } |
-          Where-Object { $_ -notmatch ':\s+\d+%\s' }
-
-        $Ansible.Changed = $true
-        $Ansible.Result  = @{
-          Drive  = "$DriveLetter`:"
-          Output = @($output | Where-Object { $_ })
-        }
-      } catch {
-        $Ansible.Failed  = $true
-        $Ansible.Changed = $false
-        $Ansible.Result  = @{
-          Drive  = "$DriveLetter`:"
-          Error  = "Optimize-Volume failed on drive ${DriveLetter}: $($_.Exception.Message)"
-          Output = @()
-        }
-      }
+    script: "{{ lookup('ansible.builtin.file', 'optimize.ps1') }}"
     parameters:
       DriveLetter: "{{ win_workman_optimize_volume }}"
       Defrag: "{{ win_workman_optimize_defrag | bool }}"
+      WhenBusy: "{{ win_workman_optimize_when_busy }}"
   loop: "{{ win_workman_optimize_volumes }}"
   loop_control:
     loop_var: win_workman_optimize_volume
     label: "{{ win_workman_optimize_volume }}:"
   register: win_workman_optimize_vol
+  # Decided per volume in the result (Action failed), after the report below; a
+  # failure of the module itself (no Action) still fails here
+  failed_when: win_workman_optimize_vol.result.Action | default('') == ''
+
+# One entry per volume for the reports (a workflow's summary shows the skipped ones):
+# drive, action (optimized, skipped, failed), busy, reasons, since, error
+- name: Keep the optimize result of each volume
+  ansible.builtin.set_fact:
+    win_workman_optimize_report: >-
+      {%- set ns = namespace(list=[]) -%}
+      {%- for r in win_workman_optimize_vol.results | map(attribute='result') -%}
+        {%- set ns.list = ns.list + [{'drive': r.Drive, 'action': r.Action, 'busy': r.Busy | bool,
+              'reasons': r.Reasons | default([]), 'since': r.Since, 'error': r.Error}] -%}
+      {%- endfor -%}
+      {{ ns.list }}
 
 - name: Show optimize results
   ansible.builtin.debug:
-    msg: "{{ item.result.Drive }} | {{ item.result.Output | default([]) | join(' - ') | default('no output', true) }}"
+    msg: >-
+      {{ item.result.Drive }} {{ item.result.Action }}
+      | {{ (([item.result.Error] if item.result.Error else []) + (item.result.Output | default([])))
+           | join(' - ') | default('no output', true) }}
   loop: "{{ win_workman_optimize_vol.results }}"
   loop_control:
     label: "{{ item.result.Drive }}"
+
+- name: Fail on the volumes not optimized
+  ansible.builtin.fail:
+    msg: >-
+      {{ win_workman_optimize_vol.results | map(attribute='result')
+         | selectattr('Action', 'eq', 'failed') | map(attribute='Error') | join('; ') }}
+  when: win_workman_optimize_vol.results | map(attribute='result') | selectattr('Action', 'eq', 'failed') | list | length > 0
