@@ -5,6 +5,12 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.32.1** — `file_copy-pull` tries the files that did not arrive again once the
+  host answers (`win_workman_file_copy_pull_retry_timeout`, 300 s) and **fails the host**
+  on those still missing, listed; it used to end with them silently lost. One `fetch`
+  per file is slow (seconds each): use `archive` for hundreds of files.
+  v0.32.0 adds `wim-history` (read only), nothing to act on.
+
 - **v0.31.0** — `pkg_utils` `servicing_state` names the CBS session at work (a
   maintenance pass of CbsTask or Arbiter, with the deep cleanup and the scavenge, or a
   package installed by Windows Update or DISM) and counts it as busy even with a
