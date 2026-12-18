@@ -3,11 +3,51 @@
   ansible.builtin.assert:
     that:
       - win_workman_task_argv[2] is defined
-      - win_workman_task_argv[2] in ['rm']
-    fail_msg: "libreoffice-history requires an argument. Supported: rm"
+      - win_workman_task_argv[2] in ['on', 'off', 'rm']
+    fail_msg: "libreoffice-history requires an argument. Supported: on, off, rm"
 
 - name: Remove LibreOffice recent documents
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.libreoffice
     tasks_from: history_rm
   when: win_workman_task_argv[2] == 'rm'
+
+# A machine policy, locked (Final): LibreOffice keeps no recent documents list for
+# any user, profiles created later included, and the option is greyed out. It reads
+# it at start: a running LibreOffice applies it at its next start.
+- name: Turn LibreOffice's recent documents list on or off
+  ansible.windows.win_powershell:
+    parameters:
+      Root: "{{ win_workman_libreoffice_policy_root }}"
+      Policy: "{{ win_workman_libreoffice_history_policy }}"
+      State: "{{ win_workman_task_argv[2] }}"
+    script: |
+      param([string]$Root, [string]$Policy, [string]$State)
+      $Ansible.Changed = $false
+      $changed = @()
+      $key = Join-Path $Root $Policy
+      if ($State -eq 'off') {
+        if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+        $want = [ordered]@{ Value = @('0', 'String'); Type = @('xs:int', 'String'); Final = @(1, 'DWord') }
+        foreach ($n in $want.Keys) {
+          $cur = (Get-ItemProperty -LiteralPath $key -Name $n -ErrorAction SilentlyContinue).$n
+          if ($null -eq $cur -or "$cur" -ne "$($want[$n][0])") {
+            New-ItemProperty -LiteralPath $key -Name $n -Value $want[$n][0] -PropertyType $want[$n][1] -Force | Out-Null
+            $changed += "$Policy\$n"
+          }
+        }
+      } elseif (Test-Path -LiteralPath $key) {
+        Remove-Item -LiteralPath $key -Recurse -Force
+        $changed += "removed $Policy"
+        # The keys above it left empty, up to the root.
+        $parent = Split-Path -Path $key -Parent
+        while ($parent.Length -ge $Root.Length) {
+          $i = Get-Item -LiteralPath $parent -ErrorAction SilentlyContinue
+          if (-not $i -or $i.SubKeyCount -gt 0 -or $i.ValueCount -gt 0) { break }
+          Remove-Item -LiteralPath $parent -Force
+          $parent = Split-Path -Path $parent -Parent
+        }
+      }
+      if ($changed.Count -gt 0) { $Ansible.Changed = $true }
+      $Ansible.Result = @{ changed = $changed }
+  when: win_workman_task_argv[2] in ['on', 'off']

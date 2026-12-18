@@ -233,3 +233,17 @@ the master deduplicates equal `Uid`s, and whether `veyon-cli config set` takes a
 array or needs a whole configuration import; call `veyon-cli` through
 `files/veyon_cli.ps1` (`Invoke-VeyonCli`: 4.10/4.11 crash on exit, success is the `[OK]`
 line).
+
+## Windows recent items: turn off for every program
+
+**Priority:** P3 — improvement, on request  
+**Status:** proposed 2026-12-18
+
+`libreoffice-history-off` and `vlc-history-off` stop each program's own list, but
+both programs still call `SHAddToRecentDocs`, so `Recent\*.lnk`, the jump lists and
+`HKCU\...\Explorer\RecentDocs` keep growing (seen with LibreOffice 26.2 on a Windows
+test VM). Windows turns that off for every program with the Explorer policies
+`NoRecentDocsHistory` and `ClearRecentDocsOnExit` (HKLM or per user). A management
+role, or an action of an existing one, would cover every program at once; check the
+effect on Quick Access and on the Office-style "recent" of other apps before choosing
+the scope.

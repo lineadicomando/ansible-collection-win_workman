@@ -52,6 +52,9 @@ win_workman_libreoffice_noupdate_policies:
   - 'org.openoffice.Office.Jobs\Jobs\org.openoffice.Office.Jobs:Job[''UpdateCheck'']\Arguments\AutoCheckEnabled'
   - 'org.openoffice.Office.Jobs\Jobs\org.openoffice.Office.Jobs:Job[''UpdateCheck'']\Arguments\AutoDownloadEnabled'
 
+# libreoffice-history-off: the size of the recent documents list, locked at 0.
+win_workman_libreoffice_history_policy: 'org.openoffice.Office.Common\History\PickListSize'
+
 # Writes the policies above as false and disables the Maintenance Service,
 # which only the updater uses (an MSI upgrade or repair sets it back to
 # Manual: on runs this again).
@@ -100,10 +103,11 @@ win_workman_libreoffice_service_cleanup_script: |
       $removed += $parent
     }
   }
-  # The noupdate policies, then the keys above them left empty, up to the root.
+  # The noupdate and history policies, then the keys above them left empty, up
+  # to the root.
   $root = '{{ win_workman_libreoffice_policy_root }}'
   $policies = @'
-  {{ win_workman_libreoffice_noupdate_policies | to_json }}
+  {{ (win_workman_libreoffice_noupdate_policies + [win_workman_libreoffice_history_policy]) | to_json }}
   '@ | ConvertFrom-Json
   foreach ($p in $policies) {
     $key = Join-Path $root $p

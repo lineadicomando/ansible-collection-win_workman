@@ -13,7 +13,13 @@ custom_actions:
       per-user settings for all users)
   - name: history
     description: >-
-      Requires the 'rm' argument (libreoffice-history-rm). Force-closes
+      Requires an 'on', 'off' or 'rm' argument (libreoffice-history-off). 'off'
+      locks the recent documents list at size 0 with a machine policy
+      (HKLM\SOFTWARE\Policies\LibreOffice, Office.Common/History/PickListSize):
+      LibreOffice records no recent documents for any user, from its next start;
+      Windows' own Recent shortcuts and jump lists are still written. 'on'
+      removes the policy. 'off' leaves what is already recorded: combine it with
+      rm (libreoffice-history-off,libreoffice-history-rm). 'rm' force-closes
       soffice.bin, then in every local profile removes the recent documents
       (File > Recent Documents and the Start Center, thumbnails included) from
       AppData\Roaming\LibreOffice\4\user\registrymodifications.xcu, the

@@ -10,6 +10,8 @@ institutions) by default, Fresh on request.
 | `<action>-fresh` | any standard action on the Fresh branch (`libreoffice-on-fresh`, `libreoffice-info-fresh`) |
 | `noupdate` | turns off LibreOffice's own update check and updater (machine policies, locked in Tools > Options) and disables the Maintenance Service; `on` runs it too |
 | `data-rm` | force-closes `soffice.bin` and deletes `AppData\Roaming\LibreOffice` in every local profile (resets per-user settings) |
+| `history-off` | locks LibreOffice's recent documents list at size 0 for every user (machine policy `Office.Common/History/PickListSize`, `Final`); Windows' Recent shortcuts and jump lists are still written |
+| `history-on` | removes that policy (and the keys above it left empty) |
 | `history-rm` | force-closes `soffice.bin`, then in every local profile removes the record of opened documents (below); the rest of the profile and other programs' recent items stay |
 
 ## Variables
@@ -73,6 +75,14 @@ All per user, under `AppData\Roaming`:
   no recovery dialog. `oor:op="remove"` recovery lines, which LibreOffice leaves after
   a clean close and which hold no name, stay: a second run reports no change.
   `registrymodifications.xcu` is rewritten only if what is left parses as XML.
+- `history-off` blocks only LibreOffice's own list: File > Recent Documents and the
+  Start Center stay empty (no PickList line in `registrymodifications.xcu`, also after
+  a clean close), but LibreOffice still calls `SHAddToRecentDocs` on close, so the
+  Recent shortcuts, the jump lists and `HKCU\...\Explorer\RecentDocs` keep growing.
+  No LibreOffice setting turns that off; Windows' `NoRecentDocsHistory` policy would,
+  for every program. With the policy on, `history-rm` finds no document paths in the
+  PickList, so it deletes the jump lists but not the Recent shortcuts.
+  `off` (uninstall) removes the policy with the `noupdate` ones.
 - The jump list ids come from LibreOffice's AppUserModelIDs
   (`TheDocumentFoundation.LibreOffice.<Writer|Calc|Impress|Draw|Math|Base|Startcenter>`):
   Windows hashes them (CRC-64 of the upper-case UTF-16 id), so they do not depend on
@@ -84,7 +94,10 @@ All per user, under `AppData\Roaming`:
 - `history-rm` tested 2026-12-18 on a Windows test VM (Still 26.2.7): a `.txt` in
   Writer and a `.csv` in Calc, removed with LibreOffice closed and with both open (no
   recovery dialog and an empty Start Center at the next start, settings kept),
-  `backup\` emptied, second run unchanged.
+  `backup\` emptied, second run unchanged. `history-off` tested the same day: the
+  menu showed "no documents" with a `.txt` and a `.csv` open and nothing was
+  recorded in the xcu after a clean close; `off`/`on` twice each, second run unchanged,
+  the `noupdate` policies left alone.
 - How to read the effective configuration on a host: [notes](notes/libreoffice.md).
 - `noupdate` tested 2026-12-18 on a Windows test VM (Still 26.2.7): settings read
   `false` through the configuration API with the policies and `true` without, the
