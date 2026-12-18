@@ -1,0 +1,14 @@
+---
+# Jump lists (Recent\AutomaticDestinations\<id>.automaticDestinations-ms) that
+# libreoffice-history-rm deletes. LibreOffice sets an AppUserModelID per module
+# (TheDocumentFoundation.LibreOffice.<Module>): Windows derives the id from it, so
+# the ids do not depend on the install path. Writer, Calc, Impress, Draw, Math,
+# Base, Start Center.
+win_workman_libreoffice_jumplist_ids:
+  - d38a3ea7ec79fbed
+  - 83dd64e7fa560bd5
+  - ecd1a5e2c3af9c46
+  - f6fd5d99e2b6e178
+  - 26753c97ea000ecd
+  - 7c2916afd6f116a6
+  - 7dca40fd2a5a971f

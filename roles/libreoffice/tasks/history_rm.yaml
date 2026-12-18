@@ -1,0 +1,133 @@
+---
+# LibreOffice writes registrymodifications.xcu back when it exits, undoing the
+# cleanup; a forced close skips that write.
+- name: Force close LibreOffice if active
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: kill
+  vars:
+    win_workman_kill_process_name: "soffice.bin"
+    win_workman_kill_force: true
+
+- name: Get SID and localpath of local users
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: profiles
+
+- name: Remove LibreOffice recent documents from every profile
+  ansible.windows.win_powershell:
+    parameters:
+      ProfilePaths: "{{ win_workman_profiles | map(attribute='LocalPath') | list }}"
+      JumpListIds: "{{ win_workman_libreoffice_jumplist_ids }}"
+    script: |
+      param(
+        [string[]]$ProfilePaths = @(),
+        [string[]]$JumpListIds = @()
+      )
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $utf8 = New-Object System.Text.UTF8Encoding $false
+
+      # The recent documents (File > Recent Documents and the Start Center, with
+      # their thumbnails) are the items of the PickList history, one <item> per line:
+      # ItemList holds an entry per document, OrderList their order.
+      $pick = '^\s*<item oor:path="/org\.openoffice\.Office\.Histories/Histories/' +
+              'org\.openoffice\.Office\.Histories:HistoryInfo\[(''|&apos;)PickList(''|&apos;)\]/'
+      # A forced close (this one, or a crash) leaves the open documents in the
+      # recovery list, which the next start offers by name, and their unsaved
+      # copies in user\backup. Only pending entries: LibreOffice leaves
+      # oor:op="remove" lines, which hold no name.
+      $recovery = '^\s*<item oor:path="/org\.openoffice\.Office\.Recovery/RecoveryList"><node [^>]*oor:op="replace"'
+
+      $shell = New-Object -ComObject WScript.Shell
+      $report = @()
+
+      foreach ($profilePath in $ProfilePaths) {
+        $roaming = Join-Path $profilePath 'AppData\Roaming'
+        $user = Join-Path $roaming 'LibreOffice\4\user'
+        $xcu = Join-Path $user 'registrymodifications.xcu'
+        $backup = Join-Path $user 'backup'
+        $recentDir = Join-Path $roaming 'Microsoft\Windows\Recent'
+        $removed = @()
+        $paths = @()
+
+        # 1. Drop the PickList and recovery lines, collecting the local paths the
+        # PickList names.
+        if (Test-Path -LiteralPath $xcu) {
+          $text = [IO.File]::ReadAllText($xcu)
+          $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
+          $kept = New-Object System.Collections.Generic.List[string]
+          $count = 0
+          $recovered = 0
+          foreach ($line in ($text -split "\r?\n")) {
+            if ($line -match $recovery) { $recovered++; continue }
+            if ($line -notmatch $pick) { $kept.Add($line); continue }
+            $count++
+            if ($line -match '/ItemList"><node oor:name="([^"]+)"') {
+              try {
+                $uri = [Uri][Net.WebUtility]::HtmlDecode($Matches[1])
+                if ($uri.IsFile) { $paths += $uri.LocalPath.TrimEnd('\') }
+              } catch { }
+            }
+          }
+          if ($count + $recovered -gt 0) {
+            $new = $kept -join $nl
+            # Never leave a file LibreOffice cannot read: it would reset the profile.
+            $check = New-Object System.Xml.XmlDocument
+            $check.LoadXml($new)
+            $tmp = "$xcu.tmp"
+            [IO.File]::WriteAllText($tmp, $new, $utf8)
+            Move-Item -LiteralPath $tmp -Destination $xcu -Force
+            if ($count) { $removed += "xcu:PickList($count)" }
+            if ($recovered) { $removed += "xcu:RecoveryList($recovered)" }
+          }
+        }
+
+        # Recovery copies and the backup copies of saved documents.
+        if (Test-Path -LiteralPath $backup) {
+          foreach ($f in (Get-ChildItem -LiteralPath $backup -Force)) {
+            Remove-Item -LiteralPath $f.FullName -Recurse -Force
+            $removed += "backup:$($f.Name)"
+          }
+        }
+
+        # 2. Shortcuts that SHAddToRecentDocs left in Recent: to an opened document
+        # or to the folder that holds one (Windows adds that too). Only those, other
+        # programs' recent items stay.
+        if ($paths.Count -gt 0 -and (Test-Path -LiteralPath $recentDir)) {
+          $targets = @{}
+          foreach ($p in $paths) {
+            $targets[$p.ToLowerInvariant()] = $true
+            $parent = Split-Path -Path $p -Parent
+            if ($parent) { $targets[$parent.TrimEnd('\').ToLowerInvariant()] = $true }
+          }
+          foreach ($lnk in (Get-ChildItem -LiteralPath $recentDir -Filter '*.lnk' -File -Force)) {
+            try { $target = $shell.CreateShortcut($lnk.FullName).TargetPath } catch { continue }
+            if ($target -and $targets.ContainsKey($target.TrimEnd('\').ToLowerInvariant())) {
+              Remove-Item -LiteralPath $lnk.FullName -Force
+              $removed += "lnk:$($lnk.Name)"
+            }
+          }
+        }
+
+        # 3. The jump lists of the LibreOffice taskbar icons.
+        foreach ($id in $JumpListIds) {
+          $jl = Join-Path $recentDir "AutomaticDestinations\$id.automaticDestinations-ms"
+          if (Test-Path -LiteralPath $jl) {
+            Remove-Item -LiteralPath $jl -Force
+            $removed += "jumplist:$id"
+          }
+        }
+
+        if ($removed.Count -gt 0) {
+          $Ansible.Changed = $true
+          $report += [pscustomobject]@{ Profile = $profilePath; Removed = $removed }
+        }
+      }
+      [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+      $Ansible.Result = $report
+  register: win_workman_libreoffice_history_rm_result
+
+- name: Report removed LibreOffice history
+  ansible.builtin.debug:
+    msg: "{{ win_workman_libreoffice_history_rm_result.result }}"

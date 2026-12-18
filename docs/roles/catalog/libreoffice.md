@@ -10,6 +10,28 @@ institutions) by default, Fresh on request.
 | `<action>-fresh` | any standard action on the Fresh branch (`libreoffice-on-fresh`, `libreoffice-info-fresh`) |
 | `noupdate` | turns off LibreOffice's own update check and updater (machine policies, locked in Tools > Options) and disables the Maintenance Service; `on` runs it too |
 | `data-rm` | force-closes `soffice.bin` and deletes `AppData\Roaming\LibreOffice` in every local profile (resets per-user settings) |
+| `history-rm` | force-closes `soffice.bin`, then in every local profile removes the record of opened documents (below); the rest of the profile and other programs' recent items stay |
+
+## Variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `win_workman_libreoffice_jumplist_ids` | the seven modules' ids | jump lists `history-rm` deletes (see below) |
+
+`history-rm` honours `win_workman_profiles_include` / `win_workman_profiles_exclude`
+(see `pkg_utils` `profiles`).
+
+## Where LibreOffice records opened documents
+
+All per user, under `AppData\Roaming`:
+
+| What | Where | `history-rm` |
+|---|---|---|
+| File > Recent Documents and the Start Center, with thumbnails | `LibreOffice\4\user\registrymodifications.xcu`, items under `Histories:HistoryInfo['PickList']` (`ItemList`, `OrderList`) | removes those lines |
+| Document recovery offered at the next start (by name) | same file, `Office.Recovery/RecoveryList` entries with `oor:op="replace"` | removes those lines |
+| Recovery copies and backup copies of saved documents | `LibreOffice\4\user\backup\` | empties it |
+| Windows recent items | `Microsoft\Windows\Recent\*.lnk` | removes those pointing to a PickList document or to the folder holding one |
+| Recent list of the taskbar icons | `Recent\AutomaticDestinations\<id>.automaticDestinations-ms` | deletes the ids in `win_workman_libreoffice_jumplist_ids` |
 
 ## Notes
 
@@ -44,6 +66,25 @@ institutions) by default, Fresh on request.
 - Tested 2026-11-25 on a Windows test VM: `on` upgraded Still in place, `off` left no
   service, registry key, directory, shortcut or uninstall entry; Fresh was upgraded
   and removed in an earlier run.
+- `history-rm`: LibreOffice writes `registrymodifications.xcu` back when it closes,
+  and adds a document to the PickList and the recovery list as soon as it opens it:
+  the action closes it by force first (users lose unsaved work), which leaves the
+  open documents in the recovery list; it removes those too, so the next start shows
+  no recovery dialog. `oor:op="remove"` recovery lines, which LibreOffice leaves after
+  a clean close and which hold no name, stay: a second run reports no change.
+  `registrymodifications.xcu` is rewritten only if what is left parses as XML.
+- The jump list ids come from LibreOffice's AppUserModelIDs
+  (`TheDocumentFoundation.LibreOffice.<Writer|Calc|Impress|Draw|Math|Base|Startcenter>`):
+  Windows hashes them (CRC-64 of the upper-case UTF-16 id), so they do not depend on
+  the install path.
+- Not touched by `history-rm`: Explorer's own recent files (Quick Access jump list,
+  `HKCU\...\Explorer\RecentDocs`) and the native file dialog's MRU
+  (`HKCU\...\ComDlg32`), shared with every program. A profile whose AppData is
+  redirected is not covered.
+- `history-rm` tested 2026-12-18 on a Windows test VM (Still 26.2.7): a `.txt` in
+  Writer and a `.csv` in Calc, removed with LibreOffice closed and with both open (no
+  recovery dialog and an empty Start Center at the next start, settings kept),
+  `backup\` emptied, second run unchanged.
 - How to read the effective configuration on a host: [notes](notes/libreoffice.md).
 - `noupdate` tested 2026-12-18 on a Windows test VM (Still 26.2.7): settings read
   `false` through the configuration API with the policies and `true` without, the

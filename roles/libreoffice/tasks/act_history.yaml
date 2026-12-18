@@ -1,0 +1,13 @@
+---
+- name: Validate libreoffice-history argument
+  ansible.builtin.assert:
+    that:
+      - win_workman_task_argv[2] is defined
+      - win_workman_task_argv[2] in ['rm']
+    fail_msg: "libreoffice-history requires an argument. Supported: rm"
+
+- name: Remove LibreOffice recent documents
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.libreoffice
+    tasks_from: history_rm
+  when: win_workman_task_argv[2] == 'rm'
