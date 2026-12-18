@@ -9,7 +9,7 @@ institutions) by default, Fresh on request.
 |---|---|
 | `<action>-fresh` | any standard action on the Fresh branch (`libreoffice-on-fresh`, `libreoffice-info-fresh`) |
 | `noupdate` | turns off LibreOffice's own update check and updater (machine policies, locked in Tools > Options) and disables the Maintenance Service; `on` runs it too |
-| `rm_data` | force-closes `soffice.bin` and deletes `AppData\Roaming\LibreOffice` in every local profile (resets per-user settings) |
+| `data-rm` | force-closes `soffice.bin` and deletes `AppData\Roaming\LibreOffice` in every local profile (resets per-user settings) |
 
 ## Notes
 

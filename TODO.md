@@ -24,7 +24,7 @@ its row and its section; when you touch one, update its **Status** line with the
 | P3 | `wim-history`: the first log line naming each component a scan found damaged | [servicing](docs/todo/servicing.md) | Needs a host with a Repairable store |
 | P3 | `file_copy-pull`: slow one file at a time; `archive` above a file count | [file-copy-pull](docs/todo/file-copy-pull.md) | Decide the threshold; check the MCP summary stays small |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
-| P3 | `vlc-rm-data`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | Second target of `vlc-rm`, reusing the Recent and jump list part of `rm_history.yaml` |
+| P3 | `vlc-data-rm`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | `data` action with the `rm` verb, reusing the Recent and jump list part of `rm_history.yaml` |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed; choose vendor uninstaller fallback or an `info` warning |
 | P3 | `usr`: fewer round trips in `usr-on` | [usr](docs/todo/usr.md) | Fewer remote tasks: agent as a parameter with a hash check, no payload `win_file` (list in the entry) |

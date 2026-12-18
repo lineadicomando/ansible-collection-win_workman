@@ -34,7 +34,7 @@ Variables:
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 - `chrome-privacy`: Requires an 'on' or 'off' argument (chrome-privacy-on). Applies or removes lockdown policies under HKLM\SOFTWARE\Policies\Google\Chrome. 'on' disables sign-in, sync, guest mode, profile creation, password manager, autofill, telemetry and extension installs (the last one unless win_workman_chrome_block_extensions is false), force-installs the extensions in win_workman_chrome_extension_forcelist, and clears cookies, cache and history on browser exit. 'off' removes those policies. Does not delete existing profile data.
-- `chrome-rm`: Requires the 'profile' argument (chrome-rm-profile). Force-closes Chrome, then deletes AppData\Local\Google\Chrome for every local user profile on the host and removes per-profile Chrome desktop shortcuts. Affects all local users, not a single one.
+- `chrome-profile`: Requires the 'rm' argument (chrome-profile-rm). Force-closes Chrome, then deletes AppData\Local\Google\Chrome for every local user profile on the host and removes per-profile Chrome desktop shortcuts. Affects all local users, not a single one.
 Variables:
 - `win_workman_chrome_shortcuts` bool (default `False`): Create shortcuts on Desktop and Start Menu
 - `win_workman_chrome_shortcut_url` str: Default URL to open; empty means default new tab
@@ -59,7 +59,7 @@ Notes: Commercial driver updater by ReviverSoft (Corel). The setup installs with
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 - `edge-off`: Not implemented: it accepts the action and does nothing. Edge cannot be uninstalled because Windows components depend on it; removing it leaves the system unstable (verified on a lab machine).
 - `edge-privacy`: Requires an 'on' or 'off' argument (edge-privacy-on). Applies or removes lockdown policies under HKLM\SOFTWARE\Policies\Microsoft\Edge. 'on' disables sign-in, sync, password manager, autofill, history saving, telemetry and extension installs (except win_workman_edge_extension_allowlist), force-installs the extensions in win_workman_edge_extension_forcelist, and clears browsing data on exit. 'off' removes those policies. Does not delete existing profile data.
-- `edge-rm`: Requires the 'profile' argument (edge-rm-profile). Force-closes Edge, then deletes AppData\Local\Microsoft\Edge for every local user profile on the host and removes every Edge shortcut from their desktops. Affects all local users, not a single one.
+- `edge-profile`: Requires the 'rm' argument (edge-profile-rm). Force-closes Edge, then deletes AppData\Local\Microsoft\Edge for every local user profile on the host and removes every Edge shortcut from their desktops. Affects all local users, not a single one.
 Variables:
 - `win_workman_edge_shortcuts` bool (default `False`): Create shortcuts on Desktop and Start Menu
 - `win_workman_edge_shortcut_url` str: Default URL to open; empty means default new tab
@@ -80,7 +80,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 - `firefox-privacy`: Requires an 'on' or 'off' argument (firefox-privacy-on). Applies or removes lockdown policies under HKLM\SOFTWARE\Policies\Mozilla\Firefox. 'on' disables Firefox Accounts, profile import, password saving and manager, autofill and telemetry, blocks all extensions, sets the first run page to about:blank, and clears cookies, cache and history on shutdown (locked). 'off' removes those policies. Does not delete existing profile data.
-- `firefox-rm`: Requires the 'profile' argument (firefox-rm-profile). Force-closes Firefox, then deletes AppData\Local\Mozilla\Firefox and AppData\Roaming\Mozilla\Firefox for every local user profile on the host. Affects all local users, not a single one.
+- `firefox-profile`: Requires the 'rm' argument (firefox-profile-rm). Force-closes Firefox, then deletes AppData\Local\Mozilla\Firefox and AppData\Roaming\Mozilla\Firefox for every local user profile on the host. Affects all local users, not a single one.
 Variables:
 - `win_workman_firefox_shortcuts` bool (default `False`): Create shortcuts on Desktop and Start Menu
 - `win_workman_firefox_shortcut_url` str: Default URL to open; empty means default new tab
@@ -140,7 +140,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 - `libreoffice-noupdate`: Turn off LibreOffice's own update check and MAR updater with locked machine policies (HKLM\SOFTWARE\Policies\LibreOffice) and disable the Maintenance Service; on runs it too unless win_workman_libreoffice_noupdate is false
-- `libreoffice-rm_data`: Force-close soffice.bin and delete AppData\Roaming\LibreOffice in every local profile (resets per-user settings for all users)
+- `libreoffice-data`: Requires the 'rm' argument (libreoffice-data-rm). Force-closes soffice.bin and deletes AppData\Roaming\LibreOffice in every local profile (resets per-user settings for all users)
 Notes: Accepts the 'fresh' task argument with any standard action (libreoffice-on-fresh, libreoffice-info-fresh, libreoffice-download-fresh): targets the Fresh branch instead of the default Still branch. Still is the branch The Document Foundation recommends for institutional deployments.
 
 ### mysql_server: MySQL Server
@@ -319,10 +319,9 @@ Variables:
 ### vlc: VLC Media Player
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-- `vlc-rm`: Requires the 'history' argument (vlc-rm-history). Force-closes VLC, then in every local profile removes the recent media list and resume positions, the last file dialog folder and the network URL history from AppData\Roaming\vlc\vlc-qt-interface.ini, the shortcuts in the Windows Recent folder that point to those files and to their folders, and VLC's jump list. Other programs' recent items and the rest of VLC's settings are kept. Affects all local users, not a single one.
-- `vlc-history`: Requires an 'on' or 'off' argument (vlc-history-off). Sets qt-recentplay in AppData\Roaming\vlc\vlcrc of every local profile and of the Default profile: 'off' stops VLC from recording recent media, resume positions and Windows recent items, and makes it clear its own list at the next start; 'on' turns recording back on. A running VLC applies it at its next start. Users can change it back in VLC's preferences. Combine with rm-history to also remove what is already recorded (vlc-history-off,vlc-rm-history).
+- `vlc-history`: Requires an 'on', 'off' or 'rm' argument (vlc-history-off). 'on' and 'off' set qt-recentplay in AppData\Roaming\vlc\vlcrc of every local profile and of the Default profile: 'off' stops VLC from recording recent media, resume positions and Windows recent items, and makes it clear its own list at the next start; 'on' turns recording back on. A running VLC applies it at its next start; users can change it back in VLC's preferences. 'rm' force-closes VLC, then in every local profile removes the recent media list and resume positions, the last file dialog folder and the network URL history from AppData\Roaming\vlc\vlc-qt-interface.ini, the shortcuts in the Windows Recent folder that point to those files and to their folders, and VLC's jump list; other programs' recent items and the rest of VLC's settings are kept. Affects all local users, not a single one. Combine them to stop recording and clear what is recorded (vlc-history-off,vlc-history-rm).
 Variables:
-- `win_workman_vlc_jumplist_ids` list (default `['faef7def55a1d4b']`): Jump list ids (Recent\AutomaticDestinations\<id>.automaticDestinations-ms) that vlc-rm-history deletes. Windows derives the id from the path of vlc.exe; the default is that of %ProgramFiles%\VideoLAN\VLC\vlc.exe, where the role installs it.
+- `win_workman_vlc_jumplist_ids` list (default `['faef7def55a1d4b']`): Jump list ids (Recent\AutomaticDestinations\<id>.automaticDestinations-ms) that vlc-history-rm deletes. Windows derives the id from the path of vlc.exe; the default is that of %ProgramFiles%\VideoLAN\VLC\vlc.exe, where the role installs it.
 - `win_workman_vlc_history_include_default` bool (default `True`): vlc-history-on/off also write the Default profile, so that new users start with the setting.
 
 ### vscode: Visual Studio Code

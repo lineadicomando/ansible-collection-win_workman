@@ -6,10 +6,11 @@ custom_actions:
       Turn off LibreOffice's own update check and MAR updater with locked machine
       policies (HKLM\SOFTWARE\Policies\LibreOffice) and disable the Maintenance
       Service; on runs it too unless win_workman_libreoffice_noupdate is false
-  - name: rm_data
+  - name: data
     description: >-
-      Force-close soffice.bin and delete AppData\Roaming\LibreOffice in every local
-      profile (resets per-user settings for all users)
+      Requires the 'rm' argument (libreoffice-data-rm). Force-closes soffice.bin
+      and deletes AppData\Roaming\LibreOffice in every local profile (resets
+      per-user settings for all users)
 notes: >-
   Accepts the 'fresh' task argument with any standard action (libreoffice-on-fresh,
   libreoffice-info-fresh, libreoffice-download-fresh):

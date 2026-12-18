@@ -23,9 +23,9 @@ also what `get_role_info` returns.
 | Role | What | Extra actions / args |
 |---|---|---|
 | **Browsers** | | |
-| [`chrome`](roles/catalog/chrome.md) | Google Chrome Enterprise MSI, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit` |
-| [`firefox`](roles/catalog/firefox.md) | Mozilla Firefox per-language installer, lockdown policies | `privacy-on/off`, `rm-profile`; `32bit`, language token |
-| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy-on/off`, `rm-profile`; `off` only says why; `32bit` |
+| [`chrome`](roles/catalog/chrome.md) | Google Chrome Enterprise MSI, lockdown policies | `privacy-on/off`, `profile-rm`; `32bit` |
+| [`firefox`](roles/catalog/firefox.md) | Mozilla Firefox per-language installer, lockdown policies | `privacy-on/off`, `profile-rm`; `32bit`, language token |
+| [`edge`](roles/catalog/edge.md) | Microsoft Edge policies and profile removal; never uninstalled | `privacy-on/off`, `profile-rm`; `off` only says why; `32bit` |
 | [`brave`](roles/catalog/brave.md) | Brave Browser | — |
 | [`opera`](roles/catalog/opera.md) | Opera Browser | — |
 | [`vivaldi`](roles/catalog/vivaldi.md) | Vivaldi | — |
@@ -58,14 +58,14 @@ also what `get_role_info` returns.
 | [`autocadlt2026`](roles/catalog/autocadlt2026.md) | AutoCAD LT 2026, en/it detected | `off-full`; `en`/`it` |
 | [`autocadlt2023`](roles/catalog/autocadlt2023.md) | removal of AutoCAD LT 2023, any locale | `off` only, `off-full` |
 | [`tinycad`](roles/catalog/tinycad.md) | TinyCAD schematic editor, portable | — |
-| [`vlc`](roles/catalog/vlc.md) | VLC media player | `rm-history`, `history-on/off` |
+| [`vlc`](roles/catalog/vlc.md) | VLC media player | `history-on/off/rm` |
 | [`puredata`](roles/catalog/puredata.md) | Pure Data | — |
 | [`audacity`](roles/catalog/audacity.md) | Audacity 4; removes 1.x–3.x first | — |
 | **Education and office** | | |
 | [`geogebra`](roles/catalog/geogebra.md) | GeoGebra Calculator Suite (Classic 6) | — |
 | [`geogebra5`](roles/catalog/geogebra5.md) | GeoGebra Classic 5 | — |
 | [`goldendict`](roles/catalog/goldendict.md) | GoldenDict-ng dictionary; installs `vcredist14` first | `nodep` |
-| [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `noupdate`, `rm_data`; `fresh` |
+| [`libreoffice`](roles/catalog/libreoffice.md) | LibreOffice Still (or Fresh) | `noupdate`, `data-rm`; `fresh` |
 | [`zoom`](roles/catalog/zoom.md) | Zoom Workplace (MSI) | — |
 | [`googledrive`](roles/catalog/googledrive.md) | Google Drive for desktop, installs Chrome first | `nodep` |
 | [`adobe_reader_dc`](roles/catalog/adobe_reader_dc.md) | Adobe Acrobat Reader 64-bit MUI | — |
@@ -123,6 +123,6 @@ also what `get_role_info` returns.
 | [`file_copy`](roles/management/file_copy.md) | copy files to and from hosts, per-user folders too | `push`, `pull`, `status`, `remove`, `on`, `off` |
 | [`web_lock`](roles/management/web_lock.md) | block outbound connections outside the lab network (Tor included) | `on`, `off`, `status` |
 | **Appearance, every profile** | | |
-| [`wallpaper`](roles/management/wallpaper.md) | set and lock the desktop wallpaper | `on`, `off`, `set`, `reset`, `lock`, `unlock`, `clear_history` |
+| [`wallpaper`](roles/management/wallpaper.md) | set and lock the desktop wallpaper | `on`, `off`, `set`, `reset`, `lock`, `unlock`, `history-rm` |
 | [`display_scale`](roles/management/display_scale.md) | display scaling | `set`, `reset`, `on`, `off`, `info` |
 | [`visual_effects`](roles/management/visual_effects.md) | Performance Options presets, for old hardware | `set`, `reset`, `on`, `off`, `info` |

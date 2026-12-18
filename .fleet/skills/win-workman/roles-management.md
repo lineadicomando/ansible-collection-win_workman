@@ -35,9 +35,13 @@ Notes: Does not install software and does not shut down anything when run: it le
 ### chkdsk: Check Disk (chkdsk)
 
 - `chkdsk-on`: Run an online scan (chkdsk /scan) on target volumes and report the outcome
+- `chkdsk-fix`: Schedule the offline repair that chkdsk-on asks for (Repair-Volume -SpotFix) at the next boot, only on volumes that need it (dirty or not Healthy, as the scan leaves them). Arguments, in any order: restart (chkdsk-fix-restart) restarts the host, then scans again; force schedules a full check on a healthy volume too
+- `chkdsk-cancel`: Remove the boot-time check scheduled on target volumes from BootExecute; a volume left dirty is still checked at boot
 Variables:
-- `win_workman_chkdsk_volumes` list (default `['C']`): Drive letters to scan
-Notes: The scan runs at once with the volume in use: no restart, and nothing is scheduled for the next boot. Errors it can fix are repaired online and the task reports changed. The exit code is a Volume.RepairStatus value (5 = fixed online, 13 = needs an offline scan and fix), cross-checked against the volume's dirty bit and health; Repair-Volume -Scan decides only an unknown code or a contradiction. The task fails only when an offline repair is still needed (chkdsk /spotfix or /f), with a msg naming the volume, the status and the files involved.
+- `win_workman_chkdsk_volumes` list (default `['C']`): Drive letters to scan, repair or cancel
+- `win_workman_chkdsk_fix_countdown` int (default `0`): fix: seconds autochk offers to cancel the scheduled check at boot (AutoChkTimeout); 0 asks nothing, so nobody at the PC can skip it
+- `win_workman_chkdsk_fix_restart_timeout` int (default `3600`): fix-restart: seconds to wait for the host after the restart (the repair runs before sshd)
+Notes: The scan runs at once with the volume in use: no restart, and nothing is scheduled for the next boot. Errors it can fix are repaired online and the task reports changed. The exit code is a Volume.RepairStatus value (5 = fixed online, 13 = needs an offline scan and fix), cross-checked against the volume's dirty bit and health; Repair-Volume -Scan decides only an unknown code or a contradiction. The task fails only when an offline repair is still needed (chkdsk /spotfix or /f), with a msg naming the volume, the status and the files involved: chkdsk-fix-restart repairs them at boot.
 
 ### display_scale: Display Scaling
 
@@ -311,7 +315,7 @@ Notes: Domain members keep the domain hierarchy unless ntp is asked with win_wor
 - `wallpaper-reset`: Restore the Windows default wallpaper in every profile and clear the per-profile wallpaper cache. A profile that is already locked is locked again on the default wallpaper. Forces a logoff first.
 - `wallpaper-lock`: Prevent users from changing the wallpaper, whatever it is now: each profile is locked on its current picture through the Desktop Wallpaper policy, and the Background settings are hidden. A picture inside the user's profile is copied to win_workman_wallpaper_lock_dir first; solid colour, slideshow, Spotlight or a missing file fall back to win_workman_wallpaper_default_path. A profile already locked keeps its locked picture. Needs no prior set. Forces a logoff first.
 - `wallpaper-unlock`: Remove the wallpaper lock from every profile. Forces a logoff first.
-- `wallpaper-clear_history`: Clear the recent wallpaper list of the Background settings in every profile. Forces a logoff first.
+- `wallpaper-history`: Requires the 'rm' argument (wallpaper-history-rm). Clears the recent wallpaper list of the Background settings in every profile. Forces a logoff first.
 Variables:
 - `win_workman_wallpaper_source` str (default `{{ role_path }}/files/default_wallpaper.png`): Image file on the controller to deploy as wallpaper (a file, not a directory)
 - `win_workman_wallpaper_dir` str (default `C:\ProgramData\Wallpaper`): Destination directory on the remote host

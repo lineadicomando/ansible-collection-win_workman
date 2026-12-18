@@ -32,9 +32,9 @@ custom_actions:
       locked picture. Needs no prior set. Forces a logoff first.
   - name: unlock
     description: Remove the wallpaper lock from every profile. Forces a logoff first.
-  - name: clear_history
+  - name: history
     description: >-
-      Clear the recent wallpaper list of the Background settings in every
+      Requires the 'rm' argument (wallpaper-history-rm). Clears the recent wallpaper list of the Background settings in every
       profile. Forces a logoff first.
 defaults:
   - var: win_workman_wallpaper_source

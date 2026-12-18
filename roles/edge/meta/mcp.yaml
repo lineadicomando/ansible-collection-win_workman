@@ -15,9 +15,9 @@ custom_actions:
       force-installs the extensions in win_workman_edge_extension_forcelist,
       and clears browsing data on exit. 'off' removes those policies. Does not
       delete existing profile data.
-  - name: rm
+  - name: profile
     description: >-
-      Requires the 'profile' argument (edge-rm-profile). Force-closes Edge,
+      Requires the 'rm' argument (edge-profile-rm). Force-closes Edge,
       then deletes AppData\Local\Microsoft\Edge for every local user profile
       on the host and removes every Edge shortcut from their desktops.
       Affects all local users, not a single one.

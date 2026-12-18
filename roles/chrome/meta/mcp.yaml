@@ -11,9 +11,9 @@ custom_actions:
       extensions in win_workman_chrome_extension_forcelist, and clears cookies,
       cache and history on browser exit. 'off' removes those policies. Does not delete
       existing profile data.
-  - name: rm
+  - name: profile
     description: >-
-      Requires the 'profile' argument (chrome-rm-profile). Force-closes Chrome,
+      Requires the 'rm' argument (chrome-profile-rm). Force-closes Chrome,
       then deletes AppData\Local\Google\Chrome for every local user profile on
       the host and removes per-profile Chrome desktop shortcuts. Affects all
       local users, not a single one.

@@ -5,6 +5,13 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.35.0** — Actions on users' data are named object then verb, as
+  `vlc-history-off` already was: `chrome-rm-profile`, `edge-rm-profile`,
+  `firefox-rm-profile` → `*-profile-rm`; `vlc-rm-history` → `vlc-history-rm`;
+  `libreoffice-rm_data` → `libreoffice-data-rm`; `wallpaper-clear_history` →
+  `wallpaper-history-rm`. The old names are gone: update inventories and jobs that
+  use them. What the actions do is unchanged.
+
 - **v0.33.0** — `libreoffice-on` now also turns off LibreOffice's own updates (the
   check and the MAR updater whose `updater.exe` asks users for admin credentials):
   locked policies under `HKLM\SOFTWARE\Policies\LibreOffice`, Maintenance Service

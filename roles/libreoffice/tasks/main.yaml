@@ -1,9 +1,9 @@
 ---
-- name: Dispatch action rm_data
+- name: Dispatch action data
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.libreoffice
-    tasks_from: act_rm_data
-  when: win_workman_action == "rm_data"
+    tasks_from: act_data
+  when: win_workman_action == "data"
 
 - name: Dispatch action noupdate
   ansible.builtin.include_role:
@@ -17,7 +17,7 @@
     tasks_from: pkg_workflow
   vars:
     win_workman_schema: "{{ win_workman_libreoffice_schema }}"
-  when: win_workman_action not in ["rm_data", "noupdate"]
+  when: win_workman_action not in ["data", "noupdate"]
 
 # After every on, not only after an install: hosts that already had
 # LibreOffice get the policies too, and an upgrade resets the service.

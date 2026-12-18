@@ -13,7 +13,7 @@ who never logged on and the Default profile, by writing each profile hive.
 | `reset` | Write `win_workman_wallpaper_default_*` to every profile, clear the cache; a locked profile is relocked on the default |
 | `lock` | Lock every profile on the wallpaper it has now (below); needs no prior `set` |
 | `unlock` | Remove the three lock values; the profile shows its pre-lock wallpaper again; copies in the lock dir stay |
-| `clear_history` | Delete `BackgroundHistoryPath0..4` (the recent images of the Background page) |
+| `history-rm` | Delete `BackgroundHistoryPath0..4` (the recent images of the Background page) |
 
 Every action first forces a logoff (`pkg_utils` `logoff`): a hive can only be written
 while not in use. With autologon the host then sits at the logon screen until the next

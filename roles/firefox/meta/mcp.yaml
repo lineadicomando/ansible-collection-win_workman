@@ -10,9 +10,9 @@ custom_actions:
       run page to about:blank, and clears cookies, cache and history on
       shutdown (locked). 'off' removes those policies. Does not delete
       existing profile data.
-  - name: rm
+  - name: profile
     description: >-
-      Requires the 'profile' argument (firefox-rm-profile). Force-closes
+      Requires the 'rm' argument (firefox-profile-rm). Force-closes
       Firefox, then deletes AppData\Local\Mozilla\Firefox and
       AppData\Roaming\Mozilla\Firefox for every local user profile on the
       host. Affects all local users, not a single one.

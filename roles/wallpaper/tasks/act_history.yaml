@@ -1,0 +1,13 @@
+---
+- name: Validate wallpaper-history argument
+  ansible.builtin.assert:
+    that:
+      - win_workman_task_argv[2] is defined
+      - win_workman_task_argv[2] in ['rm']
+    fail_msg: "wallpaper-history requires an argument. Supported: rm"
+
+- name: Clear the recent wallpaper list
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.wallpaper
+    tasks_from: history_rm
+  when: win_workman_task_argv[2] == 'rm'

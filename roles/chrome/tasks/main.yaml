@@ -1,9 +1,9 @@
 ---
-- name: Dispatch action rm
+- name: Dispatch action profile
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.chrome
-    tasks_from: act_rm
-  when: win_workman_action == "rm"
+    tasks_from: act_profile
+  when: win_workman_action == "profile"
 
 - name: Dispatch action privacy
   ansible.builtin.include_role:
@@ -17,4 +17,4 @@
     tasks_from: pkg_workflow
   vars:
     win_workman_schema: "{{ win_workman_chrome_schema }}"
-  when: win_workman_action not in ["rm", "privacy"]
+  when: win_workman_action not in ["profile", "privacy"]
