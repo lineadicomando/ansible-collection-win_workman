@@ -159,6 +159,14 @@ defaults:
     type: int
     default: 300
     description: Seconds wu-sync_ui waits for the Update Orchestrator to record the new scan
+  - var: win_workman_wu_servicing_report
+    type: bool
+    default: true
+    description: "At the end of wu-run, read what component servicing did since the run started (installs, deep cleanups, restarts) into the report; printed when a round failed or was retried, or Windows removed packages from the store meanwhile"
+  - var: win_workman_wu_servicing_lines
+    type: int
+    default: 60
+    description: Lines of that servicing history kept in the report, the newest
   - var: win_workman_wu_unpause
     type: bool
     default: false

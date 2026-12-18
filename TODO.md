@@ -20,7 +20,6 @@ its row and its section; when you touch one, update its **Status** line with the
 |---|---|---|---|
 | P1 | `optimize`: a host fails when Windows' own optimization holds the volume | [management](docs/todo/management.md) | Cause confirmed (8 PCs of 30 in one round): busy check before each volume, `when_busy` skip (default) / wait / fail, recheck on failure; test on a VM |
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
-| P2 | `wu-run` report: what Windows did to the store during the run (beyond the busy-retry line) | [servicing](docs/todo/servicing.md) | Call `pkg_utils/cbs_history` from the run's start in `run_report.yaml`; warn after a deep cleanup |
 | P3 | `wim-history`: the first log line naming each component a scan found damaged | [servicing](docs/todo/servicing.md) | Needs a host with a Repairable store |
 | P3 | `file_copy-pull`: slow one file at a time; `archive` above a file count | [file-copy-pull](docs/todo/file-copy-pull.md) | Decide the threshold; check the MCP summary stays small |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |

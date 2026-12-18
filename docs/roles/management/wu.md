@@ -41,6 +41,8 @@ resets a stuck Windows Update state. Field observations behind the design:
 | `win_workman_wu_optional_timeout` | `7200` | seconds one round of `run-optional-…` may take |
 | `win_workman_wu_sync_ui` | `true` | `sync_ui` after a `run` that installed something; a failed refresh there is only reported |
 | `win_workman_wu_sync_ui_timeout` | `300` | seconds `sync_ui` waits for the new scan |
+| `win_workman_wu_servicing_report` | `true` | read what component servicing did during `run` into the report ([below](#servicing-during-the-run)) |
+| `win_workman_wu_servicing_lines` | `60` | lines of that history kept, the newest |
 | `win_workman_wu_unpause` | `false` | `resume` before `run`; the host stays unpaused afterwards |
 
 ## run
@@ -137,8 +139,34 @@ Pause had expired before the run: Windows may have installed updates on its own
 
 Fact `win_workman_wu_report`: `build_before`, `build_after`, `found`, `installed`,
 `failed`, `reboot_required`, `reboots`, `rounds`, `rounds_exhausted`, `retry_log`,
-`updates`, `filtered`. It is printed even when the install fails; the host fails when
-single updates fail although `win_updates` succeeded.
+`updates`, `filtered`, `servicing`, `servicing_omitted`, `deep_cleanups`. It is printed
+even when the install fails; the host fails when single updates fail although
+`win_updates` succeeded.
+
+#### Servicing during the run
+
+A round that fails with `0x80240016` may have met Windows at work: installing a
+cumulative on its own, or removing packages from the store in a deep cleanup (both
+seen in a lab). At the end of `run` the report reads what component servicing did since
+the run started, with the reader of [`wim-history`](wim.md) (`pkg_utils`
+`cbs_history`): package sessions and their result, maintenance passes and deep
+cleanups, startup processing, restarts with the process that asked, Setup events,
+store checks. The run's own installs and restarts are there too: the Update
+Orchestrator and `win_updates` both install through the client `UpdateAgentLCU`, so the
+lines do not say who started an install; the times, set against the rounds, do.
+
+The lines (`servicing`, at most `win_workman_wu_servicing_lines`) are printed under
+`Servicing during the run` only when they can explain something: a round failed or was
+tried again, or a deep cleanup removed packages. A deep cleanup is never the run's
+doing, and adds:
+
+```
+Windows removed packages from the store during the run (79 pruned, 73 removed, 80 distinct package(s) in 1 deep cleanup(s)): run wim-scan
+```
+
+`deep_cleanups` keeps start, end and counts of each; `wim-history` lists the packages by
+build. A failed read only adds `Servicing history not read: …`.
+`win_workman_wu_servicing_report: false` skips it.
 
 ### Optional updates
 

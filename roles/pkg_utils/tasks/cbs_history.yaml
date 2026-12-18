@@ -1,5 +1,5 @@
 ---
-# What component servicing did since a date, reading only (wim-history, and later the
+# What component servicing did since a date, reading only (wim-history, and the
 # wu-run report): one line per event in time order, at most
 # win_workman_cbs_history_lines (the newest), and the deep cleanups with the packages
 # they pruned or removed, by build. Sources:

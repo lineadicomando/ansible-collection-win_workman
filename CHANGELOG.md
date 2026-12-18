@@ -5,6 +5,13 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.38.0** — the `wu-run` report reads what component servicing did during the run
+  (`pkg_utils` `cbs_history`, a few seconds) and prints it when a round failed or was
+  tried again; when Windows ran a deep cleanup meanwhile it adds `Windows removed
+  packages from the store during the run (…): run wim-scan`. New keys of
+  `win_workman_wu_report`: `servicing`, `servicing_omitted`, `deep_cleanups`.
+  `win_workman_wu_servicing_report: false` skips the read.
+
 - **v0.35.0** — Actions on users' data are named object then verb, as
   `vlc-history-off` already was: `chrome-rm-profile`, `edge-rm-profile`,
   `firefox-rm-profile` → `*-profile-rm`; `vlc-rm-history` → `vlc-history-rm`;

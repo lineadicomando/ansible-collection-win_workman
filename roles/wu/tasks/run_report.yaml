@@ -8,7 +8,38 @@
 # like a win_updates result plus reboots, rounds and rounds_exhausted),
 # win_workman_wu_selection,
 # win_workman_wu_build_before, win_workman_wu_build, win_workman_wu_pause_status_before,
-# win_workman_wu_pause_expiry_before.
+# win_workman_wu_pause_expiry_before, win_workman_wu_started.
+#
+# What component servicing did since the run started (pkg_utils/cbs_history): our own
+# installs and restarts show there too (the client UpdateAgentLCU is the same for
+# wu-run and for the Update Orchestrator), so the lines are printed only when they
+# can explain something: a round failed or was tried again, or Windows ran a deep
+# cleanup, which removes packages from the store (never wu-run's doing) and was seen
+# with 0x80240016 rounds. A failed read is reported, never fatal.
+- name: Start with no servicing history
+  ansible.builtin.set_fact:
+    win_workman_wu_servicing: {}
+
+- name: Read what Windows servicing did during the run
+  when: win_workman_wu_servicing_report | bool
+  block:
+    - name: Read the servicing history since the run started
+      ansible.builtin.include_role:
+        name: lineadicomando.win_workman.pkg_utils
+        tasks_from: cbs_history
+      vars:
+        win_workman_cbs_history_since: "{{ win_workman_wu_started | replace('T', ' ') }}"
+        win_workman_cbs_history_lines: "{{ win_workman_wu_servicing_lines }}"
+
+    - name: Keep the servicing history of the run
+      ansible.builtin.set_fact:
+        win_workman_wu_servicing: "{{ win_workman_cbs_history.result }}"
+  rescue:
+    - name: Keep the failed servicing read
+      ansible.builtin.set_fact:
+        win_workman_wu_servicing:
+          Error: "{{ ansible_failed_result.msg | default('unknown error') }}"
+
 - name: Build Windows Update report
   ansible.builtin.set_fact:
     win_workman_wu_report:
@@ -45,6 +76,20 @@
           {%- set ns.lines = ns.lines + ['[' ~ (u.filtered_reasons | default([]) | join(', ')) ~ '] ' ~ u.title] -%}
         {%- endfor -%}
         {{ ns.lines }}
+      servicing: "{{ win_workman_wu_servicing.Lines | default([]) }}"
+      servicing_omitted: "{{ win_workman_wu_servicing.Omitted | default(0) | int }}"
+      # Counts only, not the packages by build (hundreds of names): wim-history lists
+      # them. A cleanup still running at the end has no totals yet, only the packages
+      # it tried.
+      deep_cleanups: >-
+        {%- set ns = namespace(list=[]) -%}
+        {%- for d in win_workman_wu_servicing.DeepCleanups | default([]) -%}
+          {%- set ns.list = ns.list + [{
+                'start': d.Start, 'end': d.End, 'pruned': d.Pruned | int, 'removed': d.Removed | int,
+                'packages': (d.ByBuild | default({}, true)).values() | map('length') | sum,
+              }] -%}
+        {%- endfor -%}
+        {{ ns.list }}
 
 - name: Report Windows Update result
   ansible.builtin.debug:
@@ -82,4 +127,28 @@
             if win_workman_wu_report.rounds_exhausted | bool else [])
         + (['Reboot still required: win_workman_restart is false']
             if win_workman_wu_report.reboot_required and not (win_workman_restart | bool) else [])
+        + (['Windows removed packages from the store during the run ('
+              ~ win_workman_wu_report.deep_cleanups | map(attribute='pruned') | sum ~ ' pruned, '
+              ~ win_workman_wu_report.deep_cleanups | map(attribute='removed') | sum ~ ' removed, '
+              ~ win_workman_wu_report.deep_cleanups | map(attribute='packages') | sum ~ ' distinct package(s) in '
+              ~ win_workman_wu_report.deep_cleanups | length ~ ' deep cleanup(s)'
+              ~ (', one still running' if win_workman_wu_report.deep_cleanups | selectattr('end', 'none') | list else '')
+              ~ '): run wim-scan']
+            if store_changed | bool else [])
+        + ((['Servicing during the run (CBS, System and Setup logs'
+              ~ (', ' ~ win_workman_wu_report.servicing_omitted ~ ' older line(s) left out'
+                 if win_workman_wu_report.servicing_omitted | int > 0 else '') ~ '):']
+              + win_workman_wu_report.servicing)
+            if win_workman_wu_report.servicing | length > 0
+            and (win_workman_wu_report.failed | int > 0
+                 or win_workman_wu_report.retry_log | length > 0
+                 or store_changed | bool) else [])
+        + (['Servicing history not read: ' ~ win_workman_wu_servicing.Error]
+            if win_workman_wu_servicing.Error is defined else [])
       }}
+  vars:
+    # A deep cleanup that found nothing to remove changes nothing
+    store_changed: >-
+      {{ (win_workman_wu_report.deep_cleanups | map(attribute='pruned') | sum)
+         + (win_workman_wu_report.deep_cleanups | map(attribute='removed') | sum)
+         + (win_workman_wu_report.deep_cleanups | map(attribute='packages') | sum) > 0 }}

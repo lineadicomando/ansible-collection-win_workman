@@ -36,29 +36,6 @@ Log formats, read on a VM (2026-12-16 and 2026-12-18, 26200.10251), what
 - registry: `SideBySide\LastSuccessfullScavenge` (FILETIME), CBS
   `LastDeferrableMaintenanceTime`.
 
-## `wu-run`: report what Windows did during the run
-
-**Priority:** P2 — 0x80240016 on 8 PCs while on 6 of them Windows was removing
-packages from the store; the run was blamed first  
-**Status:** proposed 2026-12-10; narrowed 2026-12-16; the parser is there since
-2026-12-18 (`pkg_utils/cbs_history`, used by `wim-history`)
-
-Already there (v0.30.0, `846c74f`, `7ae280f`): when a round fails because Windows was
-installing on its own (0x80240035, 0x80240016), the report says so on its "Tried
-again" line, and updates Windows installed meanwhile are marked as not offered again.
-The field notes (`docs/roles/management/notes/wu.md`, *Failed rounds tried again*) read
-the 8-PC 0x80240016 case as an UpdateAgentLCU install; the priority above reads the
-same PCs as package removal on 6: both happened, keep them side by side.
-
-Missing: in `win_workman_wu_report` (`roles/wu/tasks/run_report.yaml`), for the span of
-the run, whether a round failed or not: installs started by Windows (UpdateAgentLCU,
-Setup 1/2/4 with the KB); deep cleanups and the packages removed; a line
-`windows_servicing_during_run: [...]` and, after a deep cleanup, the warning "Windows
-removed packages from the store during the run: run wim-scan".
-
-Test: on a VM with the pause expired and a new cumulative, start `wu-run` while Windows
-installs on its own; the report lists the UpdateAgentLCU install.
-
 ## Reboots from outside Ansible during servicing (Veyon)
 
 **Priority:** P3 — documentation  
