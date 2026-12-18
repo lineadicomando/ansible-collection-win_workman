@@ -22,6 +22,13 @@ and defragmentation on HDDs, which can take long. There is no `off`.
 - `Optimize-Volume` reports only on the verbose stream, with hundreds of progress
   lines (`<step>:  33% ...`): the task captures the stream and drops them.
 - Always reports `changed`.
+- Known issue: when Windows' automatic maintenance (`ScheduledDefrag`) or another
+  `defrag` is optimizing the volume, `Optimize-Volume` fails ("Another volume
+  optimization operation is currently in progress", or just "Failed") and the host is
+  marked failed, though Windows completes the work itself. Frequent in maintenance
+  rounds that leave the PCs idle. Until the planned busy check (skip by default), rerun
+  on those hosts once `ScheduledDefrag` is back to Ready: see
+  [management](../../todo/management.md).
 - Planned, not built: an `analyze` action (`Optimize-Volume -Analyze`) that reports
   fragmentation without defragmenting HDDs, see
   [management](../../todo/management.md).

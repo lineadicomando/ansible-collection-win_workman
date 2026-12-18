@@ -52,51 +52,88 @@ on, off.
 
 ## `optimize`: a host fails when Windows' own optimization holds the volume
 
-**Priority:** P1 — marks lab PCs failed in maintenance workflows, and can come back on
-any round  
-**Status:** reported from a lab 2026-12-17 (v0.31.0); not reproduced yet; nothing in
-`roles/optimize` (checked 2026-12-17)
+**Priority:** P1 — marks lab PCs failed in maintenance workflows, on most rounds  
+**Status:** cause confirmed from a second lab 2026-12-18 (v0.32.0); not built; nothing
+in `roles/optimize` (checked 2026-12-18)
 
 `act_on.yaml` calls `Optimize-Volume` with no check before it, and on failure reports
-only `$_.Exception.Message`. Reported from a lab: on one PC (SATA SSD, healthy volume,
-no disk or NTFS events) `optimize-on` failed with "Optimize-Volume failed on drive C:
-Failed" (the loop then "Module failed: Unknown error") within a minute of the scheduled
-task `\Microsoft\Windows\Defrag\ScheduledDefrag` starting; Windows completed the
-retrim of C: (Defrag event 258) six seconds later, so the work was done. The same
-morning the automatic maintenance had started twice and been cancelled (event 264,
-0x89000006) as the PC left idle: during a maintenance round the PCs are often idle, so
-the collision can recur, and longer on HDDs. Not verified: that a concurrent
-optimization is what makes `Optimize-Volume` fail this way.
+only `$_.Exception.Message` (the loop then "Module failed: Unknown error").
 
-To do, after reproducing:
+Seen in two labs, both in a maintenance workflow (wol, restart settle, chkdsk,
+wim-scan, sfc, optimize; `wf_tolerant`):
 
-- A read-only check before each volume, on the model of
-  `pkg_utils/tasks/servicing_wait.yaml` (`until`/`retries` every 30 s,
-  `failed_when: false`, result `{busy, reasons, since}`), but its own script in the
-  role, not a check inside `servicing_state` (defragsvc is not component servicing;
-  merging them would make `wim` wait on defrag and vice versa). Signals:
-  `ScheduledDefrag` State Running; a `defrag.exe` process (`Optimize-Volume` goes
-  through defragsvc and starts none, so it is not its own). Bound:
-  `win_workman_optimize_wait_timeout` (default 1800, 0 = do not wait).
-- Retry once on failure: check-then-act leaves a gap (in the report the task started
-  after the role did). When `Optimize-Volume` fails, read the signals again; if busy,
-  wait and retry, else fail. Either way the message names what was running and since
-  when, plus the CIM error code / HRESULT now lost.
-- After a wait, run `Optimize-Volume` again rather than reading Defrag events to judge
-  the volume "done by Windows": event text is localised, a 258 may be an analysis
-  only, and a Windows retrim does not satisfy `win_workman_optimize_defrag: true`. A
-  retrim right after another takes seconds.
+- 2026-12-17, 1 PC of 31 (SATA SSD, healthy volume, no disk or NTFS events):
+  "Optimize-Volume failed on drive C: Failed", within a minute of the scheduled task
+  `\Microsoft\Windows\Defrag\ScheduledDefrag` starting; Windows completed the retrim
+  of C: (Defrag event 258) six seconds later.
+- 2026-12-18, 8 PCs of 30 (NVMe SSD): "Optimize-Volume failed on drive C: Another
+  volume optimization operation is currently in progress on the volume." On the 7
+  PCs read, `ScheduledDefrag` (`defrag.exe -c -h -o -$`, child of svchost: the
+  automatic maintenance) had started 9–12 minutes earlier, during chkdsk, after an
+  earlier run cancelled at the end of idle (event 264, 0x89000006). A rerun 9 minutes
+  later failed again on 7 of 8; the task ran **20–27 minutes** and ended with retrim
+  *and* defragmentation of C: (two 258 events), 0x0; a third run, after it, succeeded
+  on 7/7. Why it lasts that long on an NVMe is not known.
+
+So the collision is the norm, not an edge case: the workflow leaves the PCs idle for
+~20 minutes (chkdsk, wim-scan, sfc), exactly when Windows starts its maintenance, and
+PCs switched on well before the round do not avoid it. The same failure can show
+either message (the first one is generic).
+
+To do (operator request 2026-12-18: skip a busy PC rather than fail it):
+
+- A read-only check before each volume, its own script in the role, not a check
+  inside `servicing_state` (defragsvc is not component servicing; merging them would
+  make `wim` wait on defrag and vice versa); the result shape `{busy, reasons, since}`
+  as `pkg_utils/tasks/servicing_wait.yaml`. Signals: `ScheduledDefrag` State Running
+  (since `LastRunTime`); a `defrag.exe` process (PID, start, command line;
+  `Optimize-Volume` goes through defragsvc and starts none, so it is not its own).
+  With several volumes, `-c` in the command line means all of them. No Defrag event
+  parsing to tell which volume is busy: the text is localised.
+- `win_workman_optimize_when_busy`: `skip` (default) | `wait` | `fail`.
+  - `skip`: no `Optimize-Volume` on that volume, neither failed nor changed, the reason
+    in the result and the log (`C: skipped: another optimization is already running
+    (ScheduledDefrag since 08:33, defrag.exe PID 1234); Windows is optimizing the volume
+    itself`). Default because Windows is doing the same work, and a wait as long as
+    the one seen (27 min) would hold the whole lab's step, the run ending with its
+    slowest host.
+  - `wait`: poll every 30 s (`until`/`retries`, as `servicing_wait`) up to
+    `win_workman_optimize_wait_timeout` (default 1800; 600 would not have been enough
+    on any of the 7 PCs), then run `Optimize-Volume` anyway rather than reading Defrag
+    events to judge the volume "done by Windows": event text is localised, a 258 may be
+    an analysis only, and a Windows retrim does not satisfy
+    `win_workman_optimize_defrag: true`; a retrim right after another takes seconds. On
+    timeout: skip with the reason (decide: or fail).
+  - `fail`: today's behaviour, with the reason instead of "Unknown error".
+- Safety net for check-then-act (in the first report the task started after the role's
+  check would have run): when `Optimize-Volume` fails, read the signals again; busy →
+  handled as `when_busy` says, else fail. Not by the message text (localised), and not
+  by the error code alone (the first report had a generic "Failed"): by the signals,
+  with the CIM error code / HRESULT now lost added to the message either way.
+- A per-volume result the reports can show, e.g.
+  `{drive: "C:", busy: true, action: skipped, by: ScheduledDefrag, since, pid}`; in
+  ansible-win_edulab, `wf_report` and the Fleet skills then show "skipped (busy)"
+  instead of nothing.
 - No `Stop-ScheduledTask` by default; no disabling of `ScheduledDefrag` around the
   workflow in win_edulab (changes the PCs, and a missed restore leaves them without
-  automatic optimization).
-- Docs: `meta/mcp.yaml` (the new variable), `docs/roles/management/optimize.md`,
+  automatic optimization). Complement, in the win_edulab skills and Fleet workflows:
+  run optimize right after restart settle, before the long idle steps; it narrows the
+  window, it does not close it (on 2026-12-18 the maintenance had started during
+  restart settle).
+- Docs: `meta/mcp.yaml` (the new variables), `docs/roles/management/optimize.md`,
   `CHANGELOG.md`.
 
 Test on a VM (a virtual disk retrims in seconds: widen the window with
-`defrag C: /X` or `/D` in another session): idle host, runs at once; `Start-ScheduledTask`
-of `ScheduledDefrag` then `optimize-on`, waits and the log says why; the task started
-*during* `Optimize-Volume`, the retry; `win_workman_optimize_wait_timeout: 60` with a
-long run, fails in time with the reason.
+`defrag C: /X` or `/D` in another session): idle host, runs at once (no regression);
+`Start-ScheduledTask` of `ScheduledDefrag` then `optimize-on`, skipped with the reason,
+the other hosts of the run optimized; a manual `defrag` process, skipped naming it; the
+task started *during* `Optimize-Volume`, the safety net; `when_busy: fail`, fails with
+the reason; `when_busy: wait` with `win_workman_optimize_wait_timeout: 60` and a long
+run, ends in time with the reason.
+
+Meanwhile, without a release: a PC failed with either message is not faulty. Check
+read-only `ScheduledDefrag`, `defrag.exe` and Defrag events 258/264; rerun optimize on
+those PCs only once the task is back to Ready (an immediate rerun fails again).
 
 ## `optimize`: an analysis alone, without defragmenting HDDs
 
