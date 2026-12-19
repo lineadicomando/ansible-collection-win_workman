@@ -86,8 +86,9 @@ Variables:
 - `win_workman_file_copy_root` str (default `{{ win_workman_storage_path }}/file_copy`): Controller folder push sources are relative to. A src that leaves it (absolute path, '..', symbolic link) fails the run.
 - `win_workman_file_copy_pull_root` str (default `{{ win_workman_storage_path }}/file_copy_pull`): Controller folder pull writes to
 - `win_workman_file_copy_pull_retry_timeout` int (default `300`): pull: seconds to wait for a host that dropped its connection during the fetch; the files that did not arrive are then tried once more, and those still missing are listed and fail the host.
+- `win_workman_file_copy_pull_archive_above` int (default `20`): pull: a directory item without archive holding more files than this travels as one zip, extracted on the controller into the same place as the one-by-one fetch (about 6 s per file). archive true keeps the zip, archive false always fetches one by one; 0 turns the switch off.
 - `win_workman_file_copy_profiles_exclude` list (default `[]`): Profiles skipped when profile is a wildcard or "all", e.g. the maintenance accounts. A profile named explicitly is never excluded.
-Notes: Pass the items as extra_vars of run_tasks, e.g. {"win_workman_file_copy_items": [{"src": "esercizi/", "profile": "all", "dest": "Esercizi"}]} with t=file_copy-push. The items must be the same for every host of the run. No logoff is needed. Use archive for directories with many small files; extraction overwrites but never deletes, as win_copy does.
+Notes: Pass the items as extra_vars of run_tasks, e.g. {"win_workman_file_copy_items": [{"src": "esercizi/", "profile": "all", "dest": "Esercizi"}]} with t=file_copy-push. The items must be the same for every host of the run. No logoff is needed. Use archive for push of directories with many small files (pull switches by itself above win_workman_file_copy_pull_archive_above); extraction overwrites but never deletes, as win_copy does.
 
 ### galene: Galène
 

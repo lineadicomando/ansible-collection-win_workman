@@ -36,21 +36,68 @@
       }
       $Ansible.Changed = $false
 
+# A zip chosen by the file count (Extract) goes to a controller work folder and is
+# extracted where the one-by-one fetch would have put the files; an archive: true
+# item keeps <name>.zip in the pull folder.
 - name: Fetch the zip
+  vars:
+    _win_workman_file_copy_pull_parent: >-
+      {{ [win_workman_file_copy_pull_root,
+          win_workman_file_copy_list[win_workman_file_copy_pull_target.Index].dest | default('', true),
+          inventory_hostname, win_workman_file_copy_pull_target.Profile | default('', true)]
+         | select | join('/') | regex_replace('/+', '/') }}
   block:
+    - name: Create a controller work directory for the zip
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: win_workman_file_copy_pull.
+      delegate_to: localhost
+      changed_when: false
+      register: win_workman_file_copy_pull_workdir
+      when: win_workman_file_copy_pull_target.Extract
+
     - name: Fetch the zip of the directory
       ansible.builtin.fetch:
         src: "{{ win_workman_remote_tmp }}\\file_copy_pull_{{ win_workman_file_copy_pull_index }}.zip"
         dest: >-
-          {{ [win_workman_file_copy_pull_root,
-              win_workman_file_copy_list[win_workman_file_copy_pull_target.Index].dest | default('', true),
-              inventory_hostname, win_workman_file_copy_pull_target.Profile | default('', true),
-              win_workman_file_copy_pull_target.Name ~ '.zip']
-             | select | join('/') | regex_replace('/+', '/') }}
+          {{ (win_workman_file_copy_pull_workdir.path ~ '/pull.zip')
+             if win_workman_file_copy_pull_target.Extract
+             else (_win_workman_file_copy_pull_parent ~ '/' ~ win_workman_file_copy_pull_target.Name ~ '.zip') }}
         flat: true
+      register: win_workman_file_copy_pull_zip
+      # Into a fresh work folder the fetch is always a change: the extraction says
+      changed_when: win_workman_file_copy_pull_zip.changed and not win_workman_file_copy_pull_target.Extract
+
+    - name: Extract the zip on the controller
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -I
+          - "{{ role_path }}/files/pull_extract.py"
+          - "{{ win_workman_file_copy_pull_workdir.path }}/pull.zip"
+          - "{{ _win_workman_file_copy_pull_parent }}"
+          - "{{ win_workman_file_copy_pull_target.Name }}"
+      delegate_to: localhost
+      register: win_workman_file_copy_pull_unzipped
+      changed_when: (win_workman_file_copy_pull_unzipped.stdout | from_json).written > 0
+      when: win_workman_file_copy_pull_target.Extract
+
+    - name: Count the extracted files
+      ansible.builtin.set_fact:
+        win_workman_file_copy_pull_extracted: >-
+          {{ win_workman_file_copy_pull_extracted + [win_workman_file_copy_pull_unzipped.stdout | from_json] }}
+      when: win_workman_file_copy_pull_target.Extract
   always:
     - name: Remove the zip from the host
       ansible.windows.win_file:
         path: "{{ win_workman_remote_tmp }}\\file_copy_pull_{{ win_workman_file_copy_pull_index }}.zip"
         state: absent
       changed_when: false
+
+    - name: Remove the controller work directory
+      ansible.builtin.file:
+        path: "{{ win_workman_file_copy_pull_workdir.path }}"
+        state: absent
+      delegate_to: localhost
+      changed_when: false
+      when: win_workman_file_copy_pull_workdir.path is defined

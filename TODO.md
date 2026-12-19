@@ -20,7 +20,7 @@ its row and its section; when you touch one, update its **Status** line with the
 |---|---|---|---|
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P3 | `wim-history`: the first log line naming each component a scan found damaged | [servicing](docs/todo/servicing.md) | Needs a host with a Repairable store |
-| P3 | `file_copy-pull`: slow one file at a time; `archive` above a file count | [file-copy-pull](docs/todo/file-copy-pull.md) | Decide the threshold; check the MCP summary stays small |
+| P3 | `file_copy-pull`: output size on thousands of files fetched one by one | [file-copy-pull](docs/todo/file-copy-pull.md) | Check the MCP summary stays small with `archive: false`; a second try for the zip path if a lab needs it |
 | P3 | Review 2026-12: small faults | [review-2026-12](docs/todo/review-2026-12.md) | On demand |
 | P3 | Windows recent items off for every program (what `*-history-off` leaves) | [management](docs/todo/management.md) | `NoRecentDocsHistory` / `ClearRecentDocsOnExit`; check Quick Access first |
 | P3 | `vlc-data-rm`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | `data` action with the `rm` verb, reusing the Recent and jump list part of `rm_history.yaml` |

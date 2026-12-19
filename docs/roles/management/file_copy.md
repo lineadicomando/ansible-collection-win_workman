@@ -29,7 +29,7 @@ source confined to its own controller folder. No logoff needed.
 | `profile` | A name, a list, a wildcard (`stud*`) or `all`; `DOMAIN\name` patterns as in `pkg_utils` `profiles` | same |
 | `folder` | Where a relative path starts: `desktop` (default), `documents`, `downloads`, `pictures`, `music`, `videos`, `profile` (the profile root) | same |
 | `include_default` | Also the Default profile, for users created later | same |
-| `archive` | Transfer a directory as one zip | Fetch a directory as `<name>.zip` |
+| `archive` | Transfer a directory as one zip | `true`: fetch a directory as `<name>.zip`; `false`: one file at a time; unset: by file count (below) |
 
 Without `profile` the host path must be absolute; with it, relative and without
 `..`. An explicitly named profile missing on a host fails that host, listing its
@@ -44,6 +44,7 @@ profiles; a wildcard matching nothing is not an error and skips
 | `win_workman_file_copy_root` | `{{ win_workman_storage_path }}/file_copy` | Controller folder push sources are relative to |
 | `win_workman_file_copy_pull_root` | `{{ win_workman_storage_path }}/file_copy_pull` | Controller folder pull writes to |
 | `win_workman_file_copy_pull_retry_timeout` | `300` | seconds `pull` waits for a host that dropped its connection before trying the files that did not arrive again |
+| `win_workman_file_copy_pull_archive_above` | `20` | `pull`: a directory without `archive` holding more files than this travels as one zip, extracted on the controller; `0`: always one by one |
 | `win_workman_file_copy_profiles_exclude` | `[]` | Profiles skipped by wildcards and `all`, e.g. `[maint, admin]` |
 
 ```yaml
@@ -89,9 +90,17 @@ Through MCP the items go in `extra_vars` of `run_tasks`
   (`ZipFile.CreateFromDirectory` on .NET Framework writes backslashes, which unzip
   turns into file names) and is always transferred again. Names coming from the host
   are trusted less: any that could climb out of the pull root fails the run.
+- `pull` of a directory with more than `win_workman_file_copy_pull_archive_above`
+  files (20) and no `archive` field: zipped on the host, fetched once into a controller
+  work folder and extracted by `files/pull_extract.py` where the one-by-one fetch
+  would have put the files, so the result is the same either way. The extraction
+  refuses the whole zip if an entry is outside `<name>/`, has `..`, a backslash or
+  is a symbolic link, writes only the files whose size or CRC differ and deletes
+  nothing. The whole folder crosses the network on every run.
 - `pull` survives a dropped connection: a file whose fetch fails or finds the host
   unreachable is tried again once the host answers (up to
   `win_workman_file_copy_pull_retry_timeout`, 300 s); those still missing are listed
   and fail the host. Each loop item holds one file, so the output grows with the file
   count, not its square. One file at a time is slow over SSH (seen: about 6 s per file
-  on a test VM): for hundreds of small files use `archive`.
+  on a test VM), hence the switch to a zip above. The zip path has no second try: a
+  connection dropped during its fetch fails the host.

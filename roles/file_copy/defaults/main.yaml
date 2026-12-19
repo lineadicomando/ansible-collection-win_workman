@@ -15,6 +15,10 @@ win_workman_file_copy_pull_root: "{{ win_workman_storage_path }}/file_copy_pull"
 # pull: seconds to wait for a host that dropped its connection during the fetch before
 # the files that did not arrive are tried again once.
 win_workman_file_copy_pull_retry_timeout: 300
+# pull: a directory item without archive holding more files than this is zipped on the
+# host, fetched once and extracted on the controller where the one-by-one fetch would
+# put its files (that takes about 6 s per file over SSH). 0: always one by one.
+win_workman_file_copy_pull_archive_above: 20
 
 # Profiles left out when profile is a wildcard ("all", "stud*"). A profile
 # named explicitly is never excluded. Same pattern syntax as profile.

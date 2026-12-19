@@ -32,11 +32,22 @@
     depth: 5
     parameters:
       Targets: "{{ win_workman_file_copy_targets }}"
-      Archive: "{{ win_workman_file_copy_list | map(attribute='archive', default=false) | map('bool') | list }}"
+      # Per item: zip (archive true, the zip is kept), files (archive false) or auto
+      # (archive unset: zipped and extracted on the controller above ArchiveAbove files)
+      Archive: >-
+        {%- set ns = namespace(out=[]) -%}
+        {%- for i in win_workman_file_copy_list -%}
+          {%- set ns.out = ns.out + [
+                'auto' if i.archive is not defined or i.archive is none or (i.archive | string) == ''
+                else ('zip' if i.archive | bool else 'files')] -%}
+        {%- endfor -%}
+        {{ ns.out }}
+      ArchiveAbove: "{{ win_workman_file_copy_pull_archive_above | int }}"
     script: |
       param(
         [object[]]$Targets = @(),
-        [object[]]$Archive = @()
+        [string[]]$Archive = @(),
+        [int]$ArchiveAbove = 0
       )
 
       $ErrorActionPreference = 'Stop'
@@ -49,6 +60,7 @@
         $files = @()
         $kind = 'missing'
         $count = 0
+        $zip = $false
 
         if (Test-Path -LiteralPath $path -PathType Leaf) {
           $kind = 'file'
@@ -59,7 +71,9 @@
           $kind = 'dir'
           $all = @(Get-ChildItem -LiteralPath $path -Recurse -File -Force)
           $count = $all.Count
-          if (-not [bool]$Archive[[int]$target.Index]) {
+          $mode = $Archive[[int]$target.Index]
+          $zip = $mode -eq 'zip' -or ($mode -eq 'auto' -and $ArchiveAbove -gt 0 -and $count -gt $ArchiveAbove)
+          if (-not $zip) {
             $files = @($all | ForEach-Object {
               [pscustomobject]@{
                 Path = $_.FullName
@@ -76,7 +90,9 @@
           Name    = $name
           Kind    = $kind
           Count   = $count
-          Archive = ($kind -eq 'dir') -and [bool]$Archive[[int]$target.Index]
+          Archive = [bool]$zip
+          # A zip chosen by the file count is extracted on the controller
+          Extract = [bool]$zip -and $Archive[[int]$target.Index] -eq 'auto'
           Files   = $files
         }
       }
@@ -174,6 +190,10 @@
               inventory_hostname, item.Profile, item.Rel]
              | select | join('/') | regex_replace('/+', '/') }}
 
+- name: Start the count of the extracted zips
+  ansible.builtin.set_fact:
+    win_workman_file_copy_pull_extracted: []
+
 - name: Fetch the archive items
   ansible.builtin.include_tasks: pull_archive.yaml
   loop: "{{ win_workman_file_copy_pull_targets | selectattr('Archive') | list }}"
@@ -185,13 +205,20 @@
 - name: Report what was pulled
   ansible.builtin.debug:
     msg: >-
-      {{ _fetched | selectattr('changed', 'defined') | selectattr('changed') | list | length }}
-      file(s) fetched or updated into {{ win_workman_file_copy_pull_root }};
-      {{ win_workman_file_copy_pull_targets | selectattr('Archive') | list | length }} folder(s) as zip;
-      missing on this host:
+      {{ _changed }} file(s) fetched or updated into {{ win_workman_file_copy_pull_root }}{{ _zipped }};
+      {{ win_workman_file_copy_pull_targets | selectattr('Archive') | rejectattr('Extract') | list | length }}
+      folder(s) as zip; missing on this host:
       {{ win_workman_file_copy_pull_targets | selectattr('Kind', 'eq', 'missing') | map(attribute='Path') | list or 'none' }}
   vars:
     _fetched: "{{ win_workman_file_copy_fetched.results | default([]) + win_workman_file_copy_refetched.results | default([]) }}"
+    _extracted: "{{ win_workman_file_copy_pull_extracted }}"
+    _zipped: >-
+      {{ ('; ' ~ (_extracted | length) ~ ' folder(s) of more than '
+          ~ win_workman_file_copy_pull_archive_above ~ ' files through one zip each ('
+          ~ (_extracted | map(attribute='files') | sum) ~ ' files)') if _extracted | length > 0 else '' }}
+    _changed: >-
+      {{ _fetched | selectattr('changed', 'defined') | selectattr('changed') | list | length
+         + _extracted | map(attribute='written') | sum }}
 
 - name: Fail on the files that did not arrive
   ansible.builtin.fail:

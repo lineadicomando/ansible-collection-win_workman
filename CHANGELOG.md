@@ -5,6 +5,14 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.40.0** — `file_copy-pull` fetches a directory holding more than
+  `win_workman_file_copy_pull_archive_above` files (20) as one zip, extracted on the
+  controller where the one-by-one fetch would put the files: same result, one transfer
+  instead of about 6 s per file. Only items without `archive` switch: `archive: true`
+  still keeps `<name>.zip`, `archive: false` always fetches one by one;
+  `win_workman_file_copy_pull_archive_above: 0` restores the old behaviour. A zip
+  path has no second try after a dropped connection.
+
 - **v0.39.0** — `optimize` skips a drive Windows is already optimizing (the
   `ScheduledDefrag` task of the automatic maintenance, or a `defrag.exe` on it) instead
   of failing the host: the drive is neither failed nor changed, the reason is in the
