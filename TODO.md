@@ -32,13 +32,12 @@ its row and its section; when you touch one, update its **Status** line with the
 | P3 | `usr`: `usr-purge` with copies still installed | [usr](docs/todo/usr.md) | Refuse while profiles still hold the package; `win_workman_usr_purge_force` to override |
 | P3 | `usr`: agent log rotation | [usr](docs/todo/usr.md) | Small; not urgent |
 | P3 | `usr`: adopt more per-user packages | [usr](docs/todo/usr.md) | On demand |
-| P3 | `autoshutdown`: implement the `nouser` mode | [management](docs/todo/management.md) | Session check on the host, inside the scheduled task |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |
 | P3 | Reboots from Veyon during servicing | [servicing](docs/todo/servicing.md) | A note in the `veyon` docs; look for a custom restart command |
 | P3 | `wim-repair`: the `esd:`, `iso:` and folder forms of the source, not or barely exercised | [management](docs/todo/management.md) | `iso:` with an ISO holding `install.esd` on a VM; decide whether the folder form stays documented |
 | P3 | `web_lock`: allow or block lists of sites | [management](docs/todo/management.md) | Design the filtering proxy (allowlist by name, SNI check), then a `web_lock-on-list` mode |
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
-| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; the manifest fixes in one pass (then `fleet_skills.py`); then the rest |
+| P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | `brave` and `googledrive` reinstalling at every `on`; then the rest |
 | On hold | `wu-run`: retry paths not seen in a lab (a WUA download code, a failed search) | [management](docs/todo/management.md) | Busy, events and stalled-download paths done on a VM; resume on a lab report of a round failed on a download code or a search |
 | On hold | AutoCAD: end-to-end validation on a real host | [autocad](docs/todo/autocad.md) | No host with AutoCAD left; resume only if a lab needs it again |
 | On hold | AutoCAD: promote `odis_uninstall` and `find_products` to `pkg_utils` | [autocad](docs/todo/autocad.md) | After the end-to-end validation |

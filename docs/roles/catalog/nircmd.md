@@ -5,7 +5,7 @@ NirSoft NirCmd, `portable` provider: the x64 zip extracted with 7-Zip into
 
 ## Notes
 
-- The URL is the vendor's unversioned "latest" link and no checksum is pinned:
-  `download` refreshes the stored file when the vendor's is newer, but the portable
-  marker (filename and URL) never changes, so `on` never upgrades a host. To move to a
-  new release: `nircmd-off`, then `nircmd`.
+- NirSoft serves only the latest release, at an unversioned URL. The schema pins its
+  sha256, which also goes into the portable marker: a bump of the checksum reinstalls
+  the hosts at the next `on`. When NirSoft publishes a new release, `download` fails
+  with a checksum mismatch until the role is bumped (skill `win-workman-pkg-update`).

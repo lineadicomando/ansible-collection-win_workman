@@ -14,8 +14,8 @@ Notes: Audacity 4.x, the new major line: MSI package (3.x and earlier are Inno S
 ### autocadlt2026: AutoCAD LT 2026
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-- `autocadlt2026-on`: Install AutoCAD LT 2026 (no-op if already installed)
-- `autocadlt2026-off`: Uninstall AutoCAD LT 2026
+- `autocadlt2026-on`: Install AutoCAD LT 2026 (no-op if already installed); a locale argument (en, it) overrides the detected one, e.g. autocadlt2026-on-it
+- `autocadlt2026-off`: Uninstall AutoCAD LT 2026; autocadlt2026-off-full also purges the shared Autodesk stack, C:\Program Files\Autodesk included
 Notes: Uses explicit on/off actions instead of the standard pkg_utils flow. Locale (en/it) is auto-detected from the host and can be forced with autocadlt2026-on-it; the two locales are separate ODIS bundles and cannot coexist, so "on" fails if the other one is installed. autocadlt2026-off-full also purges the shared Autodesk stack, including C:\Program Files\Autodesk: use it only when no other Autodesk product remains. Installs side by side with older releases: run autocadlt2023-off first to replace rather than add.
 
 ### blender: Blender
@@ -97,7 +97,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 Variables:
 - `win_workman_gcpw_domains_allowed_to_login` str: Comma-separated list of Google Workspace domains allowed to sign in (required for the 'on' action; e.g. 'example.com' or 'school.edu,other.edu')
-Notes: Accepts '32bit' task argument for 32-bit installer (passed on to Chrome too). 'on' installs Chrome first (skip with the 'nodep' argument: gcpw-on-nodep) and restarts the host when the MSI installs or upgrades; 'off' removes HKLM\SOFTWARE\Google\GCPW and restarts when something was removed. win_workman_gcpw_domains_allowed_to_login must be set to a valid domain list before running the 'on' action — the role fails if absent or malformed.
+Notes: Accepts '32bit' task argument for 32-bit installer (passed on to Chrome too). 'on' installs Chrome first (skip with the 'nodep' argument: gcpw-on-nodep) and restarts the host when the MSI installs or upgrades; 'off', when GCPW was installed, removes it, then HKLM\SOFTWARE\Google\GCPW, and restarts; with GCPW absent it leaves that key alone. win_workman_gcpw_domains_allowed_to_login must be set to a valid domain list before running the 'on' action — the role fails if absent or malformed.
 
 ### geogebra: GeoGebra Classic 6
 
@@ -250,7 +250,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### redpanda_cpp: Red Panda C++
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: Modern alternative to orwell_devcpp and embarcadero_devcpp: same Dev-C++ workflow and file associations (.dev, .c, .cpp), but a maintained IDE bundled with MinGW64 GCC 15.3.0. Installed for all users under %ProgramFiles%\RedPanda-Cpp.
+Notes: Modern alternative to orwell_devcpp and embarcadero_devcpp: same Dev-C++ workflow and file associations (.dev, .c, .cpp), but a maintained IDE bundled with the MinGW64 GCC toolchain. Installed for all users under %ProgramFiles%\RedPanda-Cpp.
 
 ### rustdesk: RustDesk
 
@@ -340,7 +340,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### winfsp: WinFsp
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: Meant for KVM/QEMU guests: 'on' installs virtiogt first (winfsp-on-nodep skips it) and starts the VirtioFsSvc service.
+Notes: Meant for KVM/QEMU guests: 'on' installs virtiogt first (winfsp-on-nodep skips it) and starts the VirtioFsSvc service; 'off' stops VirtioFsSvc before the uninstall.
 
 ### winmerge: WinMerge
 

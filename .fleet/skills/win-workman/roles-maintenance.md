@@ -112,9 +112,9 @@ Variables:
 - `win_workman_win_iso_input_locale` str (default `0410:00000410`): Keyboard layout
 - `win_workman_win_iso_timezone` str (default `W. Europe Standard Time`): Time zone, Windows name
 - `win_workman_win_iso_organization` str (default `win_workman`): Registered organisation
-- `win_workman_win_iso_user` str (default `{{ ansible_user }}`): Local administrator created by Setup (empty if ansible_user is undefined); build fails if empty
-- `win_workman_win_iso_password` str (default `{{ ansible_password }}`): Its password, written in clear into the ISO (empty if ansible_password is undefined); build fails if empty
-- `win_workman_win_iso_authorized_key_file` str (default `{{ ansible_ssh_pub_key_path }}`): Controller public key added to administrators_authorized_keys when the file exists
+- `win_workman_win_iso_user` str (default `{{ ansible_user | default('', true) }}`): Local administrator created by Setup (empty if ansible_user is undefined); build fails if empty
+- `win_workman_win_iso_password` str (default `{{ ansible_password | default('', true) }}`): Its password, written in clear into the ISO (empty if ansible_password is undefined); build fails if empty
+- `win_workman_win_iso_authorized_key_file` str (default `{{ ansible_ssh_pub_key_path | default('') }}`): Controller public key added to administrators_authorized_keys when the file exists
 Notes: Runs on the controller; target exactly one host, which gives the credentials written into the ISO (ansible_user, ansible_password, so the ISO is per lab). With msi or none nothing connects to the host, which may be off. With dism the host must be a reachable Windows PC with about 40 GB free: install.wim goes there and back over SSH and DISM mounts each edition (several minutes each). Long: start it with background=true. Needs 7z, genisoimage, wimlib-imagex and blkid on the controller. The ISO holds the password in clear and is written mode 0600.
 
 ### wu: Windows Update

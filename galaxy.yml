@@ -17,8 +17,6 @@ tags:
   - installer
   - software
   - msi
-  - winget
-  - chocolatey
   - education
 repository: https://github.com/lineadicomando/ansible-collection-win_workman
 homepage: https://github.com/lineadicomando/ansible-collection-win_workman

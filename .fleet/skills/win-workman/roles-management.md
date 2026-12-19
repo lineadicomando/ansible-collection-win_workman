@@ -4,7 +4,7 @@ The system, sessions, locks, power, network. Written by tools/fleet_skills.py fr
 
 ### autocadlt2023: AutoCAD LT 2023
 
-- `autocadlt2023-off`: Uninstall AutoCAD LT 2023 (any locale)
+- `autocadlt2023-off`: Uninstall AutoCAD LT 2023 (any locale); autocadlt2023-off-full also clears the 2023 leftovers (Material Library 2023, install directory, licensing logs)
 Notes: Removal-only role: "off" is the only supported action and must be spelled out (autocadlt2023-off); win_workman never installs AutoCAD LT 2023. Use it before autocadlt2026, which installs side by side and does not replace older versions. By default the shared Autodesk stack (AdODIS, Access, CER, Identity Manager, AdSSO, Genuine Service) is left in place, because newer releases reuse it. autocadlt2023-off-full additionally clears what is left of the 2023 product family - the Material Library 2023 packages, the emptied install directory and the ACDLT2023 licensing logs - and still does not touch the shared stack.
 
 ### autologon: Windows Autologon
@@ -30,10 +30,10 @@ Variables:
 - `win_workman_autoshutdown_schedule` str (default `18:30`): A quoted "HH:MM" time for every day, or a list of entries, each a time or a mapping {time: "HH:MM", days: [monday, ...]}; an entry without days applies to every day, a day in no entry has no shutdown. Host local time
 - `win_workman_autoshutdown_warning` int (default `60`): Seconds of warning shown to the logged-on user before the shutdown; 0 shuts down at once
 - `win_workman_autoshutdown_message` str (default `Spegnimento automatico programmato: salvare il lavoro.`): Text of the warning shown to the logged-on user
-- `win_workman_autoshutdown_mode` str (default `always`): always shuts down whoever is logged on. nouser (only when no user session is open) is reserved and not implemented yet: it fails validation
+- `win_workman_autoshutdown_mode` str (default `always`): always shuts down whoever is logged on. nouser shuts down only when no user session is open in any state (a locked or disconnected session keeps the host on until the next scheduled time): the task runs a script left in C:\ProgramData\win_workman\autoshutdown, which logs each decision
 - `win_workman_autoshutdown_task_path` str (default `\win_workman`): Task Scheduler folder of the task, starting with a backslash
 - `win_workman_autoshutdown_task_name` str (default `AutoShutdown`): Name of the scheduled task
-Notes: Does not install software and does not shut down anything when run: it leaves a scheduled task on the host, which then shuts down on its own with no controller involved. To shut hosts down now use the shutdown role. Per-lab times belong in the inventory group_vars. off removes only the task with the current name and path, so run autoshutdown-off before changing either. During the warning a logged-on user can normally cancel with 'shutdown /a'. A host that was off at the scheduled time does not shut down at the next boot.
+Notes: Does not install software and does not shut down anything when run: it leaves a scheduled task on the host, which then shuts down on its own with no controller involved. To shut hosts down now use the shutdown role. Per-lab times belong in the inventory group_vars. off removes only the task with the current name and path, so run autoshutdown-off before changing either. During the warning a logged-on user can normally cancel with 'shutdown /a'. A host that was off at the scheduled time does not shut down at the next boot. In nouser mode a host kept on by a session is not retried: list several times in the schedule for that; a host with autologon always has a session. info shows the script's last decisions; its last result is 2 when users kept the host on.
 
 ### display_scale: Display Scaling
 

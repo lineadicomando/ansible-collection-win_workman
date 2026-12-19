@@ -16,8 +16,12 @@ win_workman_nircmd_schema:
   # A running nircmd holds its executable: the portable delete of off would fail.
   kill_processes:
     - nircmd
+  # NirSoft serves only the latest release, at an unversioned URL: the checksum pins
+  # it (v2.87, files of 2024-04-23). It also names the release in the portable marker,
+  # so a bump reaches the hosts; a new vendor release fails the download until then.
   files:
     - filename: nircmd-x64.zip
       url: https://www.nirsoft.net/utils/nircmd-x64.zip
+      checksum: sha256:51e34ed379dd099a96bbf0a2266003361e2864fe3ef2f8baed76634909763a7c
       dest_dir: NirCmd
       extract: 7z

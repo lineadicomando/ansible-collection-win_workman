@@ -2,7 +2,9 @@
 display_name: AutoCAD LT 2023
 custom_actions:
   - name: "off"
-    description: Uninstall AutoCAD LT 2023 (any locale)
+    description: >-
+      Uninstall AutoCAD LT 2023 (any locale); autocadlt2023-off-full also clears
+      the 2023 leftovers (Material Library 2023, install directory, licensing logs)
 notes: >-
   Removal-only role: "off" is the only supported action and must be spelled out
   (autocadlt2023-off); win_workman never installs AutoCAD LT 2023. Use it before

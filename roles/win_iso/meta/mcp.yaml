@@ -110,15 +110,15 @@ defaults:
     description: Registered organisation
   - var: win_workman_win_iso_user
     type: str
-    default: "{{ ansible_user }}"
+    default: "{{ ansible_user | default('', true) }}"
     description: Local administrator created by Setup (empty if ansible_user is undefined); build fails if empty
   - var: win_workman_win_iso_password
     type: str
-    default: "{{ ansible_password }}"
+    default: "{{ ansible_password | default('', true) }}"
     description: Its password, written in clear into the ISO (empty if ansible_password is undefined); build fails if empty
   - var: win_workman_win_iso_authorized_key_file
     type: str
-    default: "{{ ansible_ssh_pub_key_path }}"
+    default: "{{ ansible_ssh_pub_key_path | default('') }}"
     description: Controller public key added to administrators_authorized_keys when the file exists
 notes: >-
   Runs on the controller; target exactly one host, which gives the credentials

@@ -6,3 +6,5 @@ win_workman_veyon_remote_key_dir: "{{ win_workman_remote_tmp }}\\veyon\\keys"
 win_workman_veyon_no_log: true
 win_workman_veyon_lab_force_replace: false
 win_workman_veyon_lab_prune: false
+# Path of veyon-cli.exe; empty: found on PATH or under Program Files
+win_workman_veyon_cli_path: ""

@@ -7,4 +7,3 @@ win_workman_ps_policy: RemoteSigned
 #   writes. It wins over every other scope, but a domain GPO setting it
 #   overwrites it at the next refresh.
 win_workman_ps_policy_mode: local_machine
-win_workman_action: ""

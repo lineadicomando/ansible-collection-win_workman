@@ -147,7 +147,8 @@ Mirror a role of the same family (skill `win-workman-new-role` in the project re
   (package roles: the [schema](roles/core/pkg_utils.md#package-schema));
 - `tasks/main.yaml`: package roles include `pkg_utils` `pkg_workflow`, management
   roles `act_{{ win_workman_action or default_action }}.yaml`;
-- `meta/main.yaml`: `dependencies: [pkg_utils]`, `allow_duplicates: true`;
+- `meta/main.yaml`: `dependencies: [pkg_utils]`; `allow_duplicates: false` for catalog
+  (package) roles, `true` for management roles (and `libreoffice`);
 - `meta/mcp.yaml`: actions, variables and notes for `get_role_info` and the skill of
   cockpit-fleet ([mcp](mcp.md#role-manifest-metamcpyaml)); then run
   `python3 tools/fleet_skills.py` (a role of updates, servicing or repair: add it to

@@ -2,9 +2,13 @@
 display_name: AutoCAD LT 2026
 custom_actions:
   - name: "on"
-    description: Install AutoCAD LT 2026 (no-op if already installed)
+    description: >-
+      Install AutoCAD LT 2026 (no-op if already installed); a locale argument
+      (en, it) overrides the detected one, e.g. autocadlt2026-on-it
   - name: "off"
-    description: Uninstall AutoCAD LT 2026
+    description: >-
+      Uninstall AutoCAD LT 2026; autocadlt2026-off-full also purges the shared
+      Autodesk stack, C:\Program Files\Autodesk included
 notes: >-
   Uses explicit on/off actions instead of the standard pkg_utils flow. Locale
   (en/it) is auto-detected from the host and can be forced with

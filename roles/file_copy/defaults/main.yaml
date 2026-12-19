@@ -23,5 +23,3 @@ win_workman_file_copy_pull_archive_above: 20
 # Profiles left out when profile is a wildcard ("all", "stud*"). A profile
 # named explicitly is never excluded. Same pattern syntax as profile.
 win_workman_file_copy_profiles_exclude: []
-
-win_workman_action: ""

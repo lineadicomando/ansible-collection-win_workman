@@ -21,4 +21,3 @@ win_workman_w32time_domain_fallback: none
 win_workman_w32time_max_offset: 2
 # Seconds resync waits for the clock to come within the offset.
 win_workman_w32time_resync_timeout: 60
-win_workman_action: ""
