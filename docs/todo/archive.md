@@ -5,7 +5,7 @@ to act on them. Indexed from [`TODO.md`](../../TODO.md) and linked from the entr
 
 ## Fleet report of 2026-12-10: servicing and the component store
 
-Behind [wim](wim.md) and [servicing](servicing.md). A lab of 30 Windows 11 26H2
+Behind [servicing](servicing.md). A lab of 30 Windows 11 26H2
 laptops on Wi-Fi (build 26300.10248), 2026-12-02 to 2026-12-10, after the Windows
 Update pause expired. The PCs stay off for days, then all start together and the runs
 begin minutes later, while Windows services the store on its own (automatic updates,
@@ -18,7 +18,7 @@ the automatic repair at boot, the deep cleanup, the second reboot after a cumula
   was on all 11 PCs read, healthy ones included. After a successful repair, the next
   boot started no automatic repair (9 out of 9). *Read again on a VM, 2026-12-16:*
   CBS writes that line at most TiWorker starts, scan or not, so it is no sign of a
-  repair to come (see [wim](wim.md#context)).
+  repair to come (see [servicing](servicing.md#context)).
 - **Deep cleanup.** `Maint: Deepclean` removed packages Windows deems superseded, among
   them `Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10` (KB5043080, the
   24H2 checkpoint cumulative) and the Core and Professional editions at 1742; the
@@ -42,6 +42,29 @@ the automatic repair at boot, the deep cleanup, the second reboot after a cumula
 - **Veyon.** A teacher restarted a class twice from the Veyon console (1074 by
   `veyon-server.exe` for SYSTEM) 6–11 minutes into a deep cleanup; a host whose cleanup
   ran undisturbed was damaged too.
+
+## Repaired stores and the deep cleanup (2026-12-17)
+
+Follow-up of the report above, answered by the Fleet operator on 2026-12-17; moved here
+from the backlog on 2026-12-19 (3 PCs still to read, tracked by the operator).
+
+On 15 PCs repaired with the 26100.1742 image (build 26300.10253), read 5–8 days later:
+12 had at least one full CbsTask `Maint: Deepclean` with `Scavenge: Completed` after
+the repair (10–94 packages pruned each; two of them one hour after the repair, pruning
+as many packages as the cleanup that had damaged them), the 9 of the first report
+among them. All 15 `wim-scan` Healthy, 0 corruptions; `Corrupt` and
+`AutoRepairNeeded` 0; no Setup 1013 "Automatically Triggered: 1" after the repair (the
+automatic repairs at boot were all before it). Hence `wim-history` (v0.32.0; one part
+left in [servicing](servicing.md)).
+
+Not known: which packages those cleanups pruned (only counted), so whether the
+26100.1742 ones were among them. The 3 PCs with no deep cleanup since the repair: read
+`wim-scan` after their next one; reopen in the backlog only if one turns Repairable.
+
+On a 25H2 VM (26200.10251, 2026-12-16) a deep cleanup started by hand
+(`StartComponentCleanup`) removed 73 packages, `Package_for_RollupFix…26100.1742.1.10`
+among them, and the scan after it was Healthy: the removal alone does not damage the
+store; what the lab PCs had more is not known.
 
 ## `wim-repair` from a folder (2026-11-05)
 

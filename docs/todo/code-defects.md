@@ -67,3 +67,6 @@ Fleet skill show; run `tools/fleet_skills.py` after) or in code comments.
   `defaults/main.yml`, `.yml` files; really `vars:` of the include and `.yaml`);
   commented `win_workman_firefox_default_lang` in `firefox/defaults`; "Coogle" in
   `gcpw/tasks/main.yaml`. `galaxy.yml` tags `winget` and `chocolatey`, used nowhere.
+- `docs/architecture.md:150` (*Adding a role*) gives `allow_duplicates: true`; catalog
+  roles use `false`, `true` is for management roles (and `libreoffice`): found
+  2026-12-18, re-checked 2026-12-19.

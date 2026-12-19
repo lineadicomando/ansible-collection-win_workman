@@ -1,7 +1,28 @@
 # Reading what Windows servicing does
 
-Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md). The cases are
-those of [wim](wim.md#context): read that context first.
+Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md). Read the
+context first.
+
+## Context
+
+From a Fleet operator report of 2026-12-10 (30 Windows 11 26H2 laptops, build
+26300.10248; [full
+report](archive.md#fleet-report-of-2026-12-10-servicing-and-the-component-store)):
+
+- **The automatic repair at boot**: AutomaticCorruptionRepairTool (Setup 1013,
+  "Automatically Triggered: 1") held DISM for 78 minutes. The report blamed
+  ScanHealth for it through `NonStart: Set pending store consistency check`, but on a
+  VM (2026-12-16) CBS writes that line at most TiWorker starts, scan or not, and a
+  Healthy scan was followed by no automatic repair: more likely the corruption the
+  scans found arms it (CBS `Corrupt`, `AutoRepairNeeded`, read by `servicing_state`
+  as `repair_pending` since v0.31.0; not yet seen set).
+- **Windows' deep cleanup damages the store**: `Maint: Deepclean` (client Arbiter or
+  CbsTask) removed the 24H2 checkpoint `Package_for_RollupFix…26100.1742.1.10`
+  (KB5043080) and the `Scavenge` deleted files still referenced: 9 healthy PCs became
+  Repairable, 2–6 files missing, all of 24H2 base versions (26100.1455–1742). Not
+  caused by `wu-run`.
+- **Repaired by the 26100.1742 image alone** on 9 out of 9; Windows Update does not
+  serve those base payloads, so a repair without a source cannot fix them.
 
 ## `wim-history`: the components a scan found damaged
 
