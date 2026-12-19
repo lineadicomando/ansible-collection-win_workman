@@ -3,6 +3,12 @@ display_name: Disk Optimization
 custom_actions:
   - name: "on"
     description: Run disk optimization (TRIM for SSDs, defrag for HDDs) on target volumes
+  - name: analyze
+    description: >-
+      Report the fragmentation of the target volumes (media type, total, file and
+      free-space percentages, whether Windows recommends a defragmentation) without
+      defragmenting or trimming anything; never changed. A busy volume is handled as
+      by on (win_workman_optimize_when_busy)
 defaults:
   - var: win_workman_optimize_volumes
     type: list
@@ -23,4 +29,9 @@ defaults:
     type: int
     default: 1800
     description: Seconds optimize waits for Windows' own optimization with win_workman_optimize_when_busy wait (seen lasting 20-27 minutes)
-notes: "Only 'on' is implemented; there is no 'off'. Without win_workman_optimize_defrag Windows picks the operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which can take long."
+notes: >-
+  There is no 'off'. Without win_workman_optimize_defrag, on lets Windows pick the
+  operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which
+  can take long; analyze first reads an HDD's fragmentation with nothing moved. The
+  analysis reads Win32_Volume.DefragAnalysis, also on SSDs (where a defragmentation it
+  recommends is not wanted); a virtual disk may show the media type Unspecified.

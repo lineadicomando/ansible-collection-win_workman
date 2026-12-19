@@ -9,6 +9,8 @@
 # win_workman_optimize_wait_timeout, then try, and skip if still busy), fail.
 # A start refused because Windows began right after the check is judged the same way.
 # Every volume is tried and reported before the host fails.
+# act_analyze.yaml runs these same steps with _win_workman_optimize_analyze: the
+# fragmentation of each volume read, nothing defragmented, never changed.
 - name: Check the busy mode of optimize
   ansible.builtin.assert:
     that: win_workman_optimize_when_busy in ['skip', 'wait', 'fail']
@@ -45,6 +47,7 @@
     parameters:
       DriveLetter: "{{ win_workman_optimize_volume }}"
       Defrag: "{{ win_workman_optimize_defrag | bool }}"
+      Analyze: "{{ _win_workman_optimize_analyze | default(false) | bool }}"
       WhenBusy: "{{ win_workman_optimize_when_busy }}"
   loop: "{{ win_workman_optimize_volumes }}"
   loop_control:
@@ -56,14 +59,16 @@
   failed_when: win_workman_optimize_vol.result.Action | default('') == ''
 
 # One entry per volume for the reports (a workflow's summary shows the skipped ones):
-# drive, action (optimized, skipped, failed), busy, reasons, since, error
+# drive, action (optimized, analyzed, skipped, failed), busy, reasons, since, error,
+# analysis (analyze only: media type, fragmentation, defrag recommended)
 - name: Keep the optimize result of each volume
   ansible.builtin.set_fact:
     win_workman_optimize_report: >-
       {%- set ns = namespace(list=[]) -%}
       {%- for r in win_workman_optimize_vol.results | map(attribute='result') -%}
         {%- set ns.list = ns.list + [{'drive': r.Drive, 'action': r.Action, 'busy': r.Busy | bool,
-              'reasons': r.Reasons | default([]), 'since': r.Since, 'error': r.Error}] -%}
+              'reasons': r.Reasons | default([]), 'since': r.Since, 'error': r.Error,
+              'analysis': r.Analysis | default(none)}] -%}
       {%- endfor -%}
       {{ ns.list }}
 

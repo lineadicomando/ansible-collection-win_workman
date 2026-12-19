@@ -1,0 +1,8 @@
+---
+# Fragmentation of each of win_workman_optimize_volumes, read with nothing moved
+# (Win32_Volume.DefragAnalysis): the steps of act_on.yaml, busy handling and report
+# included, with the analysis instead of Optimize-Volume.
+- name: Analyze volumes
+  ansible.builtin.include_tasks: act_on.yaml
+  vars:
+    _win_workman_optimize_analyze: true

@@ -50,23 +50,6 @@ repeats (e.g. every 30 minutes until a stop time; own variables). Test on the mo
 `tests/shutdown_if_nouser.yaml` (project repo): Active, Disconnected, no session; on,
 on, off.
 
-## `optimize`: an analysis alone, without defragmenting HDDs
-
-**Priority:** P3 — an improvement; the role does what its docs say  
-**Status:** proposed 2026-11-27; no `analyze` in `roles/optimize` (checked 2026-12-16)
-
-`optimize-on` calls `Optimize-Volume` without an operation: retrim on SSDs, analysis
-*and* defragmentation on HDDs; `win_workman_optimize_defrag` only forces `-Defrag`.
-There is no way to read an HDD's fragmentation without defragmenting it (~9 minutes on
-a VM disk seen as an HDD).
-
-Add an action `optimize-analyze` (`Optimize-Volume -Analyze`, report the
-fragmentation, `$Ansible.Changed = $false`), with `meta/mcp.yaml`,
-`docs/roles/management/optimize.md`, `tools/fleet_skills.py`, and in
-ansible-win_edulab the `maint_optimize` row of its skill and `docs/playbooks.md`. Test:
-on an HDD the fragmentation is unchanged and reported; on an SSD retrim reported not
-needed; `optimize-on` as before.
-
 ## `scoobe`: confirm that `off` keeps the page away after a cumulative
 
 **Priority:** P3 — a nuisance on the lab PCs after updates, no data at risk  

@@ -4,6 +4,8 @@ param(
     [ValidatePattern('^[A-Z]$')]
     [string]$DriveLetter,
     [bool]$Defrag = $false,
+    # Only analyze the volume (tasks/act_analyze.yaml): fragmentation read, nothing moved
+    [bool]$Analyze = $false,
     # skip | wait | fail: what to do with a busy volume (wait: the caller has waited)
     [string]$WhenBusy = 'skip',
     # Only read whether the volume is busy (the wait of tasks/act_on.yaml)
@@ -54,6 +56,7 @@ $result = [ordered]@{
     Since   = $state.Since
     Output  = @()
     Error   = $null
+    Analysis = $null
 }
 function Set-Busy($s, [string]$when) {
     $result.Busy = $true
@@ -74,6 +77,58 @@ if ($CheckOnly) {
     $result.Action = 'checked'
 } elseif ($state.Busy) {
     Set-Busy $state $(if ($WhenBusy -eq 'wait') { 'after the wait' } else { 'before the start' })
+} elseif ($Analyze) {
+    # Win32_Volume.DefragAnalysis: numbers instead of the localised report that
+    # Optimize-Volume -Analyze writes on the verbose stream. Analyses, never defragments.
+    $media = $null
+    try {
+        $disk = Get-Partition -DriveLetter $DriveLetter -ErrorAction Stop | Get-Disk -ErrorAction Stop
+        $pd = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.DeviceId -eq "$($disk.Number)" } | Select-Object -First 1
+        if ($pd) { $media = "$($pd.MediaType)" }
+    } catch { }
+    # ReturnValue of DefragAnalysis (Win32_Volume): 8 = the defrag engine is already running
+    $codes = @{ 1 = 'access denied'; 2 = 'not supported'; 3 = 'volume dirty bit set';
+        4 = 'not enough free space'; 5 = 'corrupt MFT'; 6 = 'call canceled';
+        7 = 'cancellation requested too late'; 8 = 'defrag engine already running';
+        9 = 'unable to connect to the defrag engine'; 10 = 'defrag engine error'; 11 = 'unknown error' }
+    try {
+        $vol = Get-CimInstance -ClassName Win32_Volume -Filter "DriveLetter = '$drive'" -ErrorAction Stop
+        if (-not $vol) { throw "no volume with drive letter $drive" }
+        $r = Invoke-CimMethod -InputObject $vol -MethodName DefragAnalysis -ErrorAction Stop
+        $rc = [int]$r.ReturnValue
+        if ($rc -eq 0) {
+            $a = $r.DefragAnalysis
+            $result.Action = 'analyzed'
+            $result.Analysis = [ordered]@{
+                MediaType                     = $media
+                TotalPercentFragmentation     = [int]$a.TotalPercentFragmentation
+                FilePercentFragmentation      = [int]$a.FilePercentFragmentation
+                FreeSpacePercentFragmentation = [int]$a.FreeSpacePercentFragmentation
+                FragmentedFiles               = [int64]$a.TotalFragmentedFiles
+                DefragRecommended             = [bool]$r.DefragRecommended
+            }
+            $result.Output = @('{0} fragmented {1}% (files {2}%, free space {3}%), defragmentation {4}' -f
+                $(if ($media) { $media } else { 'media unknown' }), $result.Analysis.TotalPercentFragmentation,
+                $result.Analysis.FilePercentFragmentation, $result.Analysis.FreeSpacePercentFragmentation,
+                $(if ($result.Analysis.DefragRecommended) { 'recommended' } else { 'not needed' }))
+        } else {
+            $message = "DefragAnalysis failed on drive ${drive} $($codes[$rc]) ($rc)"
+            $after = Get-BusyState
+            if ($rc -eq 8 -or $after.Busy) {
+                if (-not $after.Busy) {
+                    $after = [pscustomobject]@{ Busy = $true; Reasons = @('defrag engine already running'); Since = $null }
+                }
+                Set-Busy $after 'after a failed start'
+                $result.Output += $message
+            } else {
+                $result.Action = 'failed'
+                $result.Error = $message
+            }
+        }
+    } catch {
+        $result.Action = 'failed'
+        $result.Error = "DefragAnalysis failed on drive ${drive} $("$($_.Exception.Message)".Trim())"
+    }
 } else {
     try {
         $params = @{ DriveLetter = $DriveLetter; ErrorAction = 'Stop' }

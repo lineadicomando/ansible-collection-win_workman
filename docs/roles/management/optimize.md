@@ -2,13 +2,15 @@
 
 Runs `Optimize-Volume` (the PowerShell `defrag /O`) on each listed drive and prints
 what it reports, unless Windows is already optimizing that drive. Windows picks the operation by media type: retrim on SSDs, analysis
-and defragmentation on HDDs, which can take long. There is no `off`.
+and defragmentation on HDDs, which can take long; `analyze` reads the fragmentation
+alone. There is no `off`.
 
 ## Actions
 
 | Action | Does |
 |---|---|
 | `on` (default) | Optimise every drive in `win_workman_optimize_volumes` |
+| `analyze` | Report the fragmentation of every drive, with nothing defragmented or trimmed ([below](#analysis-only)) |
 
 ## Variables
 
@@ -50,15 +52,32 @@ drive is tried and shown before the host fails. Nothing stops or disables
 `ScheduledDefrag`.
 
 Fact `win_workman_optimize_report`, one entry per drive: `drive`, `action` (`optimized`,
-`skipped`, `failed`), `busy`, `reasons`, `since`, `error`. The workflows of
+`analyzed`, `skipped`, `failed`), `busy`, `reasons`, `since`, `error`, `analysis`. The workflows of
 ansible-win_edulab pass it on (`wf_optimize`) and list the skipped drives in their
 report.
+
+## Analysis only
+
+`optimize-analyze` reads each drive's fragmentation without defragmenting it: on an HDD
+`optimize-on` would analyse *and* defragment (~9 minutes on a VM disk). It calls the CIM
+method `Win32_Volume.DefragAnalysis` rather than `Optimize-Volume -Analyze`, whose
+report is localised text on the verbose stream. Output per drive:
+
+```
+C: analyzed | Unspecified fragmented 0% (files 15%, free space 7%), defragmentation recommended
+```
+
+The media type is `MediaType` of `Get-PhysicalDisk` (`HDD`, `SSD`, or `Unspecified`, as
+on a virtio disk). The analysis runs on SSDs too, where a recommended defragmentation is
+not wanted: there `optimize-on` retrims. Never `changed`. A busy drive is handled as by
+`on` (`win_workman_optimize_when_busy`, the wait included); `DefragAnalysis` returning 8
+(the defrag engine is already running) counts as busy. The report entry of each drive
+gets `analysis`: `MediaType`, `TotalPercentFragmentation`, `FilePercentFragmentation`,
+`FreeSpacePercentFragmentation`, `FragmentedFiles`, `DefragRecommended` (`none` for
+`on`).
 
 ## Notes
 
 - `Optimize-Volume` reports only on the verbose stream, with hundreds of progress
   lines (`<step>:  33% ...`): the task captures the stream and drops them.
 - Reports `changed` when a drive was optimized.
-- Planned, not built: an `analyze` action (`Optimize-Volume -Analyze`) that reports
-  fragmentation without defragmenting HDDs, see
-  [management](../../todo/management.md).

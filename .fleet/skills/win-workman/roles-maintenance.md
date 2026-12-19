@@ -16,12 +16,13 @@ Notes: The scan runs at once with the volume in use: no restart, and nothing is 
 ### optimize: Disk Optimization
 
 - `optimize-on`: Run disk optimization (TRIM for SSDs, defrag for HDDs) on target volumes
+- `optimize-analyze`: Report the fragmentation of the target volumes (media type, total, file and free-space percentages, whether Windows recommends a defragmentation) without defragmenting or trimming anything; never changed. A busy volume is handled as by on (win_workman_optimize_when_busy)
 Variables:
 - `win_workman_optimize_volumes` list (default `['C']`): Drive letters to optimize
 - `win_workman_optimize_defrag` bool (default `False`): Force defragmentation even on SSDs (not recommended)
 - `win_workman_optimize_when_busy` str (default `skip`): A volume Windows is already optimizing (ScheduledDefrag running, a defrag.exe on it): skip (neither failed nor changed, the reason in the result), wait (up to win_workman_optimize_wait_timeout, then try; skipped if still busy) or fail
 - `win_workman_optimize_wait_timeout` int (default `1800`): Seconds optimize waits for Windows' own optimization with win_workman_optimize_when_busy wait (seen lasting 20-27 minutes)
-Notes: Only 'on' is implemented; there is no 'off'. Without win_workman_optimize_defrag Windows picks the operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which can take long.
+Notes: There is no 'off'. Without win_workman_optimize_defrag, on lets Windows pick the operation by media type: retrim on SSDs, analysis and defragmentation on HDDs, which can take long; analyze first reads an HDD's fragmentation with nothing moved. The analysis reads Win32_Volume.DefragAnalysis, also on SSDs (where a defragmentation it recommends is not wanted); a virtual disk may show the media type Unspecified.
 
 ### sfc: System File Checker (sfc)
 
