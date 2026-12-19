@@ -1,0 +1,128 @@
+---
+# Logs win_workman_autologon_user on at the console now, without a restart. Winlogon
+# starts an autologon at boot, and after a logoff only when ForceAutoLogon is 1
+# (AutoAdminLogon alone leaves the logon screen): so autologon with ForceAutoLogon, a
+# logoff of the console session (the logon screen, or a user's desktop when
+# win_workman_autologon_replace_session), a wait for the account's desktop, then the
+# autologon state of before. The password is an LSA secret only during the logon,
+# unless autologon-on had already set it for the same account.
+- name: Check the autologon account
+  ansible.builtin.include_tasks: check_account.yaml
+
+- name: Read the console session and the autologon state
+  ansible.windows.win_powershell:
+    parameters:
+      Sid: "{{ win_workman_autologon_account.result.sid }}"
+    script: |
+      param([string]$Sid)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      {{ win_workman_autologon_console_ps }}
+      $console = Get-ConsoleState $Sid
+      $winlogon = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+      $enabled = [string]$winlogon.AutoAdminLogon -eq '1'
+      $autologonSid = ''
+      if ($enabled -and $winlogon.DefaultUserName) {
+        $domain = if ($winlogon.DefaultDomainName) { $winlogon.DefaultDomainName } else { $env:COMPUTERNAME }
+        $autologonSid = ConvertTo-Sid "$domain\$($winlogon.DefaultUserName)"
+      }
+      $force = $winlogon.PSObject.Properties['ForceAutoLogon']
+      $Ansible.Result = @{
+        console = $console
+        autologon = @{
+          enabled = $enabled
+          user = [string]$winlogon.DefaultUserName
+          same_account = $enabled -and $autologonSid -eq $Sid
+        }
+        force = if ($force) { [string]$force.Value } else { $null }
+      }
+  register: win_workman_autologon_state
+
+- name: Refuse to log off the user at the console
+  ansible.builtin.assert:
+    that: >-
+      win_workman_autologon_state.result.console.desktop | bool
+      or win_workman_autologon_state.result.console.user | length == 0
+      or win_workman_autologon_replace_session | bool
+    fail_msg: >-
+      {{ win_workman_autologon_state.result.console.user }} is logged on at the console of
+      {{ inventory_hostname }}: autologon-logon would log them off, losing unsaved work.
+      Set win_workman_autologon_replace_session to true to log them off.
+    quiet: true
+
+- name: Refuse to replace the autologon of another account
+  ansible.builtin.assert:
+    that: >-
+      not (win_workman_autologon_state.result.autologon.enabled | bool)
+      or (win_workman_autologon_state.result.autologon.same_account | bool)
+    fail_msg: >-
+      Autologon is enabled on {{ inventory_hostname }} for
+      {{ win_workman_autologon_state.result.autologon.user }}: autologon-logon would
+      overwrite its stored password. Run autologon-off first, or autologon-on with that
+      account.
+    quiet: true
+
+- name: Log on the account
+  when: not (win_workman_autologon_state.result.console.desktop | bool)
+  block:
+    - name: Enable auto logon
+      ansible.windows.win_auto_logon:
+        username: "{{ win_workman_autologon_user }}"
+        password: "{{ win_workman_autologon_password | default('') }}"
+        state: present
+      when: not (win_workman_autologon_state.result.autologon.same_account | bool)
+
+    - name: Set ForceAutoLogon
+      ansible.windows.win_regedit:
+        path: HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+        name: ForceAutoLogon
+        data: "1"
+        type: string
+
+    - name: Log off the console and wait for the desktop
+      ansible.windows.win_powershell:
+        parameters:
+          Sid: "{{ win_workman_autologon_account.result.sid }}"
+          TimeoutSeconds: "{{ win_workman_autologon_logon_timeout | int }}"
+        script: |
+          param([string]$Sid, [int]$TimeoutSeconds)
+          $ErrorActionPreference = 'Stop'
+          {{ win_workman_autologon_console_ps }}
+          $before = Get-ConsoleState $Sid
+          if ($before.session -lt 0) { throw 'No console session to log off' }
+          if (-not [WinWmAutologonWts]::WTSLogoffSession([IntPtr]::Zero, $before.session, $false)) {
+            throw "WTSLogoffSession($($before.session)) failed: $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          do {
+            Start-Sleep -Seconds 2
+            $now = Get-ConsoleState $Sid
+          } until ($now.desktop -or $watch.Elapsed.TotalSeconds -ge $TimeoutSeconds)
+          $Ansible.Result = @{
+            logged_off = $before.user
+            seconds = [int]$watch.Elapsed.TotalSeconds
+            console = $now
+          }
+          if (-not $now.desktop) {
+            $Ansible.Failed = $true
+            $shown = if ($now.user) { "the session of $($now.user)" } else { 'the logon screen' }
+            throw ("No desktop of the account within $TimeoutSeconds s, the console shows " +
+              "${shown}: a wrong password, a logon message (legal notice) to confirm, or " +
+              'a domain controller out of reach; a first logon of a domain account may ' +
+              'need a longer win_workman_autologon_logon_timeout')
+          }
+      register: win_workman_autologon_logon
+
+  always:
+    - name: Disable auto logon
+      ansible.windows.win_auto_logon:
+        state: absent
+      when: not (win_workman_autologon_state.result.autologon.same_account | bool)
+
+    - name: Restore ForceAutoLogon
+      ansible.windows.win_regedit:
+        path: HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+        name: ForceAutoLogon
+        data: "{{ win_workman_autologon_state.result.force | default('', true) }}"
+        type: string
+        state: "{{ 'absent' if win_workman_autologon_state.result.force is none else 'present' }}"

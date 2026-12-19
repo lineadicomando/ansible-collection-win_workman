@@ -8,3 +8,8 @@ win_workman_autologon_restart: false
 # on refuses an account that is a member of the local Administrators group, directly
 # or through a domain group, unless this is true.
 win_workman_autologon_allow_admin: false
+# autologon-logon: seconds to wait for the account's desktop after the logoff (a first
+# logon of a domain account builds its profile, minutes), and whether it may log off a
+# user found at the console (unsaved work is lost).
+win_workman_autologon_logon_timeout: 300
+win_workman_autologon_replace_session: false

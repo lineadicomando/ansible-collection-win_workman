@@ -11,11 +11,14 @@ Notes: Removal-only role: "off" is the only supported action and must be spelled
 
 - `autologon-on`: Enable automatic logon with specified credentials
 - `autologon-off`: Disable automatic logon and clear stored credentials
+- `autologon-logon`: Log the account on at the console now, without a restart (autologon with ForceAutoLogon, a logoff of the console session, then the autologon state of before); refuses a user at the console unless win_workman_autologon_replace_session
 Variables:
 - `win_workman_autologon_user` str: Account for autologon (user or DOMAIN\user); required
-- `win_workman_autologon_password` str: Password of the account (vault it)
+- `win_workman_autologon_password` str: Password of the account (vault it); empty for an account without a password
 - `win_workman_autologon_allow_admin` bool (default `False`): Allow an account that is an administrator of the host (refused otherwise)
 - `win_workman_autologon_restart` bool (default `False`): Restart the host after on/off, only when something changed
+- `win_workman_autologon_logon_timeout` int (default `300`): Seconds logon waits for the account's desktop after the logoff
+- `win_workman_autologon_replace_session` bool (default `False`): Let logon log off a user found at the console (unsaved work is lost)
 Notes: The password is stored as the LSA secret DefaultPassword, decryptable by any administrator of the host. Use a dedicated account and a vaulted password.
 
 ### autoshutdown: Automatic Shutdown

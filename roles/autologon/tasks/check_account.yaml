@@ -1,0 +1,53 @@
+---
+- name: Validate autologon prerequisites
+  ansible.builtin.assert:
+    that:
+      - win_workman_autologon_user | default('') | trim | length > 0
+    fail_msg: >-
+      autologon-on and autologon-logon require win_workman_autologon_user (and
+      win_workman_autologon_password, vaulted): set them in the inventory. There is no
+      default since v0.24.0, when it was the connection account.
+
+# Local Administrators members, nested groups included (a domain account through Domain
+# Admins): the account's own token from S4U when the host can get one (domain), else
+# the direct members of the group.
+- name: Check whether the account is an administrator
+  ansible.windows.win_powershell:
+    parameters:
+      User: "{{ win_workman_autologon_user }}"
+    script: |
+      param([string]$User)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      if ($User.StartsWith('.\')) { $User = $env:COMPUTERNAME + $User.Substring(1) }
+      $sid = ([Security.Principal.NTAccount]$User).Translate([Security.Principal.SecurityIdentifier]).Value
+      $admin = $null
+      if ($User -match '[\\@]' -and $User -notmatch "^(\.|$([regex]::Escape($env:COMPUTERNAME)))\\") {
+        try {
+          $name = if ($User -match '@') { $User } else { $parts = $User.Split('\\', 2); "$($parts[1])@$($parts[0])" }
+          $identity = New-Object Security.Principal.WindowsIdentity($name)
+          $admin = @($identity.Groups | Where-Object { $_.Value -eq 'S-1-5-32-544' }).Count -gt 0
+        } catch { $admin = $null }
+      }
+      if ($null -eq $admin) {
+        $group = [ADSI]'WinNT://./Administrators,group'
+        $members = @($group.Invoke('Members') | ForEach-Object {
+          $bytes = $_.GetType().InvokeMember('objectSid', 'GetProperty', $null, $_, $null)
+          (New-Object Security.Principal.SecurityIdentifier($bytes, 0)).Value
+        })
+        $admin = $sid -in $members
+      }
+      $Ansible.Result = @{ sid = $sid; admin = [bool]$admin }
+  register: win_workman_autologon_account
+
+- name: Refuse an administrator account
+  ansible.builtin.assert:
+    that: >-
+      not (win_workman_autologon_account.result.admin | bool)
+      or (win_workman_autologon_allow_admin | bool)
+    fail_msg: >-
+      {{ win_workman_autologon_user }} is an administrator of {{ inventory_hostname }}:
+      autologon would give its desktop to whoever sits at the PC, and store its password
+      as an LSA secret. Use a dedicated low-privilege account, or set
+      win_workman_autologon_allow_admin to true.
+    quiet: true

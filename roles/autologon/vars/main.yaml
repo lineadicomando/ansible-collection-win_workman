@@ -3,3 +3,55 @@ win_workman_autologon_schema:
   name: Auto Logon
   role: lineadicomando.win_workman.autologon
   default_action: !!str on
+
+# PowerShell helpers of autologon-logon: the console session, its user, and whether the
+# account's desktop (explorer.exe of that SID) runs in it.
+win_workman_autologon_console_ps: |
+  if (-not ('WinWmAutologonWts' -as [type])) {
+    Add-Type -ErrorAction Stop -TypeDefinition (@(
+      'using System;',
+      'using System.Runtime.InteropServices;',
+      'public static class WinWmAutologonWts {',
+      '  [DllImport("kernel32.dll")]',
+      '  public static extern uint WTSGetActiveConsoleSessionId();',
+      '  [DllImport("wtsapi32.dll")]',
+      '  public static extern void WTSFreeMemory(IntPtr pMemory);',
+      '  [DllImport("wtsapi32.dll", SetLastError=true, CharSet=CharSet.Unicode)]',
+      '  public static extern bool WTSQuerySessionInformation(IntPtr hServer, int sessionId, int infoClass, out IntPtr ppBuffer, out int bytesReturned);',
+      '  [DllImport("wtsapi32.dll", SetLastError=true)]',
+      '  public static extern bool WTSLogoffSession(IntPtr hServer, int sessionId, bool bWait);',
+      '}'
+    ) -join [Environment]::NewLine)
+  }
+  function Get-WtsText([int]$SessionId, [int]$InfoClass) {
+    $buffer = [IntPtr]::Zero
+    $bytes = 0
+    try {
+      if (-not [WinWmAutologonWts]::WTSQuerySessionInformation([IntPtr]::Zero, $SessionId, $InfoClass, [ref]$buffer, [ref]$bytes) -or $bytes -le 2) {
+        return ''
+      }
+      return [Runtime.InteropServices.Marshal]::PtrToStringUni($buffer)
+    }
+    finally {
+      if ($buffer -ne [IntPtr]::Zero) { [WinWmAutologonWts]::WTSFreeMemory($buffer) }
+    }
+  }
+  function ConvertTo-Sid([string]$Account) {
+    try { ([Security.Principal.NTAccount]$Account).Translate([Security.Principal.SecurityIdentifier]).Value }
+    catch { '' }
+  }
+  # session: -1 while no session is attached to the console (between a logoff and the
+  # next logon screen). user: DOMAIN\user of the session, '' at the logon screen.
+  function Get-ConsoleState([string]$Sid) {
+    $id = [WinWmAutologonWts]::WTSGetActiveConsoleSessionId()
+    if ($id -eq [uint32]::MaxValue) { return @{ session = -1; user = ''; desktop = $false } }
+    $id = [int]$id
+    $name = Get-WtsText $id 5
+    $user = if ($name) { "$(Get-WtsText $id 7)\$name" } else { '' }
+    $desktop = $false
+    if ($user -and (ConvertTo-Sid $user) -eq $Sid) {
+      $desktop = @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe' AND SessionId=$id" |
+        Where-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -eq $Sid }).Count -gt 0
+    }
+    @{ session = $id; user = $user; desktop = $desktop }
+  }

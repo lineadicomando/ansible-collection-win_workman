@@ -108,7 +108,7 @@ also what `get_role_info` returns.
 | [`widgets`](roles/management/system-tools.md#widgets) | allow or disable Windows 11 Widgets by policy (logs users off) | `on`, `off` |
 | **Sessions and power** | | |
 | [`lock`](roles/management/lock.md) | maintenance mode: logon banner, restricted logon, logoff | `on`, `off`, `reset` |
-| [`autologon`](roles/management/autologon.md) | automatic logon for one account | `on`, `off` |
+| [`autologon`](roles/management/autologon.md) | automatic logon for one account, a logon without a restart | `on`, `off`, `logon` |
 | [`ms_account`](roles/management/system-tools.md#ms_account) | block (`on`) or allow (`off`) Microsoft accounts by policy | `on`, `off` |
 | [`logoff`](roles/management/system-tools.md#logoff) | log off every interactive session | `on` |
 | [`restart`](roles/management/restart.md) | controlled reboot, only when one is pending, or settle a host just switched on | `on`, `if-pending`, `settle` |
