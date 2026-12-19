@@ -35,5 +35,5 @@ policy set and profile removal for every user.
   leaving no uninstall entry: `version_file` is `chrome.exe`, so `on` skips an MSI
   that is not newer instead of failing with rc 1603, and does not kill `chrome.exe`
   then. A Chrome found only that way cannot be removed by `off`
-  ([pkg_utils](../core/pkg_utils.md#programs-that-update-themselves-version_file)).
+  ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file)).
 - `off` also deletes the `Google\Chrome` program directory (`cleanup_paths`).

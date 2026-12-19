@@ -8,8 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`brave` and `googledrive` run their installer at every `on`**: no version and no
-  `version_file` (chrome and edge have one).
 - **`laragon`: `searchName` contains the version** (`vars/main.yaml:17`): an older
   Laragon reads as absent and `off` leaves it.
 - **`appx` provider reaches `win_package`** (latent): `pkg_utils/info.yaml` takes the

@@ -394,20 +394,28 @@
   when:
     - not (win_workman_pkg_portable | bool)
 
-# Self-updating programs such as Chrome install the vendor's current MSI, with
-# no version pinned, while their own updater may already have moved them past
-# it, at times leaving no uninstall entry behind. Detection then sees nothing
-# installed, and the MSI refuses to go backwards (Chrome: "a newer version is
-# already installed", rc 1603). package.version_file names the program's
-# executable: when its file version is the same as or newer than the MSI's
-# ProductVersion, the install is skipped.
+# Two cases run the installer again with nothing to gain, so its own version is
+# compared with what is installed before going on:
+# - No version pinned ("latest", an evergreen URL: brave, googledrive, gcpw):
+#   the classification can only say "upgrade", so every on ran the installer
+#   again. The installed version is the detected DisplayVersion.
+# - package.version_file: self-updating programs such as Chrome may be moved past
+#   the vendor's MSI by their own updater, at times leaving no uninstall entry
+#   behind. Detection then sees nothing installed, and the MSI refuses to go
+#   backwards (Chrome: "a newer version is already installed", rc 1603). The
+#   installed version is the file version of that executable, else the
+#   DisplayVersion.
+# The installer's version is the MSI's ProductVersion or the EXE's
+# ProductVersion. Same or newer installed skips the install; a version that
+# cannot be read on either side installs as before.
 - name: Compare the installed program with the installer version
   ansible.windows.win_powershell:
     parameters:
-      VersionFile: "{{ win_workman_schema.package.version_file }}"
+      VersionFile: "{{ win_workman_schema.package.version_file | default('', true) }}"
+      InstalledVersion: "{{ win_workman_installed_version | default('', true) }}"
       SetupPath: "{{ win_workman_remote_tmp }}\\{{ win_workman_install_setup_path }}"
     script: |
-      param([string]$VersionFile, [string]$SetupPath)
+      param([string]$VersionFile, [string]$InstalledVersion, [string]$SetupPath)
       $Ansible.Changed = $false
 
       function Get-MsiProductVersion([string]$Path) {
@@ -429,20 +437,43 @@
         }
       }
 
-      $file = [Environment]::ExpandEnvironmentVariables($VersionFile)
+      # Leading dotted number padded to four parts: [version]'1.2.3' (revision -1)
+      # sorts before '1.2.3.0'.
+      function ConvertTo-Version([string]$Text) {
+        if ($Text -notmatch '^\s*(\d+(?:\.\d+){0,3})') { return $null }
+        $parts = @($Matches[1].Split('.'))
+        while ($parts.Count -lt 4) { $parts += '0' }
+        try { return [version]($parts -join '.') } catch { return $null }
+      }
+
+      $file = $null
       $installed = $null
-      if (Test-Path -LiteralPath $file -PathType Leaf) {
-        $vi = (Get-Item -LiteralPath $file).VersionInfo
-        $installed = [version]('{0}.{1}.{2}.{3}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart, $vi.FilePrivatePart)
+      $source = $null
+      if ($VersionFile) {
+        $file = [Environment]::ExpandEnvironmentVariables($VersionFile)
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+          $vi = (Get-Item -LiteralPath $file).VersionInfo
+          $installed = ConvertTo-Version ('{0}.{1}.{2}.{3}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart, $vi.FilePrivatePart)
+          $source = $file
+        }
+      }
+      if (-not $installed -and $InstalledVersion) {
+        $installed = ConvertTo-Version $InstalledVersion
+        $source = 'DisplayVersion'
       }
 
       $target = $null
-      if ($SetupPath -match '(?i)\.msi$' -and (Test-Path -LiteralPath $SetupPath -PathType Leaf)) {
-        try { $target = [version](Get-MsiProductVersion $SetupPath) } catch { $target = $null }
+      if (Test-Path -LiteralPath $SetupPath -PathType Leaf) {
+        if ($SetupPath -match '(?i)\.msi$') {
+          try { $target = ConvertTo-Version (Get-MsiProductVersion $SetupPath) } catch { $target = $null }
+        } elseif ($SetupPath -match '(?i)\.exe$') {
+          $target = ConvertTo-Version (Get-Item -LiteralPath $SetupPath).VersionInfo.ProductVersion
+        }
       }
 
       $Ansible.Result = [ordered]@{
         version_file      = $file
+        installed_source  = $source
         installed_version = $(if ($installed) { [string]$installed } else { $null })
         installer_version = $(if ($target) { [string]$target } else { $null })
         up_to_date        = [bool]($installed -and $target -and $installed -ge $target)
@@ -451,8 +482,15 @@
   when:
     - win_workman_needs_action | bool
     - not (win_workman_pkg_portable | bool)
-    - win_workman_schema.package.version_file is defined
-    - win_workman_schema.package.version_file is not none
+    - >-
+      (
+        win_workman_schema.package.version_file is defined
+        and win_workman_schema.package.version_file is not none
+      )
+      or (
+        win_workman_target_version == 'latest'
+        and win_workman_installed_version | length > 0
+      )
 
 - name: Skip the install when the program is already at the installer version or newer
   ansible.builtin.set_fact:
@@ -465,7 +503,7 @@
   ansible.builtin.debug:
     msg: >-
       {{ win_workman_schema.name }} {{ win_workman_version_file_check.result.installed_version }}
-      ({{ win_workman_version_file_check.result.version_file }}) is the same as or newer than
+      ({{ win_workman_version_file_check.result.installed_source }}) is the same as or newer than
       the installer ({{ win_workman_version_file_check.result.installer_version }}): nothing to do.
       {{
         'It has no uninstall entry, so off will not find it.'

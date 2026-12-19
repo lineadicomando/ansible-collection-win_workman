@@ -126,7 +126,7 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 Variables:
 - `win_workman_googledrive_desktop_shortcut` bool (default `True`): Create the Google Drive shortcut on the public desktop
 - `win_workman_googledrive_auto_start` bool (default `True`): On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1
-Notes: 'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned: every 'on' runs the current GoogleDriveSetup.exe again and accepts exit code 1638 (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.
+Notes: 'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned: 'on' runs GoogleDriveSetup.exe only when it is newer than the installed Drive, and accepts exit code 1638 (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.
 
 ### inkscape: Inkscape
 

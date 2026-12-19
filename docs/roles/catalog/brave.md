@@ -13,8 +13,10 @@ latest build.
 
 ## Notes
 
-- No `version` and no checksum: `on` runs the installer again at every run;
-  `download` refreshes the stored installer when the vendor's is newer.
+- No `version` and no checksum: `download` refreshes the stored installer when the
+  vendor's is newer, and `on` runs it only when its `ProductVersion` is newer than the
+  installed `DisplayVersion`
+  ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file)).
 - `searchName` is `*Brave*`, wide enough to match any program with Brave in its name.
 - `off` runs the registered uninstaller with `--force-uninstall`
   (`uninstall_via_helper`; rc 19, returned in non-interactive sessions, counts as

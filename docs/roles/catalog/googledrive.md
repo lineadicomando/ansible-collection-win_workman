@@ -19,7 +19,9 @@ provider), with a public desktop shortcut and auto-start at logon.
 ## Notes
 
 - No version is pinned and the URL always serves the current release, without a
-  checksum: every `on` runs the installer again, which returns 1638 (another version
-  installed), accepted as success. Drive updates itself.
+  checksum: `on` runs the installer only when its `ProductVersion` is newer than the
+  installed `DisplayVersion`
+  ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file));
+  rc 1638 (another version installed) counts as success. Drive updates itself.
 - `off` leaves the `AutoStartOnLogin` value. With `desktop_shortcut: false` the schema
   has no shortcuts at all, so `off` does not remove one an earlier run created.

@@ -24,6 +24,8 @@ installs Chrome first and may restart the host.
   GCPW opens at sign-in. The `32bit` token reaches the chrome role too.
 - The domain check matches only the start of the value against
   `^[a-zA-Z0-9][a-zA-Z0-9\-]*\.[a-zA-Z]{2,}`: later entries are not validated.
-- With no version pinned, `on` runs the MSI at every run, which rewrites the registry
-  value; `win_package` reports no change for the same MSI, so there is no restart.
+- With no version pinned, `on` runs the MSI only when it is newer than the installed
+  GCPW ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file));
+  `domains_allowed_to_login` is written at every `on`, so a changed list reaches the
+  host without a reinstall. A restart follows only an install or upgrade.
 - GCPW needs network access to Google's authentication servers at sign-in.

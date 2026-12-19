@@ -33,10 +33,10 @@ for a schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `package.setup_file` | installer under `win_workman_remote_tmp` (`package.filename` is a fallback); also what `copy`/cleanup handle when `files` is empty |
 | `package.setup_dir` | subdirectory of `win_workman_remote_tmp` holding `setup_file` (an extracted archive); removed after the install |
 | `package.searchName` | `-like` glob on `DisplayName` in the Uninstall keys (HKLM, WOW6432Node, HKCU of the connecting user); a string |
-| `package.version` | target `DisplayVersion`; omitted means `latest`: `on` reinstalls at every run (Chrome-style MSIs) |
+| `package.version` | target `DisplayVersion`; omitted means `latest` (evergreen URL): `on` compares the installed version with the installer's, see below |
 | `package.version_like` | `-like` glob on `DisplayVersion`, default `*`: see below |
 | `package.exclusive` | remove the other versions of `searchName` before installing: see below |
-| `package.version_file` | executable whose file version, against the MSI's `ProductVersion`, skips the install: see below |
+| `package.version_file` | executable whose file version, against the installer's version, skips the install: see below |
 | `package.provider` | `msi`, `registry` or `portable`; passed to `win_package` on install (absent: `auto`, chosen from the file) and on uninstall (absent: the detected entry's provider) |
 | `package.install_args`, `uninstall_args` | list or string, `win_package` `arguments` |
 | `package.expected_return_code` | `win_package` return codes accepted on install |
@@ -69,17 +69,27 @@ detected and the target version; a downgrade happens only with
 `uninstall_before_upgrade`. Before `win_package` it waits for Windows Installer
 (`wait_installer`) and retries return codes in `win_workman_installer_retry_codes`.
 
-### Programs that update themselves (`version_file`)
+### Installer version check (no `version`, `version_file`)
 
-Browsers such as Chrome install the vendor's current MSI with no `version` pinned
-while their own updater moves them forward, at times leaving no uninstall entry. Then
-detection finds nothing and the MSI refuses to downgrade (Chrome: rc 1603, "a newer
-version is already installed"). With `version_file` (environment variables expanded),
-`on` compares, after copying the installer, the executable's file version with the
-MSI's `ProductVersion`: same or newer skips the install, removes the installer and
-reports `ok`. Only `.msi` installers are checked; a missing executable installs as
-usual. A program found only this way still has no uninstall entry, so `off` cannot
-remove it (the skip message says so).
+Before installing, `on` reads the version of the copied installer (an MSI's
+`ProductVersion`, an EXE's `ProductVersion`) and compares it with what is installed;
+same or newer installed skips the install, removes the installer and reports `ok`.
+A version that cannot be read on either side installs as usual. It runs in two cases:
+
+- **No `version` pinned** (an evergreen URL: `brave`, `googledrive`, `gcpw`, `chrome`):
+  the target is `latest`, which the classification can only call an upgrade, so
+  without the check every `on` ran the installer again. Compared with the detected
+  `DisplayVersion`; nothing detected installs.
+- **`version_file`** (environment variables expanded): browsers such as Chrome install
+  the vendor's current MSI while their own updater moves them forward, at times
+  leaving no uninstall entry. Then detection finds nothing and the MSI refuses to
+  downgrade (Chrome: rc 1603, "a newer version is already installed"). The
+  executable's file version is compared instead of the `DisplayVersion` (which is the
+  fallback when the file is missing). A program found only this way still has no
+  uninstall entry, so `off` cannot remove it (the skip message says so).
+
+The installer is still downloaded and copied at every `on`: its version is known only
+from the file.
 
 ### One role per major line (`version_like`, `exclusive`)
 

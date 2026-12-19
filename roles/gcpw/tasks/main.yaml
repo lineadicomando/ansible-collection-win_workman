@@ -30,3 +30,15 @@
     win_workman_schema_hooks:
       after_install: true
       after_uninstall: true
+
+# Also when on had nothing to install (the installed GCPW is as new as the MSI):
+# a changed domain list still reaches the host. after_install writes it too,
+# before the restart that follows a fresh install.
+- name: Set domains_allowed_to_login registry key
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Google\GCPW
+    name: domains_allowed_to_login
+    data: "{{ win_workman_gcpw_domains_allowed_to_login }}"
+    type: String
+  when:
+    - (win_workman_task.act | default('on', true)) == 'on'

@@ -11,5 +11,5 @@ defaults:
     description: On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1
 notes: >-
   'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned:
-  every 'on' runs the current GoogleDriveSetup.exe again and accepts exit code 1638
-  (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.
+  'on' runs GoogleDriveSetup.exe only when it is newer than the installed Drive, and
+  accepts exit code 1638 (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.

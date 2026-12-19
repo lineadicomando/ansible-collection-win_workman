@@ -36,4 +36,4 @@ but never removes it. Adds a lockdown policy set and profile removal for every u
   does not exist).
 - Edge updates itself past the pinned MSI: `version_file` is `msedge.exe`, so `on`
   skips an older MSI instead of reinstalling it
-  ([pkg_utils](../core/pkg_utils.md#programs-that-update-themselves-version_file)).
+  ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file)).
