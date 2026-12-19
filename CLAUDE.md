@@ -20,7 +20,7 @@ dispatches on `argv[1]` (or its schema's `default_action`). Package roles go thr
 `pkg_utils` (`pkg_workflow` → `pkg_act_<action>`), management roles through their
 `tasks/act_<action>.yaml`. **A role name never contains a dash** (`display_scale`).
 
-## Read these instead of grepping `roles/` (95 roles plus `dispatcher`, `pkg_utils`)
+## Read these instead of grepping `roles/` (94 roles plus `dispatcher`, `pkg_utils`)
 
 | To find out | Read |
 |---|---|

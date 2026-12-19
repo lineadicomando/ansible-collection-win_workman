@@ -2,20 +2,9 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
-**Status:** found 2026-11-28 by reading the code; none reproduced on a host. Re-checked
-2026-12-16 at v0.30.0: every line below still holds; fixed since and removed:
-`opera-off` reporting success with Opera still installed (`off` fails now when the
-package is still detected, `8c917e1`; not run on opera), the `autologon` manifest
-default (`683c2e6`), googledrive `defaults/maint.yaml` (`e65b809`), python310 "imminent"
-warning (`e65b809`), `edge-on-32bit` paths (`b8b1883`), seb killing `seb`
-(`kill_processes`, `d65b46c`), `display_scale-set-100` (2026-12-16: `Win8DpiScaling=1`,
-tested on a VM recommending 125 %), `vcredist14-off` removing 2012/2013 (`version_like:
-"14.*"`, tested on a VM with only 2013 x64), the detected language overriding
-`win_workman_default_lang` (`detect_lang` writes `win_workman_detected_lang`; tested
-with an inventory value on a VM), `seb-config_key` (SEB-JSON hash, checked against the
-Moodle `quizaccess_seb` test vectors). The `autocadlt2026-off` language pin moved to
-[autocad](autocad.md) (on hold). Role pages already describe the current behaviour. Fix
-one, test it, delete its line.
+**Status:** found 2026-11-28 by reading the code, none reproduced on a host; re-checked
+2026-12-19. Role pages describe the current behaviour. Fix one, test it, delete its
+line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 

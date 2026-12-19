@@ -89,3 +89,20 @@ never ran, and the missing files were found only by comparing the result with th
 on the controller. Each per-item result was ~230 KB on a 575-file directory (the whole
 target with its `Files` list in `item.0`), ~380 MB of log in all; the MCP client lost
 the connection (`Connection closed`) while the run finished and wrote its `.done`.
+
+## Code defects fixed
+
+From [code-defects](code-defects.md), found 2026-11-28 by the documentation audit:
+`opera-off` reporting success with Opera still installed (`off` fails when the package
+is still detected, `8c917e1`; not run on opera); the `autologon` manifest default
+(`683c2e6`); googledrive `defaults/maint.yaml`, python310 "imminent" warning
+(`e65b809`); `edge-on-32bit` paths (`b8b1883`); seb killing `seb` (`kill_processes`,
+`d65b46c`); `display_scale-set-100` (`Win8DpiScaling=1`, tested on a VM recommending
+125 %, 2026-12-16); `vcredist14-off` removing 2012/2013 (`version_like: "14.*"`, tested
+on a VM with only 2013 x64); the detected language overriding
+`win_workman_default_lang` (`detect_lang` writes `win_workman_detected_lang`);
+`seb-config_key` (SEB-JSON hash, checked against the Moodle `quizaccess_seb` test
+vectors). v0.43.0 (2026-12-19): `nircmd` never upgrading (sha256 pinned), the
+manifest and comment batch of the 2026-12-15 audit, the stale "Unlike logoff" comment.
+The `autocadlt2026-off` language pin moved to [autocad](autocad.md).
+

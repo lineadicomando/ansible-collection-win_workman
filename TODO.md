@@ -1,20 +1,14 @@
 # TODO
 
-Backlog of the `lineadicomando.win_workman` collection. This file is the index: one
-row per entry, with what to do next. The full entry (cause, evidence, what to change,
-how to test) is in the linked file under `docs/todo/`; open only the one you work on.
-Closed history worth keeping: [archive](docs/todo/archive.md).
+Backlog index of the collection: one row per entry and its next step; the full entry
+(cause, evidence, change, test) is in the linked `docs/todo/` file: open only that one.
+Closed history: [archive](docs/todo/archive.md). All entries re-checked against the code
+on 2026-12-19 (v0.40.0; not re-run on a host). Done: delete row and section; touched:
+date its **Status** line.
 
-Every entry was re-checked against the code on 2026-12-19 at v0.40.0 (`34c9f1c`): files,
-variables and line references read in the tree (upstream release of `openssh` checked
-the same day, `zed` on 2026-12-15); nothing was re-run on a host. When an entry is done, delete
-its row and its section; when you touch one, update its **Status** line with the date.
-
-- **P1** — affects the labs in production or is a correctness bug; do next.
-- **P2** — merged or written code that has never been exercised; do before relying on
-  it.
-- **P3** — improvements, refactoring, work that waits on something else.
-- **On hold** — suspended: nothing can be done until the condition in the entry changes.
+**P1** production or correctness bug, do next · **P2** code never exercised, do before
+relying on it · **P3** improvement or waiting on something · **On hold** blocked until
+the entry's condition changes.
 
 | P | Entry | File | Next step |
 |---|---|---|---|
