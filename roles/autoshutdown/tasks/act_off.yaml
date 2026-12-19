@@ -7,3 +7,11 @@
     path: "{{ win_workman_autoshutdown_task_path }}"
     state: absent
   register: win_workman_autoshutdown_result
+
+- name: Remove the autoshutdown script and log of the nouser mode
+  ansible.windows.win_file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ win_workman_autoshutdown_script }}"
+    - "{{ win_workman_autoshutdown_log }}"

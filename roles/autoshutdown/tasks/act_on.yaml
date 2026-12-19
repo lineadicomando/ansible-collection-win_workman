@@ -4,6 +4,24 @@
     name: lineadicomando.win_workman.autoshutdown
     tasks_from: schedule
 
+# nouser: the task runs a script that checks the sessions on the host, as SYSTEM, so
+# its directory is first taken from anyone else (a user may create folders in
+# C:\ProgramData and would own one created before us).
+- name: Secure the directory of the autoshutdown script
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: secure_dir
+  vars:
+    win_workman_secure_dirs:
+      - path: "{{ win_workman_autoshutdown_script_dir }}"
+  when: win_workman_autoshutdown_mode == 'nouser'
+
+- name: Write the autoshutdown script
+  ansible.windows.win_copy:
+    content: "{{ lookup('ansible.builtin.template', 'nouser.ps1.j2') }}"
+    dest: "{{ win_workman_autoshutdown_script }}"
+  when: win_workman_autoshutdown_mode == 'nouser'
+
 # start_when_available stays off: a host that was already off at the scheduled
 # time would otherwise shut down as soon as it is switched on the next morning.
 - name: Register the autoshutdown scheduled task
@@ -12,8 +30,7 @@
     path: "{{ win_workman_autoshutdown_task_path }}"
     description: "Shuts the host down at the scheduled times (win_workman autoshutdown, mode {{ win_workman_autoshutdown_mode }})"
     actions:
-      - path: '%SystemRoot%\System32\shutdown.exe'
-        arguments: "{{ win_workman_autoshutdown_arguments }}"
+      - "{{ win_workman_autoshutdown_action[win_workman_autoshutdown_mode] }}"
     triggers: "{{ win_workman_autoshutdown_triggers }}"
     username: SYSTEM
     run_level: highest
@@ -25,4 +42,21 @@
     multiple_instances: 2
     enabled: true
     state: present
+  vars:
+    win_workman_autoshutdown_action:
+      always:
+        path: '%SystemRoot%\System32\shutdown.exe'
+        arguments: "{{ win_workman_autoshutdown_arguments }}"
+      nouser:
+        path: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
+        arguments: >-
+          -NoProfile -NonInteractive -ExecutionPolicy Bypass
+          -File "{{ win_workman_autoshutdown_script }}"
   register: win_workman_autoshutdown_result
+
+# Back to always: the script of an earlier nouser goes, its log stays
+- name: Remove the autoshutdown script of the nouser mode
+  ansible.windows.win_file:
+    path: "{{ win_workman_autoshutdown_script }}"
+    state: absent
+  when: win_workman_autoshutdown_mode != 'nouser'

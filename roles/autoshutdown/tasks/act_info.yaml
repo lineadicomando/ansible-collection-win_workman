@@ -32,3 +32,24 @@
       last_run_time: "{{ win_workman_autoshutdown_info.state.last_run_time | default('') }}"
       last_task_result: "{{ win_workman_autoshutdown_info.state.last_task_result | default('') }}"
   when: win_workman_autoshutdown_info.task_exists | default(false)
+
+# nouser: what the script decided at its last runs
+- name: Read the log of the autoshutdown script
+  ansible.windows.win_powershell:
+    script: |
+      param([string]$Path)
+      $Ansible.Changed = $false
+      $Ansible.Result = @(if (Test-Path -LiteralPath $Path) {
+        Get-Content -LiteralPath $Path -Encoding UTF8 | Select-Object -Last 5
+      })
+    parameters:
+      Path: "{{ win_workman_autoshutdown_log }}"
+  register: win_workman_autoshutdown_log_tail
+  when: win_workman_autoshutdown_info.task_exists | default(false)
+
+- name: Show the last runs of the autoshutdown script
+  ansible.builtin.debug:
+    msg: "{{ win_workman_autoshutdown_log_tail.result }}"
+  when:
+    - win_workman_autoshutdown_info.task_exists | default(false)
+    - win_workman_autoshutdown_log_tail.result | default([]) | length > 0

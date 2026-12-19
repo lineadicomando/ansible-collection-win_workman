@@ -31,8 +31,10 @@ defaults:
     type: str
     default: always
     description: >-
-      always shuts down whoever is logged on. nouser (only when no user session
-      is open) is reserved and not implemented yet: it fails validation
+      always shuts down whoever is logged on. nouser shuts down only when no
+      user session is open in any state (a locked or disconnected session keeps
+      the host on until the next scheduled time): the task runs a script left in
+      C:\ProgramData\win_workman\autoshutdown, which logs each decision
   - var: win_workman_autoshutdown_task_path
     type: str
     default: \win_workman
@@ -48,4 +50,7 @@ notes: >-
   times belong in the inventory group_vars. off removes only the task with the
   current name and path, so run autoshutdown-off before changing either. During
   the warning a logged-on user can normally cancel with 'shutdown /a'. A host
-  that was off at the scheduled time does not shut down at the next boot.
+  that was off at the scheduled time does not shut down at the next boot. In
+  nouser mode a host kept on by a session is not retried: list several times in
+  the schedule for that; a host with autologon always has a session. info shows
+  the script's last decisions; its last result is 2 when users kept the host on.

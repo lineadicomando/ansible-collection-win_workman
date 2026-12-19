@@ -11,7 +11,7 @@ counterpart (now, from the controller).
 |---|---|
 | `on[-<HHMM>]` (default) | Create or update the task. A time argument (`HHMM`, since task strings split on `-`) means that time every day and wins over the variable: `autoshutdown-on-1830` |
 | `off` | Remove the task with the current name and path |
-| `info` | Report task, enabled, status, schedule (`18:30 monday,...` or `every day`), command, next/last run and last result; the raw task stays in the `win_workman_autoshutdown_info` fact |
+| `info` | Report task, enabled, status, schedule (`18:30 monday,...` or `every day`), command, next/last run and last result; the raw task stays in the `win_workman_autoshutdown_info` fact. In `nouser` mode also the script's last five decisions |
 
 `on` is idempotent and replaces the triggers as a whole, so entries removed from the
 schedule disappear from the host. Settings are validated before the host is touched.
@@ -23,7 +23,7 @@ schedule disappear from the host. Settings are validated before the host is touc
 | `win_workman_autoshutdown_schedule` | `"18:30"` | A `"HH:MM"` time for every day, or a list of entries (below) |
 | `win_workman_autoshutdown_warning` | `60` | Seconds of warning (`shutdown /t`); `0` shuts down at once |
 | `win_workman_autoshutdown_message` | `Spegnimento automatico programmato: salvare il lavoro.` | Warning text (`shutdown /c`); double quotes become single, as they would end `/c` early |
-| `win_workman_autoshutdown_mode` | `always` | `always` shuts down whoever is logged on; `nouser` is reserved and fails as not implemented, see [management](../../todo/management.md) |
+| `win_workman_autoshutdown_mode` | `always` | `always` shuts down whoever is logged on; `nouser` only when nobody is ([below](#nouser-mode)) |
 | `win_workman_autoshutdown_task_path` | `\win_workman` | Task Scheduler folder, starting with a backslash |
 | `win_workman_autoshutdown_task_name` | `AutoShutdown` | Task name |
 
@@ -41,6 +41,31 @@ same day. Days are English names, any case and order. Each entry is one trigger:
 when it covers all seven days, weekly otherwise. Host local time, daylight saving
 followed (start boundary without a time zone suffix). Per-lab times belong in the
 lab's `group_vars`.
+
+## `nouser` mode
+
+The task runs, as `SYSTEM`, a script that `on` writes to
+`C:\ProgramData\win_workman\autoshutdown\<task name>.ps1` (a directory only `SYSTEM`
+and Administrators may change: the script runs with their rights). At each scheduled
+time it lists the user sessions as `shutdown-if-nouser` does from the controller
+(`pkg_utils` `user_sessions`, same code): any session with a user counts, Active,
+locked or Disconnected (a user switched away from, or dropped from RDP), so a session
+holding open documents keeps the host on. With none it runs the same `shutdown.exe`
+command as `always`, warning and message included.
+
+- A host kept on is not retried: it waits for the next scheduled time. For a retry,
+  list more times: `["18:30", "19:00", "19:30"]`.
+- A host with autologon always has a session: it never shuts down in this mode.
+- Each decision is a line in `<task name>.log` next to the script (last 100 kept):
+  `staying on, logged on: PC01\student (Active)`, `no user session, shutdown.exe
+  exited 0`; `info` shows the last five. The task's last result: `0` shutdown
+  started, `2` users kept the host on, `1` the sessions could not be read (the host
+  stays on).
+- The task name names the script, so it may not hold `\ / : * ? " < > |`.
+- `on` in `always` mode removes the script (the log stays); `off` removes both.
+
+Tested on a Windows 11 VM: Active and Disconnected sessions keep the host on, no
+session shuts it down (`tests/autoshutdown_nouser.yaml` of ansible-win_edulab).
 
 ## Notes
 

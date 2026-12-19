@@ -17,12 +17,11 @@ win_workman_autoshutdown_weekdays:
   - saturday
   - sunday
 
-# always is the only mode implemented; nouser is reserved, see docs/todo/management.md.
+# always runs shutdown.exe; nouser runs templates/nouser.ps1.j2, which shuts down only
+# when no user session is open.
 win_workman_autoshutdown_modes_known:
   - always
   - nouser
-win_workman_autoshutdown_modes_implemented:
-  - always
 
 # Kept here as plain YAML: a backslash literal inside a Jinja expression stays
 # doubled.
@@ -54,6 +53,14 @@ win_workman_autoshutdown_entries: >-
         or win_workman_autoshutdown_schedule_requested is mapping)
     else win_workman_autoshutdown_schedule_requested
   }}
+
+# Script and log of the nouser mode, one pair per task name. Only SYSTEM and
+# Administrators may change the directory: the script runs as SYSTEM.
+win_workman_autoshutdown_script_dir: C:\ProgramData\win_workman\autoshutdown
+win_workman_autoshutdown_script: "{{ win_workman_autoshutdown_script_dir }}\\{{ win_workman_autoshutdown_task_name }}.ps1"
+win_workman_autoshutdown_log: "{{ win_workman_autoshutdown_script_dir }}\\{{ win_workman_autoshutdown_task_name }}.log"
+# What a task name may hold: it names the files of the nouser script
+win_workman_autoshutdown_name_pattern: '^[^\\/:*?"<>|]+$'
 
 # A double quote would close the /c argument of shutdown.exe early.
 win_workman_autoshutdown_arguments: >-

@@ -33,23 +33,6 @@ optional rounds (`run_optional.yaml`, no code read) should be retried too. Resum
 lab report shows a round failed on a download code, or a search that failed and passed
 on a second run: check the "Tried again" line and the codes in the report.
 
-## `autoshutdown`: implement the `nouser` mode
-
-**Priority:** P3 — nothing depends on `nouser` yet  
-**Status:** still rejected by validation (checked 2026-12-16)
-
-`win_workman_autoshutdown_mode` accepts `always` only: `nouser` is listed but missing
-from `win_workman_autoshutdown_modes_implemented` (`vars/main.yaml`), checked in
-`tasks/schedule.yaml`. `nouser` shuts down only when no user session is open in any
-state, as `shutdown-if-nouser` does from the controller; the check runs on the host, so
-the task action becomes a PowerShell command using the logic of
-`pkg_utils/tasks/user_sessions.yaml` (locked or disconnected keeps the host on).
-
-To decide: a host busy at the trigger stays on until the next one, or the trigger
-repeats (e.g. every 30 minutes until a stop time; own variables). Test on the model of
-`tests/shutdown_if_nouser.yaml` (project repo): Active, Disconnected, no session; on,
-on, off.
-
 ## `scoobe`: confirm that `off` keeps the page away after a cumulative
 
 **Priority:** P3 — a nuisance on the lab PCs after updates, no data at risk  

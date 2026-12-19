@@ -7,6 +7,8 @@
       - win_workman_autoshutdown_mode in win_workman_autoshutdown_modes_known
       - win_workman_autoshutdown_task_name is string
       - win_workman_autoshutdown_task_name | trim | length > 0
+      - win_workman_autoshutdown_mode != 'nouser'
+        or win_workman_autoshutdown_task_name is match(win_workman_autoshutdown_name_pattern)
       - win_workman_autoshutdown_task_path is string
       - win_workman_autoshutdown_task_path.startswith(win_workman_autoshutdown_path_root)
       - win_workman_autoshutdown_warning | int(-1) >= 0
@@ -20,18 +22,10 @@
     fail_msg: >-
       Invalid autoshutdown settings. The mode is one of
       {{ win_workman_autoshutdown_modes_known | join(', ') }}; the task path
-      starts with a backslash; the warning is a number of seconds from 0; the
+      starts with a backslash; in nouser mode the task name names a file, so no
+      \ / : * ? " < > |; the warning is a number of seconds from 0; the
       task argument is a time as HHMM (autoshutdown-on-1830); the schedule is a
       quoted "HH:MM" time or a non-empty list of entries.
-
-- name: Refuse a mode that is not implemented yet
-  ansible.builtin.assert:
-    that:
-      - win_workman_autoshutdown_mode in win_workman_autoshutdown_modes_implemented
-    fail_msg: >-
-      The autoshutdown mode '{{ win_workman_autoshutdown_mode }}' is not
-      implemented yet. Implemented:
-      {{ win_workman_autoshutdown_modes_implemented | join(', ') }}.
 
 - name: Validate the schedule entries
   ansible.builtin.assert:

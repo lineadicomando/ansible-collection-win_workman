@@ -1,0 +1,38 @@
+# win_workman autoshutdown, mode nouser: run by the scheduled task
+# {{ win_workman_autoshutdown_task_path }}\{{ win_workman_autoshutdown_task_name }} as SYSTEM.
+# Shuts the host down only when no user session is open, in any state (a locked or a
+# disconnected session keeps it on until the next scheduled time). Written by
+# autoshutdown-on, removed by autoshutdown-off: do not edit here.
+# Exit codes, the task's last result: 0 shutdown started, 2 users logged on, 1 the
+# sessions could not be read (the host stays on), other: shutdown.exe's own.
+$ErrorActionPreference = 'Stop'
+$log = '{{ win_workman_autoshutdown_log | replace("'", "''") }}'
+
+function Write-AutoShutdownLog([string]$Text) {
+    try {
+        $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Text
+        $old = @()
+        if (Test-Path -LiteralPath $log) { $old = @(Get-Content -LiteralPath $log -Encoding UTF8 | Select-Object -Last 99) }
+        Set-Content -LiteralPath $log -Value ($old + $line) -Encoding UTF8
+    } catch { }
+}
+
+{{ lookup('ansible.builtin.file', role_path ~ '/../pkg_utils/files/user_sessions.ps1') }}
+
+try {
+    $sessions = @(Get-WinWorkmanUserSessions)
+} catch {
+    Write-AutoShutdownLog "sessions not read, staying on: $($_.Exception.Message)"
+    exit 1
+}
+if ($sessions.Count -gt 0) {
+    Write-AutoShutdownLog ('staying on, logged on: ' + (($sessions | ForEach-Object { '{0} ({1})' -f $_.UserName, $_.State }) -join ', '))
+    exit 2
+}
+
+# Base64, so a message with non-ASCII characters survives a script file without BOM
+$message = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{ (win_workman_autoshutdown_message | replace('"', "'")) | b64encode }}'))
+& "$env:SystemRoot\System32\shutdown.exe" /s /f /t {{ win_workman_autoshutdown_warning | int }} /c $message
+$rc = $LASTEXITCODE
+Write-AutoShutdownLog "no user session, shutdown.exe exited $rc"
+exit $rc
