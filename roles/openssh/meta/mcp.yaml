@@ -44,7 +44,5 @@ defaults:
     description: Restrict SSH access to ansible_user (AllowUsers, written in lower case, a domain account as user?domain*)
 notes: >
   Requires OpenSSH Server to be already installed. Roll out update on one host first,
-  then the lab: a host whose sshd does not come back needs console access. Replaces the secure_ssh role, which
-  is kept as a deprecated alias: secure_ssh and secure_ssh-on run openssh-harden,
-  secure_ssh-off runs openssh-unharden, and the win_workman_secure_ssh_* variables are
-  still honoured as fallbacks.
+  then the lab: a host whose sshd does not come back needs console access. The secure_ssh role it replaced is gone (v0.41.0):
+  use openssh-harden and openssh-unharden, and the win_workman_openssh_* variables.

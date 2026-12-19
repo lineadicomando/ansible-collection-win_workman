@@ -3,7 +3,7 @@
 Reports how OpenSSH Server is installed, upgrades the Win32-OpenSSH MSI and hardens
 `sshd_config`. Every role reaches the hosts through this server, so the role never
 installs or removes it: OpenSSH gets on the hosts with the Windows installation
-(`win_iso`, MSI or capability). Replaces `secure_ssh`, kept as a deprecated alias.
+(`win_iso`, MSI or capability). Replaces `secure_ssh` (removed in v0.41.0).
 
 ## Actions
 
@@ -37,7 +37,7 @@ changed:
   about two minutes, without the console.
 
 The directives are written above the first `Match` line: a global directive after it
-belongs to that block. `secure_ssh` appended `AllowUsers` at the end, inside `Match Group
+belongs to that block. The old `secure_ssh` role appended `AllowUsers` at the end, inside `Match Group
 administrators`, where it restricted administrators only; `harden`/`unharden` first
 remove the managed directives from every `Match` block, and from the global part a
 directive found more than once (`sshd` uses the first, `win_lineinfile` edits the last). After `unharden` the key no longer
@@ -87,17 +87,12 @@ needs `ansible_password`), with
 `disable_password_auth: false` the two directives go and `sshd_config` falls back on
 its default (passwords allowed).
 
-The four flags fall back on the variable of the same name of the old role, so an
-inventory written for `secure_ssh` keeps its overrides:
-`win_workman_secure_ssh_manage_authorized_keys`,
-`win_workman_secure_ssh_enable_pubkey_auth`,
-`win_workman_secure_ssh_disable_password_auth`,
-`win_workman_secure_ssh_manage_allow_users`. A `win_workman_openssh_*` value wins.
+The `win_workman_secure_ssh_*` variables of the old role are no longer read (v0.41.0):
+rename them to `win_workman_openssh_*`.
 
 ## Notes
 
-- `secure_ssh` (deprecated): prints a notice, then `secure_ssh`/`secure_ssh-on` run
-  `openssh-harden` and `secure_ssh-off` runs `openssh-unharden`. It goes in a later
-  release, together with the `win_workman_secure_ssh_*` fallbacks.
+- `secure_ssh` was removed in v0.41.0: `secure_ssh`/`secure_ssh-on` are
+  `openssh-harden`, `secure_ssh-off` is `openssh-unharden`.
 - Harden keeping passwords: `-e '{"todo": "openssh-harden",
   "win_workman_openssh_disable_password_auth": false}'`.

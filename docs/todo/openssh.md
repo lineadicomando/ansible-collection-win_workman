@@ -20,17 +20,3 @@ At the next release: bump `roles/openssh/vars/main/msi.yaml` (release tag, MSI n
 sha256; the two MSIs must share their UpgradeCode), run it on a VM with the previous
 MSI (the project repo builds one with `test_vm_openssh_msi`), then one lab PC, then
 the lab.
-
-## Remove the `secure_ssh` alias
-
-**Priority:** P3 — at a `minor` release (a removal changes behaviour); overdue  
-**Status:** still in place at v0.40.0 (checked 2026-12-19); deprecated in v0.7.0, every
-minor since v0.10.0 went out without the removal
-
-Remove together: `roles/secure_ssh/` (deprecation notice, runs `openssh-harden` or
-`-unharden`, `meta/mcp.yaml`), the `win_workman_secure_ssh_*` fallbacks in
-`roles/openssh/defaults/main.yaml` and their description in
-`roles/openssh/meta/mcp.yaml`, the *secure_ssh* section of
-`docs/roles/management/openssh.md` and its mention in `docs/index.md`; then
-`tools/fleet_skills.py`. Repeat the upgrade note from `CHANGELOG.md` in the release
-commit.

@@ -39,7 +39,7 @@ handed to its `dispatcher` role:
 - A bare role name runs its default action, which for many management roles
   **changes the host**: `wu` is `wu-run` (installs updates and restarts),
   `restart`, `lock`, `chkdsk`, `sfc`, `optimize`, `logoff`, `wallpaper`,
-  `web_lock`, `autologon`, `oobe`, `widgets`, `secure_ssh` are `-on`. Write
+  `web_lock`, `autologon`, `oobe`, `widgets` are `-on`. Write
   the action out.
 - An action a role does not have fails the host (a package role says which
   ones it has): read the catalog instead of guessing.

@@ -1,5 +1,0 @@
----
-win_workman_secure_ssh_schema:
-  name: Secure SSH Connection (deprecated, see openssh)
-  role: lineadicomando.win_workman.secure_ssh
-  default_action: !!str on

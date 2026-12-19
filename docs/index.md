@@ -119,7 +119,7 @@ also what `get_role_info` returns.
 | [`w32time`](roles/management/w32time.md) | Windows Time: NTP servers or domain hierarchy, resync, offset check | `info`, `on`, `resync`, `off` |
 | **Network and access** | | |
 | [`domain`](roles/management/domain.md) | Active Directory join, leave, status | `status`, `join`, `leave`, `on`, `off` |
-| [`openssh`](roles/management/openssh.md) | OpenSSH Server: info, MSI upgrade, hardening (`secure_ssh`: deprecated alias) | `info`, `update`, `harden`, `unharden`, `on`, `off` |
+| [`openssh`](roles/management/openssh.md) | OpenSSH Server: info, MSI upgrade, hardening | `info`, `update`, `harden`, `unharden`, `on`, `off` |
 | [`file_copy`](roles/management/file_copy.md) | copy files to and from hosts, per-user folders too | `push`, `pull`, `status`, `remove`, `on`, `off` |
 | [`web_lock`](roles/management/web_lock.md) | block outbound connections outside the lab network (Tor included) | `on`, `off`, `status` |
 | **Appearance, every profile** | | |

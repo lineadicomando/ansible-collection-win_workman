@@ -155,7 +155,7 @@ Variables:
 - `win_workman_openssh_enable_pubkey_auth` bool (default `True`): Enable public key authentication
 - `win_workman_openssh_disable_password_auth` bool (default `True`): Disable password-based SSH authentication
 - `win_workman_openssh_manage_allow_users` bool (default `True`): Restrict SSH access to ansible_user (AllowUsers, written in lower case, a domain account as user?domain*)
-Notes: Requires OpenSSH Server to be already installed. Roll out update on one host first, then the lab: a host whose sshd does not come back needs console access. Replaces the secure_ssh role, which is kept as a deprecated alias: secure_ssh and secure_ssh-on run openssh-harden, secure_ssh-off runs openssh-unharden, and the win_workman_secure_ssh_* variables are still honoured as fallbacks.
+Notes: Requires OpenSSH Server to be already installed. Roll out update on one host first, then the lab: a host whose sshd does not come back needs console access. The secure_ssh role it replaced is gone (v0.41.0): use openssh-harden and openssh-unharden, and the win_workman_openssh_* variables.
 
 ### ping: Host Ping
 
@@ -199,12 +199,6 @@ Notes: Does not install software. Use 'restart-if-pending' after updates or inst
 Variables:
 - `win_workman_scoobe_profiles_include_default` bool (default `True`): Also write the Default profile, template for accounts created later
 Notes: Per-user settings (UserProfileEngagement\ScoobeSystemSettingEnabled, ContentDeliveryManager\SubscribedContent-310093Enabled, the CloudContent user policy DisableWindowsSpotlightWindowsWelcomeExperience), written into every profile hive: loaded hives in place, the others loaded from NTUSER.DAT. No logoff or reboot; takes effect at the next logon. A profile whose hive is held by another process is reported as unavailable. Not the first-boot OOBE: that is the oobe role.
-
-### secure_ssh: Secure SSH (deprecated, use openssh)
-
-- `secure_ssh-on`: Deprecated: runs openssh-harden
-- `secure_ssh-off`: Deprecated: runs openssh-unharden
-Notes: Deprecated alias of the openssh role, to be removed in a later release. The win_workman_secure_ssh_* variables still work as fallbacks of the win_workman_openssh_* ones.
 
 ### shutdown: System Shutdown
 

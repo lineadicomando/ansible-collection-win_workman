@@ -5,6 +5,16 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.41.0** — the `secure_ssh` role, deprecated since v0.7.0, is gone: `secure_ssh`
+  and `secure_ssh-on` now fail as an unknown role; use `openssh-harden`, and
+  `openssh-unharden` for `secure_ssh-off`, in templates, surveys and task lists. The
+  `win_workman_secure_ssh_*` variables are no longer read as fallbacks: rename them to
+  `win_workman_openssh_*` (`manage_authorized_keys`, `enable_pubkey_auth`,
+  `disable_password_auth`, `manage_allow_users`), or an inventory that set one to
+  `false` gets the default `true` at the next `openssh-harden`. The Fleet catalog has a
+  new file, `roles-maintenance.md` (`wu`, `wim`, `uup_wim`, `win_iso`, `chkdsk`, `sfc`,
+  `optimize`, `sysinfo`), out of `roles-management.md`.
+
 - **v0.40.0** — `file_copy-pull` fetches a directory holding more than
   `win_workman_file_copy_pull_archive_above` files (20) as one zip, extracted on the
   controller where the one-by-one fetch would put the files: same result, one transfer

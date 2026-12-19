@@ -1,5 +1,0 @@
----
-- name: Dispatch openssh-harden
-  ansible.builtin.include_role:
-    name: lineadicomando.win_workman.openssh
-    tasks_from: act_harden
