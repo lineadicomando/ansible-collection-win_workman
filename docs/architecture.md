@@ -150,7 +150,8 @@ Mirror a role of the same family (skill `win-workman-new-role` in the project re
 - `meta/main.yaml`: `dependencies: [pkg_utils]`, `allow_duplicates: true`;
 - `meta/mcp.yaml`: actions, variables and notes for `get_role_info` and the skill of
   cockpit-fleet ([mcp](mcp.md#role-manifest-metamcpyaml)); then run
-  `python3 tools/fleet_skills.py`;
+  `python3 tools/fleet_skills.py` (a role of updates, servicing or repair: add it to
+  `MAINTENANCE` there and to the list in `.fleet/skills/win-workman/SKILL.md`);
 - variables `win_workman_<role>_*`: user-overridable in `defaults/`, computed in
   `vars/`;
 - a page `docs/roles/<family>/<role>.md` following

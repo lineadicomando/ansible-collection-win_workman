@@ -51,10 +51,12 @@ in the files beside this one: read the one of the family you need.
 
 - `roles-software.md`: packages (browsers, editors, office, programming,
   CAD, exam browsers, ...).
-- `roles-management.md`: the roles that install no package (Windows
-  Update, locks, autologon, wake-on-LAN, shutdown and restart, wallpaper,
-  display scale, OpenSSH, domain join, maintenance such as chkdsk, sfc,
-  optimize).
+- `roles-maintenance.md`: Windows Update (`wu`), the component store and
+  install images (`wim`, `uup_wim`, `win_iso`), disk and system repair
+  (`chkdsk`, `sfc`, `optimize`), `sysinfo`.
+- `roles-management.md`: the other roles that install no package (locks,
+  autologon, wake-on-LAN, shutdown and restart, wallpaper, display scale,
+  OpenSSH, domain join, file copy, time, Galene).
 
 ### Actions every package role has
 

@@ -12,7 +12,10 @@ with its actions and variables. Run it after a change to a meta/mcp.yaml:
     python3 tools/fleet_skills.py --check   # fail if they are not up to date
 
 A file is kept under 60 kB, what Fleet reads of one (64 kB) with room to
-spare: a family of roles larger than that is split.
+spare. The roles that install no package are two families: maintenance
+(MAINTENANCE below: updates, image servicing, disk and system repair) and
+management (all the others, a new role included). A family still larger
+than the limit is split into numbered parts.
 """
 
 import sys
@@ -25,6 +28,9 @@ from roles import get_role_info, list_roles  # noqa: E402
 
 SKILL_DIR = ROOT / ".fleet" / "skills" / "win-workman"
 LIMIT = 60 * 1024
+# Roles of roles-maintenance.md; the other roles without a package go to
+# roles-management.md. Add a new maintenance role here, and to SKILL.md.
+MAINTENANCE = {"chkdsk", "optimize", "sfc", "sysinfo", "uup_wim", "wim", "win_iso", "wu"}
 
 
 def _one_line(text) -> str:
@@ -70,22 +76,34 @@ def files() -> dict[str, str]:
     # A package role goes through pkg_workflow, and so has the common actions.
     package = {role for role in list_roles() if get_role_info(role).get("common_actions")}
     families = {
-        "management": ("Management roles", "the system, sessions, updates, maintenance"),
+        "maintenance": ("Maintenance roles",
+                        "Windows Update, image servicing, disk and system repair"),
+        "management": ("Management roles", "the system, sessions, locks, power, network"),
         "software": ("Software roles", "packages installed, removed and configured"),
     }
+
+    unknown = MAINTENANCE - set(list_roles())
+    if unknown:
+        raise SystemExit("MAINTENANCE names no role: " + ", ".join(sorted(unknown)))
+
+    def family_of(role: str) -> str:
+        if role in package:
+            return "software"
+        return "maintenance" if role in MAINTENANCE else "management"
+
     out: dict[str, str] = {}
     for family, (title, what) in families.items():
-        roles = [role for role in list_roles()
-                 if (role in package) == (family == "software")]
+        roles = [role for role in list_roles() if family_of(role) == family]
         parts: list[list[str]] = [[]]
         size = 0
         for role in roles:
             text = render(role)
-            if parts[-1] and size + len(text) > LIMIT - 1024:
+            # Bytes, as Fleet reads them; 1 kB left for the heading.
+            if parts[-1] and size + len(text.encode()) + 1 > LIMIT - 1024:
                 parts.append([])
                 size = 0
             parts[-1].append(text)
-            size += len(text) + 1
+            size += len(text.encode()) + 1
         for at, chunk in enumerate(parts, 1):
             name = f"roles-{family}.md" if len(parts) == 1 else f"roles-{family}-{at}.md"
             head = (f"# {title} of win_workman{'' if len(parts) == 1 else f' ({at} of {len(parts)})'}\n\n"
