@@ -41,7 +41,6 @@ its row and its section; when you touch one, update its **Status** line with the
 | P3 | `veyon`: manage the predefined applications and websites | [management](docs/todo/management.md) | Variables for both lists, written to the global configuration by `veyon-config` |
 | P3 | Remove the `secure_ssh` alias | [openssh](docs/todo/openssh.md) | Overdue (still in v0.40.0): remove it in the next minor, with the variable fallbacks |
 | P3 | Defects found reading the code: packages that never upgrade, small faults | [code-defects](docs/todo/code-defects.md) | A versioned source for `nircmd`; the manifest fixes in one pass (then `fleet_skills.py`); then the rest |
-| P3 | `run_powershell`: `timeout` is ignored with `background=true` | [mcp-server](docs/todo/mcp-server.md) | Decide the default for background runs, then pass `timeout` through `start_run` (project repo `mcp/`) |
 | On hold | `wu-run`: retry paths not seen in a lab (a WUA download code, a failed search) | [management](docs/todo/management.md) | Busy, events and stalled-download paths done on a VM; resume on a lab report of a round failed on a download code or a search |
 | On hold | AutoCAD: end-to-end validation on a real host | [autocad](docs/todo/autocad.md) | No host with AutoCAD left; resume only if a lab needs it again |
 | On hold | AutoCAD: promote `odis_uninstall` and `find_products` to `pkg_utils` | [autocad](docs/todo/autocad.md) | After the end-to-end validation |
