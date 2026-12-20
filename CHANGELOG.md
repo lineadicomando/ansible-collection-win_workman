@@ -5,6 +5,11 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.46.0** — `winfsp-on` installs the VirtIO guest tools and starts `VirtioFsSvc`
+  only on a VirtIO guest (a PCI device of vendor `1AF4`: KVM/QEMU, Proxmox); on other
+  hosts it installs WinFsp alone. `win_workman_winfsp_virtio_guest: true` restores the
+  old behaviour on a host the detection misses.
+
 - **v0.45.0** — `googledrive-on` with `win_workman_googledrive_auto_start: false`
   removes the `HKLM\Software\Google\DriveFS` `AutoStartOnLogin` value an earlier
   `on` wrote, instead of leaving it at 1: Drive starts at logon as its own setting

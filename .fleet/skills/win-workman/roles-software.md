@@ -340,7 +340,9 @@ Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, 
 ### winfsp: WinFsp
 
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
-Notes: Meant for KVM/QEMU guests: 'on' installs virtiogt first (winfsp-on-nodep skips it) and starts the VirtioFsSvc service; 'off' stops VirtioFsSvc before the uninstall.
+Variables:
+- `win_workman_winfsp_virtio_guest` bool (default `detected`): Treat the host as a VirtIO guest (guest tools and VirtioFsSvc); unset, a PCI device of vendor 1AF4 decides
+Notes: On a VirtIO guest (KVM/QEMU, Proxmox) 'on' installs virtiogt first (winfsp-on-nodep skips it) and starts the VirtioFsSvc service, which 'off' stops before the uninstall; on other hosts WinFsp alone.
 
 ### winmerge: WinMerge
 

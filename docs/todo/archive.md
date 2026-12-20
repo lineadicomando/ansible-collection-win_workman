@@ -93,7 +93,7 @@ the connection (`Connection closed`) while the run finished and wrote its `.done
 ## Code defects fixed
 
 From [code-defects](code-defects.md), found 2026-11-28 by the documentation audit:
-`googledrive` `AutoStartOnLogin` (the uninstaller deletes the key: `off` was fine; `on` with `auto_start: false` now removes the value, tested on a test VM 2026-12-20); `shortcuts` entries without `icon`, `directory` or `description` (created and removed on a test VM, `tinycad` unchanged, 2026-12-20); an AppX match refused by `off` before `win_package` (forced `provider: appx` on a test VM, 2026-12-20); `laragon` `searchName` without the version (older releases found, upgraded and removed; tested 2026-12-20); `opera-off` reporting success with Opera still installed (`off` fails when the package
+`winfsp` installs `virtiogt` and `VirtioFsSvc` only on a VirtIO guest (v0.46.0, tested on a test VM 2026-12-20); `googledrive` `AutoStartOnLogin` (the uninstaller deletes the key: `off` was fine; `on` with `auto_start: false` now removes the value, tested on a test VM 2026-12-20); `shortcuts` entries without `icon`, `directory` or `description` (created and removed on a test VM, `tinycad` unchanged, 2026-12-20); an AppX match refused by `off` before `win_package` (forced `provider: appx` on a test VM, 2026-12-20); `laragon` `searchName` without the version (older releases found, upgraded and removed; tested 2026-12-20); `opera-off` reporting success with Opera still installed (`off` fails when the package
 is still detected, `8c917e1`; not run on opera); the `autologon` manifest default
 (`683c2e6`); googledrive `defaults/maint.yaml`, python310 "imminent" warning
 (`e65b809`); `edge-on-32bit` paths (`b8b1883`); seb killing `seb` (`kill_processes`,

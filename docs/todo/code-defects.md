@@ -8,9 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`winfsp` installs the VirtIO guest tools** (`virtiogt`) as a dependency by default,
-  also on a physical PC (`winfsp-on-nodep` avoids it, `f785caa`): decide whether that
-  is enough or the dependency should follow the hardware.
 - **Stale text**: `python313` has no warning though 3.13 gets no more Windows
   installers; header of `roles/ntop/vars/main.yaml` says "Postman";
   `roles/winrar/meta/main.yaml` has another licence (MIT) and

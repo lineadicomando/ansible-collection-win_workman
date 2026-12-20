@@ -1,4 +1,26 @@
 ---
+# A VirtIO guest (a PCI device of vendor 1AF4: QEMU/KVM, Proxmox) gets the
+# guest tools and VirtioFsSvc, for virtiofs shares; elsewhere WinFsp alone,
+# for the programs that mount through it (rclone, SSHFS-Win).
+# win_workman_winfsp_virtio_guest (true/false) overrides the detection.
+- name: Detect a VirtIO guest
+  ansible.windows.win_powershell:
+    script: |
+      $Ansible.Changed = $false
+      $Ansible.Result = [bool](Get-CimInstance Win32_PnPEntity -Filter "DeviceID LIKE 'PCI\\VEN_1AF4%'" |
+          Select-Object -First 1)
+  register: win_workman_winfsp_detect_virtio
+  when: win_workman_winfsp_virtio_guest is not defined
+
+- name: Record whether the host is a VirtIO guest
+  ansible.builtin.set_fact:
+    win_workman_winfsp_is_virtio_guest: >-
+      {{
+        (win_workman_winfsp_virtio_guest | bool)
+        if win_workman_winfsp_virtio_guest is defined
+        else (win_workman_winfsp_detect_virtio.result | bool)
+      }}
+
 # win_workman_dep: lineadicomando.win_workman.virtiogt
 - name: Install dependency virtiogt
   ansible.builtin.include_role:
@@ -8,10 +30,16 @@
   when:
     - (win_workman_task.act | default('on', true)) == 'on'
     - "'nodep' not in (win_workman_task_argv | default([]))"
+    - win_workman_winfsp_is_virtio_guest | bool
 
 - name: Dispatch to package workflow
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.pkg_utils
     tasks_from: pkg_workflow
   vars:
-    win_workman_schema: "{{ win_workman_winfsp_schema }}"
+    win_workman_schema: >-
+      {{
+        win_workman_winfsp_schema
+        if (win_workman_winfsp_is_virtio_guest | bool)
+        else (win_workman_winfsp_schema | combine({'services': []}))
+      }}
