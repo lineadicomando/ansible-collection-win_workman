@@ -4,9 +4,9 @@
     description: "{{ win_workman_schema_shortcut.description | default(win_workman_schema.name, true) }}"
     src: "{{ win_workman_schema_shortcut.src }}"
     dest: "{{ win_workman_schema_shortcut.dest }}"
-    icon: "{{ win_workman_schema_shortcut.icon }}"
+    icon: "{{ win_workman_schema_shortcut.icon | default(omit, true) }}"
     arguments: "{{ win_workman_schema_shortcut.arguments | default('', true) }}"
-    directory: "{{ win_workman_schema_shortcut.directory }}"
+    directory: "{{ win_workman_schema_shortcut.directory | default(omit, true) }}"
     state: "{{ win_workman_schema_shortcuts_state }}"
   when:
     - win_workman_schema.shortcuts is defined
@@ -20,4 +20,4 @@
   loop: "{{ win_workman_schema.shortcuts | default([]) }}"
   loop_control:
     loop_var: win_workman_schema_shortcut
-    label: "{{ win_workman_schema_shortcut.description }}"
+    label: "{{ win_workman_schema_shortcut.description | default(win_workman_schema_shortcut.dest) }}"

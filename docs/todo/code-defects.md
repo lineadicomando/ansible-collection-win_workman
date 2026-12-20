@@ -8,8 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`pkg_utils/shortcuts.yaml:7,9`**: `icon` and `directory` have no default, so an
-  entry without them fails (documented as required in `pkg_utils.md`).
 - **`googledrive-off` leaves the `AutoStartOnLogin` value.**
 - **`winfsp` installs the VirtIO guest tools** (`virtiogt`) as a dependency by default,
   also on a physical PC (`winfsp-on-nodep` avoids it, `f785caa`): decide whether that
