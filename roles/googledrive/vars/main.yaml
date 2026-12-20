@@ -31,9 +31,7 @@ win_workman_googledrive_schema:
   files:
     - filename: GoogleDriveSetup.exe
       url: https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe
-  shortcuts: >-
-    {{
-      win_workman_googledrive_shortcuts_schema if (
-        win_workman_googledrive_desktop_shortcut | default(true) | bool
-      ) else []
-    }}
+  # shortcuts_create, not an empty list: off still removes the shortcut an
+  # earlier on created with desktop_shortcut true.
+  shortcuts: "{{ win_workman_googledrive_shortcuts_schema }}"
+  shortcuts_create: "{{ win_workman_googledrive_desktop_shortcut | default(true) | bool }}"

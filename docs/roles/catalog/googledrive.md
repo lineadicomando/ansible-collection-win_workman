@@ -27,5 +27,8 @@ provider), with a public desktop shortcut and auto-start at logon.
   `AutoStartOnLogin` (`off` removes the value anyway, for a Drive removed by hand) and
   leaves `C:\Program Files\Google\Drive File Stream` with its file system driver,
   deleted at the next reboot (`PendingFileRenameOperations`). Tested 2026-12-20 with
-  135.0.1.0. With `desktop_shortcut: false` the schema
-  has no shortcuts at all, so `off` does not remove one an earlier run created.
+  135.0.1.0. Until that reboot the installer refuses to run again: `on` right after
+  `off` fails with rc 1610 (seen 2026-12-20; after `restart` it installs).
+- `desktop_shortcut: false` keeps the shortcut in the schema with
+  `shortcuts_create: false`: `on` does not create it, `off` still removes one an
+  earlier run created.
