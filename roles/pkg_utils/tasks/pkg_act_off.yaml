@@ -171,6 +171,20 @@
   when:
     - not (win_workman_pkg_portable | bool)
 
+# detect_sw can report an AppX match (search_appx), and info then takes 'appx'
+# as the provider, which win_package does not know: stop before closing
+# processes or running hooks. AppX removal is not a package off (Remove-AppxPackage
+# -AllUsers on a broken registration drops the whole app family).
+- name: Refuse to uninstall a package detected as AppX
+  ansible.builtin.fail:
+    msg: >-
+      '{{ win_workman_schema.name }}' was detected as an AppX package
+      ({{ win_workman_product_id }}): off removes only MSI and registry packages.
+  when:
+    - not (win_workman_pkg_portable | bool)
+    - win_workman_needs_action | default(false) | bool
+    - win_workman_provider | default('auto') == 'appx'
+
 - name: Search uninstall argv
   ansible.builtin.set_fact:
     win_workman_uninstall_string: >-

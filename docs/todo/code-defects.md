@@ -8,9 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`appx` provider reaches `win_package`** (latent): `pkg_utils/info.yaml` takes the
-  provider from `detect_sw`, and `pkg_act_off.yaml:301` passes it to `win_package`,
-  which has no `appx`. Unreachable today: `info.yaml` never sets `search_appx`.
 - **`pkg_utils/shortcuts.yaml:7,9`**: `icon` and `directory` have no default, so an
   entry without them fails (documented as required in `pkg_utils.md`).
 - **`googledrive-off` leaves the `AutoStartOnLogin` value.**

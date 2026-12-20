@@ -37,7 +37,7 @@ for a schema with only a `usr` block; then it includes `pkg_act_<action>`.
 | `package.version_like` | `-like` glob on `DisplayVersion`, default `*`: see below |
 | `package.exclusive` | remove the other versions of `searchName` before installing: see below |
 | `package.version_file` | executable whose file version, against the installer's version, skips the install: see below |
-| `package.provider` | `msi`, `registry` or `portable`; passed to `win_package` on install (absent: `auto`, chosen from the file) and on uninstall (absent: the detected entry's provider) |
+| `package.provider` | `msi`, `registry` or `portable`; passed to `win_package` on install (absent: `auto`, chosen from the file) and on uninstall (absent: the detected entry's provider; an AppX match makes `off` fail before it closes or runs anything) |
 | `package.install_args`, `uninstall_args` | list or string, `win_package` `arguments` |
 | `package.expected_return_code` | `win_package` return codes accepted on install |
 | `package.product_id` | uninstall by this id instead of the detected one (`detect`: use detection) |
