@@ -3,7 +3,7 @@
 Backlog index of the collection: one row per entry and its next step; the full entry
 (cause, evidence, change, test) is in the linked `docs/todo/` file: open only that one.
 Closed history: [archive](docs/todo/archive.md). All entries re-checked against the code
-on 2026-12-19 (v0.40.0; not re-run on a host). Done: delete row and section; touched:
+on 2026-12-19 (v0.40.0; not re-run on a host); index reviewed 2026-12-20 (v0.46.4). Done: delete row and section; touched:
 date its **Status** line.
 
 **P1** production or correctness bug, do next · **P2** code never exercised, do before
