@@ -45,6 +45,10 @@ win_workman_brave_schema:
       - 19
     cleanup_paths:
       - "{{ win_workman_brave_program_file }}\\BraveSoftware\\Brave-Browser"
+  # Closed before an install that has work to do and before off, so a running
+  # Brave keeps no file in Application locked.
+  kill_processes:
+    - brave
   files:
     - filename: "brave_installer-x64.exe"
       url: "https://brave-browser-downloads.s3.brave.com/latest/brave_installer-x64.exe"

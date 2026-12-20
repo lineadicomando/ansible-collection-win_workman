@@ -20,5 +20,6 @@ latest build.
 - `searchName` is `*Brave*`, wide enough to match any program with Brave in its name.
 - `off` runs the registered uninstaller with `--force-uninstall`
   (`uninstall_via_helper`; rc 19, returned in non-interactive sessions, counts as
-  success), then deletes `BraveSoftware\Brave-Browser`. No `kill_processes`: a
-  running Brave is not closed first.
+  success), then deletes `BraveSoftware\Brave-Browser`. A running Brave is closed
+  first (`kill_processes`; also before an install that has work to do): unsaved work
+  is lost. Tested 2026-12-20 with Brave running.

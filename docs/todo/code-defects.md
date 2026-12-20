@@ -8,6 +8,5 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`brave` has no `kill_processes`**: a running Brave is not closed before uninstall.
 - **`services[]` `start_mode` and `state` have no default** in `pkg_act_on`: a schema
   without them fails (documented as required in `pkg_utils.md`).
