@@ -25,3 +25,16 @@
   when:
     - (win_workman_task.act | default('on', true)) == 'on'
     - win_workman_googledrive_auto_start | default(true) | bool
+
+# on with auto_start false: the value an earlier on wrote goes, so Drive falls
+# back to its own setting. off: the uninstaller already deletes the DriveFS key
+# (seen with 135.0.1.0); this covers a Drive removed some other way.
+- name: Remove the Google Drive auto-start value
+  ansible.windows.win_regedit:
+    path: HKLM:\Software\Google\DriveFS
+    name: AutoStartOnLogin
+    state: absent
+  when: >-
+    (win_workman_task.act | default('on', true)) == 'off'
+    or ((win_workman_task.act | default('on', true)) == 'on'
+        and not (win_workman_googledrive_auto_start | default(true) | bool))

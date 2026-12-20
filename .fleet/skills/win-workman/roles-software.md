@@ -125,8 +125,8 @@ Notes: 'on' installs vcredist14 first; goldendict-on-nodep skips it.
 Common actions: `on` (default), `off`, `info`, `download`, `copy`, `shortcuts`, `is_present`.
 Variables:
 - `win_workman_googledrive_desktop_shortcut` bool (default `True`): Create the Google Drive shortcut on the public desktop
-- `win_workman_googledrive_auto_start` bool (default `True`): On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1
-Notes: 'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned: 'on' runs GoogleDriveSetup.exe only when it is newer than the installed Drive, and accepts exit code 1638 (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.
+- `win_workman_googledrive_auto_start` bool (default `True`): On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1; false removes it
+Notes: 'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned: 'on' runs GoogleDriveSetup.exe only when it is newer than the installed Drive, and accepts exit code 1638 (already installed); Drive updates itself. 'off' removes Drive with its DriveFS key; the program folder goes at the next reboot.
 
 ### inkscape: Inkscape
 

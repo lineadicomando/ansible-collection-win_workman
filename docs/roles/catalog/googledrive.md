@@ -14,7 +14,7 @@ provider), with a public desktop shortcut and auto-start at logon.
 | Variable | Default | Meaning |
 |---|---|---|
 | `win_workman_googledrive_desktop_shortcut` | `true` | `%Public%\Desktop\Google Drive.lnk` (to `launch.bat`) |
-| `win_workman_googledrive_auto_start` | `true` | `on` writes `AutoStartOnLogin` = 1 |
+| `win_workman_googledrive_auto_start` | `true` | `on` writes `AutoStartOnLogin` = 1; `false` removes a value an earlier `on` wrote |
 
 ## Notes
 
@@ -23,5 +23,9 @@ provider), with a public desktop shortcut and auto-start at logon.
   installed `DisplayVersion`
   ([pkg_utils](../core/pkg_utils.md#installer-version-check-no-version-version_file));
   rc 1638 (another version installed) counts as success. Drive updates itself.
-- `off` leaves the `AutoStartOnLogin` value. With `desktop_shortcut: false` the schema
+- `off`: the Drive uninstaller deletes `HKLM\Software\Google\DriveFS` with
+  `AutoStartOnLogin` (`off` removes the value anyway, for a Drive removed by hand) and
+  leaves `C:\Program Files\Google\Drive File Stream` with its file system driver,
+  deleted at the next reboot (`PendingFileRenameOperations`). Tested 2026-12-20 with
+  135.0.1.0. With `desktop_shortcut: false` the schema
   has no shortcuts at all, so `off` does not remove one an earlier run created.

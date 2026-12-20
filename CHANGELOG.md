@@ -5,6 +5,11 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.45.0** — `googledrive-on` with `win_workman_googledrive_auto_start: false`
+  removes the `HKLM\Software\Google\DriveFS` `AutoStartOnLogin` value an earlier
+  `on` wrote, instead of leaving it at 1: Drive starts at logon as its own setting
+  says. Set the variable back to `true` where the start at logon is wanted.
+
 - **v0.41.0** — the `secure_ssh` role, deprecated since v0.7.0, is gone: `secure_ssh`
   and `secure_ssh-on` now fail as an unknown role; use `openssh-harden`, and
   `openssh-unharden` for `secure_ssh-off`, in templates, surveys and task lists. The

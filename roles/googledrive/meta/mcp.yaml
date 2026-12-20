@@ -8,8 +8,8 @@ defaults:
   - var: win_workman_googledrive_auto_start
     type: bool
     default: true
-    description: On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1
+    description: On 'on', set HKLM\Software\Google\DriveFS AutoStartOnLogin to 1; false removes it
 notes: >-
   'on' installs chrome first (googledrive-on-nodep skips it). No version is pinned:
   'on' runs GoogleDriveSetup.exe only when it is newer than the installed Drive, and
-  accepts exit code 1638 (already installed); Drive updates itself. 'off' leaves the AutoStartOnLogin value in place.
+  accepts exit code 1638 (already installed); Drive updates itself. 'off' removes Drive with its DriveFS key; the program folder goes at the next reboot.

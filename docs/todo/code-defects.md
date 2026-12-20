@@ -8,7 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`googledrive-off` leaves the `AutoStartOnLogin` value.**
 - **`winfsp` installs the VirtIO guest tools** (`virtiogt`) as a dependency by default,
   also on a physical PC (`winfsp-on-nodep` avoids it, `f785caa`): decide whether that
   is enough or the dependency should follow the hardware.
