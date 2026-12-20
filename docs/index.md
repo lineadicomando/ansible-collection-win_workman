@@ -48,7 +48,7 @@ also what `get_role_info` returns.
 | [`dbeaver`](roles/catalog/dbeaver.md) | DBeaver Community | — |
 | [`postman`](roles/catalog/postman.md) | Postman, portable, latest upstream build | — |
 | [`netbeans`](roles/catalog/netbeans.md) | Apache NetBeans with bundled JDK | — |
-| [`python310`](roles/catalog/python310.md) … [`python315`](roles/catalog/python315.md) | Python 3.10–3.15, all users, one role per minor (`python311`…`python314`); 3.10–3.12 deprecated | — |
+| [`python310`](roles/catalog/python310.md) … [`python315`](roles/catalog/python315.md) | Python 3.10–3.15, all users, one role per minor (`python311`…`python314`); 3.10–3.13 deprecated | — |
 | [`nodejs26`](roles/catalog/nodejs26.md) | Node.js 26 LTS, optional firewall rule | `nodep` |
 | **Graphics, CAD, audio, video** | | |
 | [`gimp`](roles/catalog/gimp.md) | GIMP 3 | — |

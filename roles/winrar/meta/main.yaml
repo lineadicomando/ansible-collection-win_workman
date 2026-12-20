@@ -1,10 +1,15 @@
 ---
 galaxy_info:
-  author: lineadicomando
-  description: win_workman winrar role
-  license: MIT
-  min_ansible_version: "2.15"
+  author: Alessandro Gagliano <alessandro.gagliano@lineadicomando.it>
+  license: GPL-3.0-or-later
+  role_name: winrar
+  description: "winrar package management"
+  min_ansible_version: "2.20"
   platforms:
     - name: Windows
-      versions: ["all"]
-dependencies: []
+      versions:
+        - all
+dependencies:
+  - role: lineadicomando.win_workman.pkg_utils
+
+allow_duplicates: false

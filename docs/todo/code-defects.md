@@ -8,11 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **Stale text**: `python313` has no warning though 3.13 gets no more Windows
-  installers; header of `roles/ntop/vars/main.yaml` says "Postman";
-  `roles/winrar/meta/main.yaml` has another licence (MIT) and
-  author, and it, `putty`, `winscp`, `notepadpp` and `powertoys` lack the `pkg_utils`
-  dependency and `allow_duplicates` of the other roles (60 `false`, 32 `true`).
 - **`googledrive`: `win_workman_googledrive_desktop_shortcut: false` empties
   `shortcuts`** instead of setting `shortcuts_create: false`, so `off` no longer removes
   a shortcut an earlier run created.
