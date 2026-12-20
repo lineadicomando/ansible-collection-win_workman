@@ -93,7 +93,7 @@ the connection (`Connection closed`) while the run finished and wrote its `.done
 ## Code defects fixed
 
 From [code-defects](code-defects.md), found 2026-11-28 by the documentation audit:
-`opera-off` reporting success with Opera still installed (`off` fails when the package
+`laragon` `searchName` without the version (older releases found, upgraded and removed; tested 2026-12-20); `opera-off` reporting success with Opera still installed (`off` fails when the package
 is still detected, `8c917e1`; not run on opera); the `autologon` manifest default
 (`683c2e6`); googledrive `defaults/maint.yaml`, python310 "imminent" warning
 (`e65b809`); `edge-on-32bit` paths (`b8b1883`); seb killing `seb` (`kill_processes`,

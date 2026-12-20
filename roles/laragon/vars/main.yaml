@@ -14,7 +14,9 @@ win_workman_laragon_schema:
   default_action: !!str on
   package:
     setup_file: "laragon-wamp-{{ win_workman_laragon_short_version }}.exe"
-    searchName: "Laragon {{ win_workman_laragon_short_version }}"
+    # Every release, of every edition, shares the Inno AppId Laragon_is1: match
+    # the name without the version, so an older Laragon is found and upgraded.
+    searchName: "Laragon*"
     version: "{{ win_workman_laragon_version }}"
     product_id: Laragon_is1
     provider: registry

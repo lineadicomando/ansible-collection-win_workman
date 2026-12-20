@@ -8,8 +8,6 @@ line; fixed ones: [archive](archive.md#code-defects-fixed).
 
 ## P3: upgrades that never happen, small faults
 
-- **`laragon`: `searchName` contains the version** (`vars/main.yaml:17`): an older
-  Laragon reads as absent and `off` leaves it.
 - **`appx` provider reaches `win_package`** (latent): `pkg_utils/info.yaml` takes the
   provider from `detect_sw`, and `pkg_act_off.yaml:301` passes it to `win_package`,
   which has no `appx`. Unreachable today: `info.yaml` never sets `search_appx`.
