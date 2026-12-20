@@ -634,11 +634,13 @@
     - win_workman_schema.package.after_install_ps_script is defined
     - win_workman_schema.package.after_install_ps_script is not none
 
+# services_stop stopped them for the install: without a declared state they
+# are started again, and without a start_mode it is left as it is.
 - name: Services
   ansible.windows.win_service:
     name: "{{ win_workman_schema_service.name }}"
-    start_mode: "{{ win_workman_schema_service.start_mode }}"
-    state: "{{ win_workman_schema_service.state }}"
+    start_mode: "{{ win_workman_schema_service.start_mode | default(omit, true) }}"
+    state: "{{ win_workman_schema_service.state | default('started', true) }}"
   when:
     - win_workman_needs_action | bool or not (win_workman_pkg_portable | bool)
     - win_workman_schema.services is defined
