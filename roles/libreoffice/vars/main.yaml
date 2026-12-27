@@ -152,5 +152,6 @@ win_workman_libreoffice_schema:
       - '%ProgramFiles%\LibreOffice'
   files:
     - filename: "LibreOffice_{{ win_workman_libreoffice_version }}_Win_x86-64.msi"
-      url: "https://www.mirrorservice.org/sites/download.documentfoundation.org/tdf/libreoffice/stable/{{ win_workman_libreoffice_version }}/win/x86_64/LibreOffice_{{ win_workman_libreoffice_version }}_Win_x86-64.msi"
+      # The archive keeps every release; the mirrors drop one when the next is out
+      url: "https://downloadarchive.documentfoundation.org/libreoffice/old/{{ win_workman_libreoffice_full_version }}/win/x86_64/LibreOffice_{{ win_workman_libreoffice_full_version }}_Win_x86-64.msi"
       checksum: "{{ win_workman_libreoffice_branch_checksum[win_workman_libreoffice_branch] }}"

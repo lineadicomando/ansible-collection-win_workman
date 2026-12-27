@@ -248,7 +248,7 @@ for a group shutdown. `restart` keeps failing on a host that does not answer.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_shutdown_timeout` | `30` | seconds of notice; the logged-on user can cancel with `shutdown /a` |
+| `win_workman_shutdown_timeout` | `30` | seconds of notice, at least 3 (less counts as 3); the logged-on user can cancel with `shutdown /a` |
 | `win_workman_shutdown_wait` | `true` | after `on`/`if-nouser`, wait for the host to go offline and fail if it does not |
 | `win_workman_shutdown_wait_timeout` | `900` | seconds the wait allows after the delay |
 

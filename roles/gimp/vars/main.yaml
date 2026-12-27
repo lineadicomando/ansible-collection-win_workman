@@ -6,7 +6,7 @@
 # ==============================================================================
 ---
 win_workman_gimp_schema:
-  name: The Gimp 3.2.8
+  name: GIMP
   role: lineadicomando.win_workman.gimp
   default_action: !!str on
   package:

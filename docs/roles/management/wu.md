@@ -68,7 +68,7 @@ Category aliases (task strings cannot carry spaces; `vars/main.yaml`): `security
 `tools`, `upgrades` (feature updates), `application`, `connectors`, `devkits`,
 `guidance`.
 
-**Rounds and reboots.** `run` first waits for Windows' own servicing (`pkg_utils`
+**Rounds and reboots.** With `win_workman_restart: true` `run` first waits for Windows' own servicing (`pkg_utils`
 `servicing_wait`, up to `win_workman_wu_busy_timeout`, not fatal: once a pause has
 expired the Update Orchestrator installs updates by itself), then reboots if one is
 pending (`pkg_utils` `pending_restart`; not for `PendingFileRenameOperations` alone,
@@ -79,7 +79,7 @@ on its own after a cumulative) and a new round searches again, so updates unlock
 reboot (servicing stack, then cumulative) go in the same run. A round that needs no
 restart ends the run (WUA offers some updates, such as the Windows Security platform, at
 every search); `win_workman_wu_max_rounds` caps them. With `win_workman_restart: false`
-nothing reboots, one round runs, and the report says whether a reboot is still required.
+nothing reboots, `run` does not wait for that servicing, one round runs, and the report says whether a reboot is still required.
 
 **Failed rounds tried again**, at most `win_workman_wu_retries` times on top of the
 rounds, only when every failed update has a code of one family (`vars/main.yaml`):

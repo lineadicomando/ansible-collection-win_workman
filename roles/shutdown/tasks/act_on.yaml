@@ -19,7 +19,9 @@
       $Ansible.Result = $code
       if ($code -notin 0, 1115) { throw "shutdown.exe exited with $code" }
     parameters:
-      Timeout: "{{ win_workman_shutdown_timeout | int }}"
+      # At least 3 s: with 0 Windows drops the connection before shutdown.exe
+      # answers, and a host that did shut down ends unreachable
+      Timeout: "{{ [win_workman_shutdown_timeout | int, 3] | max }}"
   register: win_workman_shutdown_cmd
   when: win_workman_shutdown_reachable
 

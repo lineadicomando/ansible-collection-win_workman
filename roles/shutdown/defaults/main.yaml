@@ -1,6 +1,7 @@
 ---
 # Seconds between the shutdown command and the shutdown itself, shown to the
-# logged-on user, who can cancel it with shutdown /a meanwhile.
+# logged-on user, who can cancel it with shutdown /a meanwhile. Less than 3 counts as 3: the command must
+# answer before the connection goes.
 win_workman_shutdown_timeout: 30
 
 # After on and if-nouser, wait from the controller until the host goes offline,

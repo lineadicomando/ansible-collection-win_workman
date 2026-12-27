@@ -22,7 +22,7 @@ schedule disappear from the host. Settings are validated before the host is touc
 |---|---|---|
 | `win_workman_autoshutdown_schedule` | `"18:30"` | A `"HH:MM"` time for every day, or a list of entries (below) |
 | `win_workman_autoshutdown_warning` | `60` | Seconds of warning (`shutdown /t`); `0` shuts down at once |
-| `win_workman_autoshutdown_message` | `Spegnimento automatico programmato: salvare il lavoro.` | Warning text (`shutdown /c`); double quotes become single, as they would end `/c` early |
+| `win_workman_autoshutdown_message` | `Spegnimento automatico programmato: salvare il lavoro.` | Warning text (`shutdown /c`); at most 511 characters (`shutdown.exe` refuses more); double quotes become single, as they would end `/c` early |
 | `win_workman_autoshutdown_mode` | `always` | `always` shuts down whoever is logged on; `nouser` only when nobody is ([below](#nouser-mode)) |
 | `win_workman_autoshutdown_task_path` | `\win_workman` | Task Scheduler folder, starting with a backslash |
 | `win_workman_autoshutdown_task_name` | `AutoShutdown` | Task name |

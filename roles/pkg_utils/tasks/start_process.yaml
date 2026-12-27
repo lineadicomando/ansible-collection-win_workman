@@ -86,10 +86,9 @@
       ExePath: "{{ win_workman_exec_path }}"
       ExeArgs: >-
         {{
-            ( win_workman_exec_args | join (' ') ) if (
-              win_workman_exec_args is iterable and
-              win_workman_exec_args is not string
-            ) else ( win_workman_exec_args | default('') | string )
+            _exec_args | join(' ')
+            if (_exec_args is iterable and _exec_args is not string)
+            else _exec_args | string
         }}
       WaitTree: "{{ (win_workman_exec_wait_tree | default(true) | bool) | ternary(1, 0) }}"
       TimeoutSec: "{{ win_workman_exec_timeout | default(0, true) | int }}"
@@ -106,4 +105,7 @@
             else [0]
           ) | to_json
         }}
+  vars:
+    # Unset, or null in a schema: no arguments
+    _exec_args: "{{ win_workman_exec_args | default('', true) }}"
   register: win_workman_start_process_response

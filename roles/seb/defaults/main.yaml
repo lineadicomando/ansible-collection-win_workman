@@ -1,5 +1,5 @@
 ---
-win_workman_seb_client_settings_dest: 'C:\\ProgramData\\SafeExamBrowser\\SebClientSettings.seb'
+win_workman_seb_client_settings_dest: 'C:\ProgramData\SafeExamBrowser\SebClientSettings.seb'
 
 win_workman_seb_shortcuts: false
 
@@ -9,14 +9,16 @@ win_workman_seb_client_settings:
   startURL: "https://safeexambrowser.org/start/start_en.html"
   allowQuit: false
   enableLogging: true
+  # The doubled backslashes are harmless and stay: another text changes the Config
+  # Key, and an exam that checks the old one refuses SEB.
   logDirectoryWin: 'C:\\ProgramData\\SafeExamBrowser\\Logs'
   # WARNING: enable only for test purposes.
   allowVirtualMachine: true
   # Force fullscreen browser mode (0=window, 1=fullscreen, 2=touch).
   browserViewMode: 1
   # Block JavaScript popup windows.
-  # Note: newBrowserWindowByLinkPolicy (block new windows from links) is Mac/iOS only
-  # and has no effect on Windows SEB 3.x.
+  # Windows opened by links are newBrowserWindowByLinkPolicy: 0 block, 1 open in the
+  # same window, 2 new window (SEB's default).
   blockPopUpWindows: true
 
   # --- Kiosk / Desktop (Windows only) ---

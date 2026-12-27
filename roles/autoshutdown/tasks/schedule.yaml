@@ -13,6 +13,7 @@
       - win_workman_autoshutdown_task_path.startswith(win_workman_autoshutdown_path_root)
       - win_workman_autoshutdown_warning | int(-1) >= 0
       - win_workman_autoshutdown_warning | int(-1) <= 315360000
+      - win_workman_autoshutdown_message | string | length <= 511
       - win_workman_autoshutdown_arg | string | length == 0
         or win_workman_autoshutdown_arg | string is match('^([01][0-9]|2[0-3])[0-5][0-9]$')
       - win_workman_autoshutdown_entries is sequence
@@ -24,6 +25,7 @@
       {{ win_workman_autoshutdown_modes_known | join(', ') }}; the task path
       starts with a backslash; in nouser mode the task name names a file, so no
       \ / : * ? " < > |; the warning is a number of seconds from 0; the
+      message has at most 511 characters (shutdown.exe refuses more); the
       task argument is a time as HHMM (autoshutdown-on-1830); the schedule is a
       quoted "HH:MM" time or a non-empty list of entries.
 

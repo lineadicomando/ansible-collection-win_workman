@@ -40,8 +40,8 @@ blocked, Ctrl+Alt+Del screen limited to shutdown, clipboard blocked
   `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` and Veyon shows a black screen.
 - `enableAltCtrl` and `insideSebEnableShutDown` stay `true` so technicians can use
   Ctrl+Alt+Del and shut down; Ctrl+Alt+Del itself cannot be intercepted (Windows SAS).
-- Keys that do nothing on Windows SEB 3.x: `newBrowserWindowByLinkPolicy` (Mac/iOS
-  only); `allowQuit` is "currently Mac only" in the spec but honoured on Windows.
+- `newBrowserWindowByLinkPolicy` (0 block, 1 same window, 2 new window) works on
+  Windows, whatever the spec says (checked with SEB 3.10.3 on a test VM); `allowQuit` is "currently Mac only" in the spec but honoured on Windows.
   Windows-only keys: `logDirectoryWin`, `createNewDesktop`, `killExplorerShell`,
   `sebServicePolicy`, `removeBrowserProfile`, `hookKeys` and the `enable*` key
   switches (they need `hookKeys: true`), `insideSebEnable*`. Full list with defaults:

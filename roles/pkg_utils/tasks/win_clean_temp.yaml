@@ -15,7 +15,8 @@
 # Purging the scratch directory must not sink an install that already
 # succeeded: on Windows the installer is routinely still locked by a process
 # that has not exited yet. So these deletions tolerate failure, but they report
-# it rather than swallowing it.
+# it rather than swallowing it. failed_when: false also clears `failed` in the
+# result: a failed deletion is told by its msg, which win_file sets only then.
 - name: Delete installer from Windows temporary directory
   ansible.windows.win_file:
     path: "{{ win_workman_remote_tmp }}\\{{ win_workman_delete_remote_file.filename }}"
@@ -39,7 +40,7 @@
     label: "{{ win_workman_delete_report.win_workman_delete_remote_file.filename }}"
     loop_var: win_workman_delete_report
   when:
-    - win_workman_delete_report.failed | default(false) | bool
+    - win_workman_delete_report.msg | default('', true) | length > 0
 
 - name: Delete setup dir from Windows temporary directory
   ansible.windows.win_file:
@@ -58,4 +59,5 @@
       from {{ win_workman_remote_tmp }}:
       {{ win_workman_delete_setup_dir_result.msg | default('no reason reported') }}
   when:
-    - win_workman_delete_setup_dir_result.failed | default(false) | bool
+    - win_workman_delete_setup_dir_result is not skipped
+    - win_workman_delete_setup_dir_result.msg | default('', true) | length > 0

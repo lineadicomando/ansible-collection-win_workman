@@ -117,10 +117,13 @@
             }
           }
           & dism.exe /English /Cleanup-Wim | Out-Null
-          if (Test-Path -LiteralPath $Path) {
-            Remove-Item -LiteralPath $Path -Recurse -Force
+          # A file still held (an antivirus on the image) usually frees up in seconds
+          for ($try = 0; (Test-Path -LiteralPath $Path) -and $try -lt 3; $try++) {
+            if ($try -gt 0) { Start-Sleep -Seconds 5 }
+            Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
             $Ansible.Changed = $true
           }
+          $Ansible.Result = @{ left = [bool](Test-Path -LiteralPath $Path) }
       register: win_workman_win_iso_dism_clear_result
 
     # Created in C:\ it would inherit Modify for Authenticated Users: a user of the
@@ -229,3 +232,12 @@
         parameters:
           Path: "{{ win_workman_win_iso_dism_dir }}"
         script: *win_workman_win_iso_dism_clear
+      register: win_workman_win_iso_dism_cleanup
+
+    # Not an error: the ISO is built, but the image takes several GB there
+    - name: Report a working folder left on the host
+      ansible.builtin.debug:
+        msg: >-
+          WARNING: {{ win_workman_win_iso_dism_dir }} is still on {{ inventory_hostname }}
+          (install.wim, maybe mounted): remove it by hand, or the next build does.
+      when: win_workman_win_iso_dism_cleanup.result.left | default(true)

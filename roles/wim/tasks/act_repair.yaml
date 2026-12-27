@@ -168,16 +168,26 @@
         return " No source for $($Missing.Files) files.$($Missing.Text)"
       }
 
+      # Mounted by this run: an ISO found already mounted is left so
+      $iso = @{ Mounted = $false }
+
       # Mounts the ISO and picks the image of the edition: an index, an image
       # name or an edition ID, by default the host's own (EditionID)
       function Resolve-IsoSource {
         $disk = Get-DiskImage -ImagePath $isoPath -ErrorAction Stop
         if (-not $disk.Attached) {
+          # Set first: dismounted in finally also when mounting fails half way
+          $iso.Mounted = $true
           Mount-DiskImage -ImagePath $isoPath -StorageType ISO -ErrorAction Stop | Out-Null
         }
-        $letter = (Get-DiskImage -ImagePath $isoPath | Get-Volume).DriveLetter
+        # Windows assigns the letter a moment after the mount returns
+        $letter = $null
+        for ($try = 0; -not $letter -and $try -lt 30; $try++) {
+          if ($try -gt 0) { Start-Sleep -Seconds 1 }
+          $letter = (Get-DiskImage -ImagePath $isoPath | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
+        }
         if (-not $letter) {
-          throw "The ISO was mounted without a drive letter: $isoPath"
+          throw "No drive letter 30 s after mounting the ISO: $isoPath"
         }
 
         $file = $null
@@ -241,8 +251,6 @@
             }
 
             if ($isoPath) {
-              # Dismounted in finally, also when mounting fails half way
-              $mounted = $true
               $image = Resolve-IsoSource
               $Source = $image.Source
             } elseif ($null -ne $sourceIndex) {
@@ -342,7 +350,7 @@
           Missing = $evidence.Missing
         }
       } finally {
-        if ($mounted) {
+        if ($iso.Mounted) {
           Dismount-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue | Out-Null
         }
       }

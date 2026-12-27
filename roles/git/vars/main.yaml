@@ -15,11 +15,13 @@ win_workman_git_schema:
     version: "2.56.1"
     install_args:
       - /VERYSILENT
+      - /SUPPRESSMSGBOXES
       - /NORESTART
       - /NOCANCEL
       - /SP-
     uninstall_args:
       - /VERYSILENT
+      - /SUPPRESSMSGBOXES
       - /NORESTART
   files:
     - filename: Git-2.56.1-64-bit.exe

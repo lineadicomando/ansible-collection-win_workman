@@ -67,6 +67,12 @@ for pin in "${pins[@]}"; do
   pin_repo="$(git -C "$(dirname "$pin")" rev-parse --show-toplevel)" || die "$pin is not in a git work tree"
   [ -z "$(git -C "$pin_repo" status --porcelain)" ] || die "uncommitted changes in $pin_repo"
   grep -q 'ansible-collection-win_workman' "$pin" || die "$pin has no win_workman entry"
+  # Before anything is released: a pin that cannot be pushed would be left behind
+  git -C "$pin_repo" fetch -q origin || die "cannot fetch origin in $pin_repo"
+  pin_branch="$(git -C "$pin_repo" branch --show-current)"
+  [ -n "$pin_branch" ] || die "$pin_repo is not on a branch"
+  [ "$(git -C "$pin_repo" rev-parse HEAD)" = "$(git -C "$pin_repo" rev-parse "origin/$pin_branch")" ] \
+    || die "$pin_branch is not level with origin/$pin_branch in $pin_repo"
 done
 
 echo "win_workman $current -> $next ($tag)"
@@ -79,7 +85,17 @@ fi
 sed -i "s/^version: *$current *\$/version: $next/" galaxy.yml
 git commit -q -m "$(message "Bump the version to $next")" galaxy.yml
 git tag -a "$tag" -m "$tag"
-git push -q --atomic origin main "$tag"
+if ! git push -q --atomic origin main "$tag"; then
+  # The connection may have dropped after the push went through: undo the commit and
+  # the tag, made above in a clean tree, only when origin answers and has no tag
+  remote_tag="$(git ls-remote --tags origin "refs/tags/$tag")" \
+    || die "push failed and origin does not answer: check there whether $tag arrived"
+  if [ -z "$remote_tag" ]; then
+    git tag -d "$tag" >/dev/null
+    git reset -q --hard HEAD~1
+    die "push failed: $tag and its commit undone, nothing released"
+  fi
+fi
 echo "pushed main and $tag"
 
 for pin in "${pins[@]}"; do
