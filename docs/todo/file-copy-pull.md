@@ -2,22 +2,14 @@
 
 Backlog entries of the collection, indexed in [`TODO.md`](../../TODO.md).
 
-## `file_copy-pull`: slow on many files
+## `file_copy-pull`: no second try on the zip path
 
-**Priority:** P3 — the losses and the output are fixed (v0.32.1)  
-**Status:** 2026-12-19: a directory of more than
+**Priority:** P3 — wait for a lab to show it  
+**Status:** 2026-12-27: output size closed, see the
+[incident](archive.md#file_copy-pull-incident-2026-11-05). A directory of more than
 `win_workman_file_copy_pull_archive_above` (20) files without `archive` goes through one
-zip, extracted on the controller (v0.40.0; tested on a VM: 30-file folder, the tree
-identical to the one-by-one fetch, a second run writes only the changed file). Before:
-flat loop items, a second try after a dropped connection, the files still missing listed
-and failing the host (v0.32.1). The path where files stay missing after the second try
-was not run.
+zip (v0.40.0).
 
-Left:
-1. The loop's final result still carries every item's result once (linear): check that
-   the summary `run_tasks` returns stays small on thousands of files fetched one by one
-   (`archive: false`, or the threshold at 0), and why the MCP client dropped on the
-   380 MB log of 2026-11-05
-   ([archive](archive.md#file_copy-pull-incident-2026-11-05)).
-2. The zip path has no second try after a dropped connection: the host fails. Add one
-   if a lab shows it.
+A connection dropped while the zip is made or fetched fails the host; the one-by-one
+path waits for the host and tries again. Add the same second try to `pull_archive.yaml`
+if a lab shows it.

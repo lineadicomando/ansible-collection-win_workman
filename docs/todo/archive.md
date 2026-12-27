@@ -90,6 +90,13 @@ on the controller. Each per-item result was ~230 KB on a 575-file directory (the
 target with its `Files` list in `item.0`), ~380 MB of log in all; the MCP client lost
 the connection (`Connection closed`) while the run finished and wrote its `.done`.
 
+Closed 2026-12-27. `run_tasks` returned the whole output in one result, which is how
+380 MB reached the client: a tool result is now capped
+([mcp.md](../mcp.md#size-of-a-result)). Measured with one small item per file: about
+90 bytes a file fetched (2000 files, 175 KB), and with the host unreachable a final loop
+result on one line, about 240 bytes a file. The path where a file is still missing after
+the second try ran on a test VM (a file with read denied): listed, host failed.
+
 ## Code defects fixed
 
 From the code-defects entry (found 2026-11-28 by the documentation audit, closed

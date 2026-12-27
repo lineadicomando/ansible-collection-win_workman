@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator
 
 import yaml
 
-from runlog import NotifyFn, RunStatus, await_run, read_log, redactor, run_logged_async, secret_strings, start_logged, unsafe_extra_vars
+from runlog import NotifyFn, RunStatus, await_run, clip_output, read_log, redactor, run_logged_async, secret_strings, start_logged, unsafe_extra_vars
 
 
 def _project_root() -> Path:
@@ -151,7 +151,7 @@ async def run_command(
     and the values listed are masked in the log and in the returned output.
     """
     result = await run_logged_async(cmd, _project_root(), label, notify, redact=redact)
-    output = result.output
+    output = clip_output(result.output)
     if result.returncode != 0:
         output += f"\n[exit code {result.returncode}]"
     return f"{output}\n[log] {result.log_path}"

@@ -13,7 +13,7 @@
       - (item.dest | default('', true) | string) is not match('^[\\/~]')
       - "'..' not in (item.dest | default('', true) | string | split('/'))"
     fail_msg: >-
-      file_copy pull: dest '{{ item.dest }}' must be a path relative to
+      file_copy pull: dest '{{ item.dest | default('', true) }}' must be a path relative to
       {{ win_workman_file_copy_pull_root }}, without '..'
     quiet: true
   loop: "{{ win_workman_file_copy_list }}"

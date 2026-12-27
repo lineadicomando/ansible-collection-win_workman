@@ -81,6 +81,13 @@ New output of a background run since a line, and whether it is still running.
 Blocks until the run ends or `timeout` (5–3600 s) runs out, then returns the output;
 a run still going is marked so, with the line to resume from.
 
+### Size of a result
+
+A tool result carries at most 40000 characters of output, and 4000 of one line (the
+middle of a longer line is left out). `run_tasks` keeps the start and the end of a longer
+output, and says how many lines are missing; `run_status` and `wait_run` stop earlier than
+`max_lines` and give the `since_line` to go on from. The log on disk is always complete.
+
 ## Role manifest (`meta/mcp.yaml`)
 
 Every role has one. Without it the role is still listed (from `roles/`), but
