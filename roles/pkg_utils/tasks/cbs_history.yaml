@@ -13,13 +13,19 @@
 #   (6005), clean (6006) and unexpected (6008) shutdowns;
 # - the Setup log: package changes of clients other than CbsTask (1, 2, 3), reboots
 #   required (4), store checks and automatic repairs (1013-1015);
-# - the time of the last scavenge (SideBySide LastSuccessfullScavenge).
+# - the time of the last scavenge (SideBySide LastSuccessfullScavenge);
+# - when the last store check (ScanHealth, RestoreHealth, the automatic repair) left
+#   corruption: for each component it named (at most 20), the first line of the logs
+#   naming it since the last check that found none (or the date), and the last write
+#   of its WinSxS directory. A second pass over the logs, only then.
 # Times are the host's local time, as in the logs.
 #
 # In: win_workman_cbs_history_since ('yyyy-MM-dd[ HH:mm]'; empty: 7 days back),
 #     win_workman_cbs_history_lines (200)
 # Out: win_workman_cbs_history.result: Since, Files, Skipped, Lines, Omitted,
-#      LastScavenge, DeepCleanups [{Start, End, Pruned, Removed, ByBuild {build: ["package (prune+uninstall)"]}}]
+#      LastScavenge, DeepCleanups [{Start, End, Pruned, Removed, ByBuild {build: ["package (prune+uninstall)"]}}],
+#      Damaged (null, or {Lines, Check, HealthyScan, From, Omitted, Components
+#      [{Component, Files, FirstSeen, FirstLine, ByScan, FolderWritten}]})
 - name: Read the history of component servicing
   ansible.windows.win_powershell:
     script: "{{ lookup('ansible.builtin.file', 'cbs_history.ps1') }}"

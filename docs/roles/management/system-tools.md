@@ -40,7 +40,7 @@ DISM cmdlets).
 | `check` *(default)* | `CheckHealth`: reads the flag left by the last scan or repair, so it can be stale either way |
 | `scan` | `ScanHealth`, the real check; reports the state with the corruption counted in the summary written to `CBS.log` (total, payload files, components) and the versions of the damaged components, with the source that may repair them |
 | `repair` | `ScanHealth`, then `RestoreHealth` only on a `Repairable` store; fails unless it reaches `Healthy` |
-| `history` | reads only: what Windows servicing did to the store since a date, one line per event, and the packages each deep cleanup pruned, by build |
+| `history` | reads only: what Windows servicing did to the store since a date, one line per event, the packages each deep cleanup pruned, by build, and where the logs first name each component the last check found damaged |
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -125,8 +125,21 @@ error" of a failed module.
   removed; distinct packages by build: 26100.1: 3, 26100.1742: 76, 26100.5074: 1`)
   and its packages are listed by build: whether the 26100.1742 ones went again shows
   at a glance. Its per-package Setup events are left out. The result is kept in
-  `win_workman_wim_history` (`Lines`, `DeepCleanups`). Not yet: the first log line
-  naming each component a scan found damaged.
+  `win_workman_wim_history` (`Lines`, `DeepCleanups`, `Damaged`).
+- **`history`: when each damaged component first shows.** When the last store check
+  in the span (a `scan`, a `repair`, the automatic repair) left corruption, `history`
+  reads the logs again from the last check that found none (or from the date) and
+  gives, for each component that check named (at most 20), the first line naming it,
+  as its WinSxS directory or as an identity (`Microsoft-Windows-winver, version
+  10.0.26100.1, arch amd64`), and the last write of its WinSxS directory (a file
+  deleted from it changes that time). A component first named by the check itself
+  had no earlier servicing line: look at the time of its directory and at the events
+  of the span. E.g. `amd64_microsoft-windows-winver_…_10.0.26100.1_none_… (winver.exe):
+  directory written 2026-12-27 19:13:43; first named 2026-12-27 19:13:59: CSI … [SR]
+  Cannot repair member file … in the store, file is missing`. In
+  `win_workman_wim_history.Damaged` (`Check`, `HealthyScan`, `From`, `Components`:
+  `Component`, `Files`, `FirstSeen`, `FirstLine`, `ByScan`, `FolderWritten`). The log
+  formats it relies on: [notes/cbs-logs.md](notes/cbs-logs.md).
 
 ## ms_account
 

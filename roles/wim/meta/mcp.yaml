@@ -12,7 +12,9 @@ custom_actions:
       Read only: what Windows servicing did to the component store since a date, one line
       per event from CBS.log, its rotated and archived logs (.cab) and the System and
       Setup logs: maintenance passes, deep cleanups with the packages they pruned by
-      build, scavenges, update installs, store checks and repairs, reboots with who asked
+      build, scavenges, update installs, store checks and repairs, reboots with who asked;
+      for each component the last check left damaged, the first log line naming it and
+      the last write of its WinSxS directory
 defaults:
   - var: win_workman_wim_check_fail_on_repairable
     type: bool

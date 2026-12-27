@@ -2,7 +2,8 @@
 # history: what Windows servicing did to the component store since a date, reading
 # only (pkg_utils/cbs_history.yaml). Answers "was it our run?" after a store turned
 # Repairable: the deep cleanups name the packages they pruned, by build (did the
-# 26100.1742 ones go again?), beside the updates, repairs and reboots of the span.
+# 26100.1742 ones go again?), beside the updates, repairs and reboots of the span, and
+# where the logs first name each component the last check found damaged.
 - name: Check the date
   ansible.builtin.assert:
     that: win_workman_wim_history_since | default('', true) | string is match('^(\d{4}-\d\d-\d\d( \d\d:\d\d(:\d\d)?)?)?$')
@@ -41,3 +42,8 @@
               | map(attribute='Start') | map('regex_replace', '^', 'deep cleanup ')
               | zip(win_workman_wim_history.DeepCleanups | map(attribute='ByBuild'))) }}
   when: win_workman_wim_history.DeepCleanups | length > 0
+
+- name: Show where the logs first name each component the last check found damaged
+  ansible.builtin.debug:
+    msg: "{{ win_workman_wim_history.Damaged.Lines }}"
+  when: win_workman_wim_history.Damaged is not none

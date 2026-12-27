@@ -49,9 +49,10 @@ try {
         if ($item.Extension -eq '.cab') {
             $inner = @(Expand-Cab $item.FullName (Join-Path $tmp $item.BaseName) 0)
             if ($inner.Count -eq 0) { $skipped += "$($item.Name): nothing readable inside" }
-            foreach ($f in $inner) { $files += @{ Name = $item.Name; Path = $f } }
+            foreach ($f in $inner) { $files += @{ Name = $item.Name; Path = $f; End = (Get-LogEnd $item) } }
         } else {
-            $files += @{ Name = $item.Name; Path = $item.FullName }
+            $end = if ($item.Name -eq 'CBS.log') { [datetime]::MaxValue } else { Get-LogEnd $item }
+            $files += @{ Name = $item.Name; Path = $item.FullName; End = $end }
         }
     }
 
@@ -63,6 +64,10 @@ try {
     $deep = $null
     $exec = @{}
     $startup = $null
+    # Store corruption checks (DISM ScanHealth and RestoreHealth, the automatic repair):
+    # a session of the client that asked, the corrupt payload files, the totals
+    $scans = New-Object System.Collections.Generic.List[object]
+    $scan = $null
     function Add-Event([datetime]$t, [string]$text) { $events.Add([pscustomobject]@{ Time = $t; Seq = $events.Count; Text = $text }) }
     function Get-Build([string]$pkg) {
         if ($pkg -match '(\d{5}\.\d+)(?:\.\d+\.\d+)?$') { $Matches[1] } else { 'other' }
@@ -85,7 +90,8 @@ try {
             while ($null -ne ($line = $reader.ReadLine())) {
                 # Cheap test first: a cumulative writes hundreds of MB
                 if (-not ($line.Contains('Maint: ') -or $line.Contains('Exec: Processing') -or
-                        $line.Contains('Scavenge: ') -or $line.Contains('Startup: Package'))) { continue }
+                        $line.Contains('Scavenge: ') -or $line.Contains('Startup: Package') -or
+                        $line.Contains('Corrupt'))) { continue }
                 $m = $lineRx.Match($line)
                 if (-not $m.Success) { continue }
                 $t = [datetime]::ParseExact($m.Groups[1].Value, 'yyyy-MM-dd HH:mm:ss', $null)
@@ -143,6 +149,23 @@ try {
                             $exec.Remove($Matches[1])
                         }
                         break }
+                    '^Exec: Session processing started\.\s+Client: ([^,]+), Session\(.*Store Corruption Detect/Repair\)' {
+                        $scan = [pscustomobject]@{ Start = $t; End = $null; Client = $Matches[1]; Detected = $null; Repaired = $null; Files = New-Object System.Collections.Generic.List[object] }
+                        break }
+                    '^\(p\)\s+CSI Payload Corrupt\s+\(\w\)\s+([^\\\s]+)\\(.+)$' {
+                        if ($scan) { $scan.Files.Add([pscustomobject]@{ Component = $Matches[1]; File = $Matches[2].Trim() }) }
+                        break }
+                    '^Total Detected Corruption:\s*(\d+)' {
+                        if (-not $scan) { $scan = [pscustomobject]@{ Start = $t; End = $null; Client = 'unknown'; Detected = $null; Repaired = $null; Files = New-Object System.Collections.Generic.List[object] } }
+                        # No line of its own: the Setup events 1014/1015 below give the totals
+                        $scan.End = $t
+                        $scan.Detected = [int]$Matches[1]
+                        $scans.Add($scan)
+                        break }
+                    '^Total Repaired Corruption:\s*(\d+)' {
+                        if ($scan -and $null -ne $scan.Detected) { $scan.Repaired = [int]$Matches[1] }
+                        $scan = $null
+                        break }
                     '^Startup: Package: \S+ completed startup processing, new state: (\w+), original: (\w+)' {
                         if (-not $startup) { $startup = [pscustomobject]@{ Time = $t; Count = 0; States = @{} } }
                         $startup.Count++
@@ -157,6 +180,90 @@ try {
     foreach ($e in $exec.Values) { Add-Event $e.Time "package session of $($e.Client): $($e.Package) (no end in the logs read)" }
     foreach ($d in $cleanups | Where-Object { -not $_.End }) {
         Add-Event $d.Start ("deep cleanup with no end in the logs read: {0} package(s) tried" -f $d.Packages.Count)
+    }
+
+    # The components the last check found damaged, if it left some unrepaired: the first
+    # line of the logs naming each after the last check that found none (or $Since),
+    # as its directory (amd64_<name>_<pkt>_<version>_<culture>_<hash>) or as an identity
+    # (<Name>, version <v>, arch <a> / <Name>, Culture=..., Version=<v>), and the last
+    # write of its WinSxS directory (a file deleted from it changes that time).
+    $damaged = $null
+    $lastScan = $scans | Select-Object -Last 1
+    if ($lastScan -and $lastScan.Files.Count -gt 0 -and ($lastScan.Detected - [int]$lastScan.Repaired) -gt 0) {
+        $healthy = $scans | Where-Object { $_.Detected -eq 0 -and $_.End -le $lastScan.Start } | Select-Object -Last 1
+        $from = if ($healthy) { $healthy.End } else { $sinceTime }
+        $maxComponents = 20
+        $groups = @($lastScan.Files | Group-Object Component)
+        $pending = New-Object System.Collections.Generic.List[object]
+        foreach ($g in ($groups | Select-Object -First $maxComponents)) {
+            $c = $g.Name
+            $rx = [regex]::Escape($c)
+            $token = $c
+            $m = [regex]::Match($c, '^(?<arch>[^_]+)_(?<name>.+)_[0-9a-f]{16}_(?<ver>\d+(?:\.\d+){3})_')
+            # A long name is cut in the directory (w..ows): only the directory then
+            if ($m.Success -and -not $m.Groups['name'].Value.Contains('..')) {
+                $name = [regex]::Escape($m.Groups['name'].Value)
+                $ver = [regex]::Escape($m.Groups['ver'].Value)
+                $rx += "|$name, (?:version $ver, arch $([regex]::Escape($m.Groups['arch'].Value))|Culture=[^,]*, Version=$ver,)"
+                $token = $m.Groups['name'].Value
+            }
+            $dir = Join-Path $env:windir "WinSxS\$c"
+            $pending.Add([pscustomobject]@{
+                Component = $c; Token = $token; Rx = [regex]::new($rx, 'IgnoreCase')
+                Files = @($g.Group | ForEach-Object { $_.File } | Select-Object -Unique)
+                FirstSeen = $null; FirstLine = $null; ByScan = $false
+                FolderWritten = $(if (Test-Path -LiteralPath $dir) { (Get-Item -LiteralPath $dir).LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss') } else { 'missing' })
+            })
+        }
+        $timeRx = [regex]('^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d), \w+\s+(.*)$')
+        $left = $pending.Count
+        foreach ($file in $files) {
+            if ($left -eq 0) { break }
+            if ($file.End -lt $from) { continue }
+            try { $stream = [IO.File]::Open($file.Path, 'Open', 'Read', 'ReadWrite, Delete') } catch { continue }
+            $reader = New-Object IO.StreamReader($stream)
+            $t = $null
+            try {
+                while ($left -gt 0 -and $null -ne ($line = $reader.ReadLine())) {
+                    $text = $line
+                    $m = $timeRx.Match($line)
+                    if ($m.Success) {
+                        $t = [datetime]::ParseExact($m.Groups[1].Value, 'yyyy-MM-dd HH:mm:ss', $null)
+                        $text = $m.Groups[2].Value
+                    }
+                    if ($null -eq $t -or $t -lt $from) { continue }
+                    foreach ($p in $pending) {
+                        if ($p.FirstSeen -or $line.IndexOf($p.Token, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+                        if (-not $p.Rx.IsMatch($line)) { continue }
+                        $p.FirstSeen = $t.ToString('yyyy-MM-dd HH:mm:ss')
+                        $text = ($text -replace '\s+', ' ').Trim()
+                        $p.FirstLine = if ($text.Length -gt 220) { $text.Substring(0, 220) + '...' } else { $text }
+                        $p.ByScan = $t -ge $lastScan.Start
+                        $left--
+                    }
+                }
+            } finally { $reader.Dispose() }
+        }
+        $dLines = @("check of $($lastScan.End.ToString('yyyy-MM-dd HH:mm:ss')): logs read from $($from.ToString('yyyy-MM-dd HH:mm:ss')), " +
+            $(if ($healthy) { 'the last check that found nothing' } else { 'the date (no clean check in the logs read)' }))
+        foreach ($p in $pending) {
+            $first = if (-not $p.FirstSeen) { 'not named in the logs read' }
+                elseif ($p.ByScan) { "first named by the check itself, $($p.FirstSeen): $($p.FirstLine)" }
+                else { "first named $($p.FirstSeen): $($p.FirstLine)" }
+            $dLines += "$($p.Component) ($($p.Files -join ', ')): directory written $($p.FolderWritten); $first"
+        }
+        if ($groups.Count -gt $maxComponents) { $dLines += "($($groups.Count - $maxComponents) more component(s) not searched)" }
+        $damaged = @{
+            Lines       = $dLines
+            Check       = $lastScan.End.ToString('yyyy-MM-dd HH:mm:ss')
+            HealthyScan = $(if ($healthy) { $healthy.End.ToString('yyyy-MM-dd HH:mm:ss') } else { $null })
+            From        = $from.ToString('yyyy-MM-dd HH:mm:ss')
+            Omitted     = [Math]::Max(0, $groups.Count - $maxComponents)
+            Components  = @($pending | ForEach-Object {
+                @{ Component = $_.Component; Files = $_.Files; FirstSeen = $_.FirstSeen; FirstLine = $_.FirstLine
+                   ByScan = $_.ByScan; FolderWritten = $_.FolderWritten }
+            })
+        }
     }
 
     # Events: restarts and shutdowns (1074 names the process that asked), boots and
@@ -213,6 +320,7 @@ try {
         Lines        = @($shown | ForEach-Object { $_.Time.ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $_.Text })
         Omitted      = $omitted
         LastScavenge = $lastScavenge
+        Damaged      = $damaged
         DeepCleanups = @($cleanups | ForEach-Object {
             @{
                 Start    = $_.Start.ToString('yyyy-MM-dd HH:mm:ss')
