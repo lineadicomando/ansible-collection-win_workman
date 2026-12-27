@@ -236,7 +236,7 @@ fails with `Get-WinWorkmanHiveLeftMessage` (restart the host before that user lo
 | `win_workman_uninstall_verify` | `true` | `off` fails when detection still finds the package after the uninstall (nothing uninstalled it, or the uninstaller exited and left it) |
 | `win_workman_uninstall_settle_seconds` | `60` | seconds `off` waits for the uninstall entry to go before reading again |
 | `win_workman_7zr_url` | `https://7-zip.org/a/7zr.exe` | where `7zip` fetches `7zr.exe` into the storage when missing (inline default) |
-| `win_workman_usr_path`, `_usr_targets`, `_usr_timeout`, `_usr_apply_timeout` | | [per-user install](#variables-of-usr) |
+| `win_workman_usr_path`, `_usr_targets`, `_usr_timeout`, `_usr_apply_timeout`, `_usr_purge_force` | | [per-user install](#variables-of-usr) |
 
 ## Remote temporary directory
 
@@ -278,7 +278,7 @@ action defers the install to each target user's logon. A schema may carry both a
 | `off` | mark the targets `absent`; without targets, every target of the policy |
 | `info` | policy, and per profile (or given target) installed version and last agent outcome |
 | `apply` | run the agent now in every interactive session and wait for it |
-| `purge` | remove the policy and the staged installer (installed copies stay); no targets; the last purge also removes task, agent and tree |
+| `purge` | remove the policy and the staged installer; refused while a profile still has the package; no targets; the last purge also removes task, agent and tree |
 
 Targets are account or group names, `DOMAIN\name` or SIDs, joined by `+`; everything
 after the verb is rejoined on `-` first, so `zed-usr-on-student-alice+student-bob`
@@ -349,6 +349,12 @@ not sent to a payload that was never copied. `usr-apply` with a group among its 
 waits for every logged-on user (membership shows only in each user's token, which the
 agent reads); the receipts of the run say who was targeted.
 
+To retire a package: `usr-off`, a logon of each user (or `usr-apply`), `usr-purge`.
+Purge first reads every profile as `usr-info` does and fails, removing nothing, while
+one has the package, whoever installed it, or its registry hive is locked; the message
+names the users and the `usr-off` to run (a copy outside the policy's targets needs its
+user named). A host without the policy is left as it is.
+
 ### Variables of usr
 
 | Variable | Default | Meaning |
@@ -357,3 +363,4 @@ agent reads); the receipts of the run say who was targeted.
 | `win_workman_usr_path` | `C:\ProgramData\win_workman\usr` | root of agent, policies, payloads |
 | `win_workman_usr_timeout` | `900` | seconds the agent allows an installer or uninstaller |
 | `win_workman_usr_apply_timeout` | `900` | seconds `usr-apply` waits in every session |
+| `win_workman_usr_purge_force` | `false` | `usr-purge` goes on with copies still installed, and leaves them unmanaged |

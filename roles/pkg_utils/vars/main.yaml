@@ -31,7 +31,7 @@ win_workman_usr_verbs:
   - name: apply
     description: Run the agent now for the targets that are logged on
   - name: purge
-    description: Remove the policy and the staged installer; installed copies are left alone
+    description: Remove the policy and the staged installer; refused while a profile still has the package (win_workman_usr_purge_force)
 
 # Readiness test of a host after a boot, shared by restart.yaml and
 # restart_settle.yaml (through restart_back.yaml): sshd running, up for

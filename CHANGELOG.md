@@ -5,6 +5,11 @@ Releases are the `v*` tags (`tools/release.sh`); what each contains:
 
 ## Upgrade notes
 
+- **v0.50.0** — `<schema>-usr-purge` fails, removing nothing, while a profile still has
+  the package (or cannot be read), instead of leaving its copy unmanaged: run `usr-off`
+  and let each user log on (or `usr-apply`) first. `win_workman_usr_purge_force: true`
+  restores the old behaviour.
+
 - **v0.46.0** — `winfsp-on` installs the VirtIO guest tools and starts `VirtioFsSvc`
   only on a VirtIO guest (a PCI device of vendor `1AF4`: KVM/QEMU, Proxmox); on other
   hosts it installs WinFsp alone. `win_workman_winfsp_virtio_guest: true` restores the

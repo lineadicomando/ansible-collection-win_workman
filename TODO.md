@@ -3,7 +3,7 @@
 Backlog index of the collection: one row per entry and its next step; the full entry
 (cause, evidence, change, test) is in the linked `docs/todo/` file: open only that one.
 Closed history: [archive](docs/todo/archive.md). All entries re-checked against the code
-on 2026-12-19 (v0.40.0; not re-run on a host); index reviewed 2026-12-27 (v0.49.0). Done: delete row and section; touched:
+on 2026-12-19 (v0.40.0; not re-run on a host); index reviewed 2026-12-27 (v0.50.0). Done: delete row and section; touched:
 date its **Status** line.
 
 **P1** production or correctness bug, do next · **P2** code never exercised, do before
@@ -19,7 +19,6 @@ the entry's condition changes.
 | P3 | `usr`: fewer round trips in `usr-on` | [usr](docs/todo/usr.md) | Fewer remote tasks: agent as a parameter with a hash check, no payload `win_file` (list in the entry) |
 | P3 | `usr`: test several policies at once | [usr](docs/todo/usr.md) | Blocked on a second `usr` role |
 | P3 | `usr`: a role with both scopes | [usr](docs/todo/usr.md) | When a dual-scope package is needed |
-| P3 | `usr`: `usr-purge` with copies still installed | [usr](docs/todo/usr.md) | Refuse while profiles still hold the package; `win_workman_usr_purge_force` to override |
 | P3 | `usr`: agent log rotation | [usr](docs/todo/usr.md) | Small; not urgent |
 | P3 | `usr`: adopt more per-user packages | [usr](docs/todo/usr.md) | On demand |
 | P3 | `scoobe`: confirm that `off` keeps the page away after a cumulative | [management](docs/todo/management.md) | Observe a lab PC after the next cumulative update |

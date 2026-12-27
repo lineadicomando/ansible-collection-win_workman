@@ -78,7 +78,8 @@ A role with a per-user install (install scopes `usr`) takes
 joined by `+`. Verbs: `on` (the default: stage the installer, each target
 installs at its next logon), `off` (each uninstalls at its next logon),
 `info`, `apply` (install now for the targets logged on), `purge` (remove the
-policy and the staged installer, installed copies stay).
+policy and the staged installer; it fails while a profile still has the
+package: `off` and a logon of each user first).
 
 ## How to use them
 

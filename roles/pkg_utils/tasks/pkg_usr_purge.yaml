@@ -1,8 +1,42 @@
 ---
-# <schema>-usr-purge: remove the policy and the staged installer. Copies already
-# installed in user profiles are left alone; run usr-off and let every target
-# log on (or usr-apply) first to remove them. When the last policy goes, the
-# logon task, the agent and the directory tree go with it.
+# <schema>-usr-purge: remove the policy and the staged installer. Without them the
+# copies in user profiles are no longer managed, so it refuses while one is left (or a
+# profile cannot be read): usr-off and a logon of each user (or usr-apply) first, or
+# win_workman_usr_purge_force to leave the copies where they are. When the last policy
+# goes, the logon task, the agent and the directory tree go with it.
+- name: Look for installed copies before the purge
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.pkg_utils
+    tasks_from: pkg_usr_info
+  when: not (win_workman_usr_purge_force | bool)
+
+# Without a policy there is nothing left to lose: a second purge changes nothing.
+- name: Refuse to purge while copies are installed
+  ansible.builtin.fail:
+    msg: >-
+      usr-purge of '{{ win_workman_schema.name }}' refused, nothing removed.
+      {%- if win_workman_usr_purge_installed | length > 0 %}
+      Still installed for: {{ win_workman_usr_purge_installed | join(', ') }}. Run
+      {{ win_workman_usr_schema }}-usr-off-{{ win_workman_usr_purge_installed | join('+') }},
+      let each user log on (or run {{ win_workman_usr_schema }}-usr-apply for those
+      logged on), then purge again.
+      {%- endif %}
+      {%- if win_workman_usr_purge_unread | length > 0 %}
+      Not readable, so not known: {{ win_workman_usr_purge_unread | join(', ') }}; try
+      again later.
+      {%- endif %}
+      To purge anyway and leave the copies unmanaged, set win_workman_usr_purge_force: true.
+  vars:
+    win_workman_usr_purge_installed: >-
+      {{ win_workman_usr_info.result.users | selectattr('installed') | map(attribute='user') | list }}
+    win_workman_usr_purge_unread: >-
+      {{ win_workman_usr_info.result.users | selectattr('error', 'equalto', 'hive locked, could not be loaded')
+         | map(attribute='user') | list }}
+  when:
+    - not (win_workman_usr_purge_force | bool)
+    - win_workman_usr_info.result.policy.present
+    - (win_workman_usr_purge_installed + win_workman_usr_purge_unread) | length > 0
+
 - name: Purge usr policy
   ansible.windows.win_powershell:
     script: |

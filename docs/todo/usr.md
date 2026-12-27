@@ -67,18 +67,6 @@ uninstall key name (Inno `_is1`, AppId differs from the system setup) and whethe
 user setup warns or aborts when the system install is present (then the scopes are
 mutually exclusive per host, and documented so).
 
-## `usr-purge` with copies still installed
-
-**Priority:** P3 — only bites on an explicit purge; the manual sequence works  
-**Status:** proposed
-
-`usr-purge` removes policy and payload but leaves untracked copies in profiles; today
-the way is `usr-off`, a logon (or `usr-apply`) per user, then `usr-purge`. Make purge
-refuse while any profile has the package, listing who (per-profile read of
-`pkg_usr_info.yaml`). Override with `win_workman_usr_purge_force: true`, not a task
-token: purge rejects inline arguments (`pkg_act_usr.yaml`, *Reject targets for
-usr-purge*).
-
 ## Agent log rotation
 
 **Priority:** P3 — at 4-6 lines per logon the log takes years to reach 1 MB  

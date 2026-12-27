@@ -37,7 +37,8 @@
 
       $policyFile = Join-Path (Join-Path $Root 'policies') "$Schema.json"
       $policy = if (Test-Path -LiteralPath $policyFile) { Get-Content -LiteralPath $policyFile -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
-      $targets = if ($policy) { @($policy.targets) } else { @() }
+      # @() outside the if, which would unroll a single target
+      $targets = @(if ($policy) { $policy.targets })
       $setup = if ($policy) { Join-Path ([string]$policy.payload_dir) ([string]$policy.setup_file) } else { $null }
 
       # Interactive users are the owners of explorer.exe; a profile hive can be
@@ -52,7 +53,7 @@
       $users = foreach ($p in $profiles) {
         if ($filter.Count -gt 0 -and -not $filter.ContainsKey($p.SID)) { continue }
         $name = try { (New-Object Security.Principal.SecurityIdentifier($p.SID)).Translate([Security.Principal.NTAccount]).Value } catch { Split-Path -Leaf $p.LocalPath }
-        $entry = [ordered]@{ user = $name; sid = $p.SID; logged_on = $interactive.ContainsKey($p.SID); profile = $true; rule = $null; installed_version = $null; receipt = $null; last_run = $null; error = $null }
+        $entry = [ordered]@{ user = $name; sid = $p.SID; logged_on = $interactive.ContainsKey($p.SID); profile = $true; rule = $null; installed = $false; installed_version = $null; receipt = $null; last_run = $null; error = $null }
         $explicit = @($targets | Where-Object { $_.sid -eq $p.SID })
         $entry.rule = if ($explicit.Count -gt 0) { [string]$explicit[0].state } elseif ($targets.Count -gt 0) { 'group rules' } else { $null }
 
@@ -68,7 +69,7 @@
         try {
           $hku = [Microsoft.Win32.Registry]::Users
           $uninstall = Read-Values ($hku.OpenSubKey("$hiveName\Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey"))
-          if ($uninstall) { $entry.installed_version = $uninstall.DisplayVersion }
+          if ($uninstall) { $entry.installed = $true; $entry.installed_version = $uninstall.DisplayVersion }
           $entry.receipt = Read-Values ($hku.OpenSubKey("$hiveName\Software\win_workman\usr\$Schema"))
           $agent = Read-Values ($hku.OpenSubKey("$hiveName\Software\win_workman\usr"))
           if ($agent) { $entry.last_run = $agent.LastRun }
@@ -89,7 +90,7 @@
         if ($profileSids -contains $t.sid) { continue }
         if ([string]$t.kind -ne 'user') { continue }
         if ($filter.Count -gt 0 -and -not $filter.ContainsKey([string]$t.sid)) { continue }
-        [pscustomobject][ordered]@{ user = [string]$t.name; sid = [string]$t.sid; logged_on = $false; profile = $false; rule = [string]$t.state; installed_version = $null; receipt = $null; last_run = $null; error = $null }
+        [pscustomobject][ordered]@{ user = [string]$t.name; sid = [string]$t.sid; logged_on = $false; profile = $false; rule = [string]$t.state; installed = $false; installed_version = $null; receipt = $null; last_run = $null; error = $null }
       }
 
       $Ansible.Result = [ordered]@{
