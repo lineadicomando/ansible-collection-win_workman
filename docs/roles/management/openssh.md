@@ -56,17 +56,20 @@ upgrade cannot run inside that session:
    `sshd.exe -t` on the current `sshd_config`; a directive the new release rejects fails
    the task here, session up and nothing changed;
 4. start `update.ps1` from a SYSTEM scheduled task and return once it runs: it saves
-   `HKLM\SOFTWARE\OpenSSH` (`DefaultShell`) and the files of `C:\ProgramData\ssh`, stops
-   `sshd`, runs `msiexec /i`, restores whatever value or file went missing, starts `sshd`,
-   writes `result.json`;
+   `HKLM\SOFTWARE\OpenSSH` (`DefaultShell`) and the files of `C:\ProgramData\ssh` (into
+   `programdata-ssh`, host private keys included), stops `sshd`, runs `msiexec /i`,
+   restores whatever value or file went missing, starts `sshd`, checks it is still
+   running 3 s later, writes `result.json`;
 5. wait for `result.json` (the upgrade takes seconds, too few to see port 22 close; the
-   session survives, or the play reconnects once `sshd` is back), read it, remove the task
-   and the MSI copies; fail unless no errors, `sshd` running, target version installed.
+   play reconnects once `sshd` is back), read it, remove the task, the MSI copies and
+   `programdata-ssh`; fail unless no errors, `sshd` running, target version installed.
 
 The MSIs share their UpgradeCode, so a failed `msiexec` rolls back by itself and the
-script still starts `sshd`. Logs (`msiexec.log`, `result.json`) stay in the update
-directory. No outcome within `win_workman_openssh_update_up_timeout`: the host needs its
-console (read the logs, `Start-Service sshd`). Roll out on one host first. The release
+script still starts `sshd`. Logs (`msiexec.log`, `extract.log`, `result.json`) stay in
+the update directory. No outcome within `win_workman_openssh_update_up_timeout`: the
+host needs its console (read the logs, `Start-Service sshd`); the task, the MSI and
+`programdata-ssh` stay there until the next `update`, which removes them also when it
+finds the host up to date. Roll out on one host first. The release
 (tag, MSI name, sha256, bumped together) is in `vars/main/msi.yaml`, which `win_iso` loads
 too, so ISO and `update` install the same version.
 

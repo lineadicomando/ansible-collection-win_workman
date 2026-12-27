@@ -1,0 +1,26 @@
+---
+# Remove what openssh-update leaves in win_workman_openssh_update_dir besides its logs
+# (msiexec.log, extract.log, result.json): the scheduled task, the MSI and its
+# administrative extraction, and programdata-ssh, the copy update.ps1 makes of
+# C:\ProgramData\ssh, host private keys included. Run after reading the outcome, and
+# on a host already up to date, where an upgrade cut short (sshd not back, fixed from
+# the console) left them behind.
+- name: Remove the scheduled task, the MSI and the configuration backup
+  ansible.windows.win_powershell:
+    parameters:
+      Dir: "{{ win_workman_openssh_update_dir }}"
+      Task: "{{ win_workman_openssh_update_task }}"
+    script: |
+      param([string]$Dir, [string]$Task)
+      $Ansible.Changed = $false
+      if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $Task -Confirm:$false
+        $Ansible.Changed = $true
+      }
+      if (-not (Test-Path -LiteralPath $Dir)) { return }
+      $items = @(Get-ChildItem -LiteralPath $Dir -Filter *.msi) +
+        @(Get-Item -LiteralPath (Join-Path $Dir 'extract'), (Join-Path $Dir 'programdata-ssh') -ErrorAction SilentlyContinue)
+      foreach ($item in $items) {
+        Remove-Item -LiteralPath $item.FullName -Recurse -Force
+        $Ansible.Changed = $true
+      }

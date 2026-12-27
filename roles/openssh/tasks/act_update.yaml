@@ -147,16 +147,8 @@
         src: "{{ win_workman_openssh_update_dir }}\\result.json"
       register: win_workman_openssh_update_slurp
 
-    - name: Remove the scheduled task and the copies of the MSI
-      ansible.windows.win_powershell:
-        parameters:
-          Dir: "{{ win_workman_openssh_update_dir }}"
-          Task: "{{ win_workman_openssh_update_task }}"
-        script: |
-          param([string]$Dir, [string]$Task)
-          Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
-          Remove-Item -LiteralPath (Join-Path $Dir 'extract') -Recurse -Force -ErrorAction SilentlyContinue
-          Get-ChildItem -LiteralPath $Dir -Filter *.msi | Remove-Item -Force
+    - name: Clean up the update directory
+      ansible.builtin.include_tasks: update_cleanup.yaml
 
     - name: Show the outcome of the upgrade
       ansible.builtin.debug:
@@ -183,4 +175,8 @@
     msg: >-
       OpenSSH {{ win_workman_openssh_info.result.version }} is already at or past
       {{ win_workman_openssh_version }}: nothing to do.
+  when: win_workman_openssh_info.result.version is version(win_workman_openssh_version, '>=')
+
+- name: Clean up what an upgrade cut short left behind
+  ansible.builtin.include_tasks: update_cleanup.yaml
   when: win_workman_openssh_info.result.version is version(win_workman_openssh_version, '>=')

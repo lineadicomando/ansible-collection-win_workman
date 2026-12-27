@@ -95,7 +95,13 @@ for ($i = 1; $i -le 5; $i++) {
         Start-Sleep -Seconds 3
     }
 }
+# Start-Service returns without an error when sshd starts and exits at once (a port
+# held by another process, a host key it cannot read): look again a moment later.
+Start-Sleep -Seconds 3
 $svc = Get-Service -Name sshd -ErrorAction SilentlyContinue
 $result.service_state = if ($svc) { $svc.Status.ToString() } else { 'missing' }
+if ($result.service_state -ne 'Running') {
+    $result.errors += "sshd is $($result.service_state) after the upgrade: see the OpenSSH/Operational event log"
+}
 $result.version = Get-OpenSshVersion
 Write-Result
