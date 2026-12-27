@@ -71,7 +71,8 @@ host needs its console (read the logs, `Start-Service sshd`); the task, the MSI 
 `programdata-ssh` stay there until the next `update`, which removes them also when it
 finds the host up to date. Roll out on one host first. The release
 (tag, MSI name, sha256, bumped together) is in `vars/main/msi.yaml`, which `win_iso` loads
-too, so ISO and `update` install the same version.
+too, so ISO and `update` install the same version. Tests of the failure paths:
+[notes/openssh.md](notes/openssh.md).
 
 ## Variables
 

@@ -148,7 +148,7 @@ even when the install fails; the host fails when single updates fail although
 A round that fails with `0x80240016` may have met Windows at work: installing a
 cumulative on its own, or removing packages from the store in a deep cleanup (both
 seen in a lab). At the end of `run` the report reads what component servicing did since
-the run started, with the reader of [`wim-history`](wim.md) (`pkg_utils`
+the run started, with the reader of [`wim-history`](system-tools.md#wim) (`pkg_utils`
 `cbs_history`): package sessions and their result, maintenance passes and deep
 cleanups, startup processing, restarts with the process that asked, Setup events,
 store checks. The run's own installs and restarts are there too: the Update

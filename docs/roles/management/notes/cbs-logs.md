@@ -38,3 +38,12 @@ What `pkg_utils/files/servicing_state.ps1` and `cbs_history.ps1` (`wim-history`,
   `Warning: Unable to repair payload file ([l:n]'<file>') for component ([l:n]'<directory>')
   from backups directory` before the `CSI Payload Corrupt` lines; deleting the file
   changes the directory's last write time, the hard link elsewhere (System32) stays.
+
+## A Repairable store on a test VM
+
+Delete one file of a component from `C:\Windows\WinSxS\<component>\` (`takeown /F` and
+`icacls /grant` on that file only, never `/R`): the hard link elsewhere (System32)
+stays, so Windows runs on, and the next ScanHealth reports it (`CSI Payload Corrupt`,
+Repairable). `sfc /verifyfile=<the System32 copy>` before the scan adds an `[SR]` line
+naming the component as an identity. Revert the VM afterwards: a repair needs a
+source holding that very version.
