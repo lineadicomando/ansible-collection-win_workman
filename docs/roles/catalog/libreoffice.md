@@ -79,8 +79,8 @@ All per user, under `AppData\Roaming`:
   Start Center stay empty (no PickList line in `registrymodifications.xcu`, also after
   a clean close), but LibreOffice still calls `SHAddToRecentDocs` on close, so the
   Recent shortcuts, the jump lists and `HKCU\...\Explorer\RecentDocs` keep growing.
-  No LibreOffice setting turns that off; Windows' `NoRecentDocsHistory` policy would,
-  for every program. With the policy on, `history-rm` finds no document paths in the
+  No LibreOffice setting turns that off; [`recent_items-off`](../management/recent_items.md)
+  does, for every program. With the policy on, `history-rm` finds no document paths in the
   PickList, so it deletes the jump lists but not the Recent shortcuts.
   `off` (uninstall) removes the policy with the `noupdate` ones.
 - The jump list ids come from LibreOffice's AppUserModelIDs

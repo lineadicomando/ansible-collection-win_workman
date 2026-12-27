@@ -1,0 +1,4 @@
+---
+# With off, also empty the recent items recorded so far, for each user from their next
+# logon. false: they stay on disk, hidden, and show again after on.
+win_workman_recent_items_clear_on_exit: true

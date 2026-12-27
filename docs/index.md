@@ -105,6 +105,7 @@ also what `get_role_info` returns.
 | [`ps_policy`](roles/management/ps_policy.md) | machine-wide PowerShell 5.1 execution policy | `set`, `reset`, `on`, `off`, `info` |
 | [`oobe`](roles/management/system-tools.md#oobe) | show (`on`) or skip (`off`) the OOBE privacy and first-logon screens | `on`, `off` |
 | [`scoobe`](roles/management/scoobe.md) | suppress "finish setting up your device" after updates | `info`, `off`, `on` |
+| [`recent_items`](roles/management/recent_items.md) | stop Windows recording opened documents (Recent, jump lists, Explorer Home) | `info`, `off`, `on` |
 | [`widgets`](roles/management/system-tools.md#widgets) | allow or disable Windows 11 Widgets by policy (logs users off) | `on`, `off` |
 | **Sessions and power** | | |
 | [`lock`](roles/management/lock.md) | maintenance mode: logon banner, restricted logon, logoff | `on`, `off`, `reset` |

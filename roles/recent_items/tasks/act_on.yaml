@@ -1,0 +1,14 @@
+---
+- name: Give recent items back to Windows
+  ansible.windows.win_regedit:
+    path: "{{ win_workman_recent_items_key }}"
+    name: "{{ win_workman_recent_items_value }}"
+    state: absent
+  loop:
+    - "{{ win_workman_recent_items_history_value }}"
+    - "{{ win_workman_recent_items_clear_value }}"
+  loop_control:
+    loop_var: win_workman_recent_items_value
+
+- name: Report the resulting state
+  ansible.builtin.include_tasks: act_info.yaml

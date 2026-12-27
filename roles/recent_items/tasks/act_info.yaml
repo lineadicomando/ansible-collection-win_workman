@@ -1,0 +1,23 @@
+---
+- name: Read the recent items policies
+  ansible.windows.win_powershell:
+    parameters:
+      Key: "{{ win_workman_recent_items_key }}"
+      History: "{{ win_workman_recent_items_history_value }}"
+      Clear: "{{ win_workman_recent_items_clear_value }}"
+    script: |
+      param([string]$Key, [string]$History, [string]$Clear)
+      $Ansible.Changed = $false
+      $values = Get-ItemProperty -LiteralPath $Key -ErrorAction SilentlyContinue
+      $Ansible.Result = [ordered]@{
+        recorded       = -not [bool]$values.$History
+        clear_on_exit  = [bool]$values.$Clear
+      }
+  register: win_workman_recent_items_state
+
+- name: Report the recent items policies
+  ansible.builtin.debug:
+    msg: >-
+      Recent items: {{ 'recorded, Windows default' if win_workman_recent_items_state.result.recorded
+      else 'not recorded, for any user' }}{{ '; those already recorded are emptied'
+      if win_workman_recent_items_state.result.clear_on_exit else '' }}.

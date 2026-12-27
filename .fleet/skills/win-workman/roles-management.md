@@ -177,6 +177,15 @@ Variables:
 - `win_workman_ps_policy_mode` str (default `local_machine`): local_machine writes the LocalMachine scope (64 and 32 bit), which users may override for themselves; machine_policy writes the "Turn on Script Execution" policy key, which wins over every scope but is overwritten by a domain GPO that sets it
 Notes: Windows PowerShell 5.1 only; PowerShell 7 defaults to RemoteSigned on its own. Needed by tools that ship .ps1 shims (npm, npx) or activation scripts (venv Activate.ps1): on Windows client the default Restricted blocks them. The nodejs roles call ps_policy-on as a dependency. In local_machine mode, a GPO that sets the policy wins: set warns about it.
 
+### recent_items: Windows recent items
+
+- `recent_items-info`: Report whether recent items are recorded, and the recorded ones emptied (default action)
+- `recent_items-off`: Stop every program and Explorer from recording opened documents (Recent, jump lists, Explorer Home), for every user, and empty those already recorded. Programs started afterwards obey at once, Explorer from each user's next logon
+- `recent_items-on`: Remove both policies, giving Windows back its default behaviour
+Variables:
+- `win_workman_recent_items_clear_on_exit` bool (default `True`): With off, also empty the recent items recorded so far, from the next logon
+Notes: Machine-wide Explorer policies (NoRecentDocsHistory, ClearRecentDocsOnExit), users created later included; no logoff forced: a user logged on keeps the old behaviour in Explorer until they log off (logoff-on to have it at once). Lists a program keeps itself (Office, browsers, File > Recent of LibreOffice and VLC) are not touched: libreoffice-history-off and vlc-history-off turn off those two. Pinned Quick Access folders stay.
+
 ### restart: System Restart
 
 - `restart-on`: Restart the host immediately

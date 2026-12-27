@@ -1,0 +1,18 @@
+# ==============================================================================
+#  Windows recent items: what SHAddToRecentDocs, the call every program and
+#  Explorer use, records of the opened documents (Recent\*.lnk, the jump lists,
+#  HKCU\...\Explorer\RecentDocs). Two Explorer policies, written machine-wide.
+#  A process reads them when it starts: Explorer at the logon.
+# ==============================================================================
+---
+win_workman_recent_items_schema:
+  name: Windows recent items
+  role: lineadicomando.win_workman.recent_items
+  default_action: info
+
+win_workman_recent_items_key: 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+
+# "Do not keep history of recently opened documents"
+win_workman_recent_items_history_value: NoRecentDocsHistory
+# "Clear history of recently opened documents on exit"
+win_workman_recent_items_clear_value: ClearRecentDocsOnExit

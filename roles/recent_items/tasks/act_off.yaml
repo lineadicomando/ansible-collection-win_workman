@@ -1,0 +1,21 @@
+---
+# A program reads the policies when it starts, so the Explorer of a user logged on now
+# goes on recording until the logoff: not forced here, whoever is working stays. The
+# key belongs to Windows and holds other policies: only values are written.
+- name: Stop recording recent items
+  ansible.windows.win_regedit:
+    path: "{{ win_workman_recent_items_key }}"
+    name: "{{ win_workman_recent_items_history_value }}"
+    data: 1
+    type: dword
+
+- name: Empty the recorded recent items, or leave them
+  ansible.windows.win_regedit:
+    path: "{{ win_workman_recent_items_key }}"
+    name: "{{ win_workman_recent_items_clear_value }}"
+    data: 1
+    type: dword
+    state: "{{ 'present' if win_workman_recent_items_clear_on_exit | bool else 'absent' }}"
+
+- name: Report the resulting state
+  ansible.builtin.include_tasks: act_info.yaml

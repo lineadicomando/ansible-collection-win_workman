@@ -13,6 +13,8 @@ per-user history of opened media.
 
 `history-off` does not touch what is already recorded outside VLC's list: run
 `vlc-history-off,vlc-history-rm` to turn it off and clear it in one go.
+[`recent_items-off`](../management/recent_items.md) stops the Windows recent items of
+every program.
 
 ## Variables
 
