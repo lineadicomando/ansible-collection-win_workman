@@ -1,7 +1,7 @@
 # vlc — VLC media player
 
 Installs VLC from the upstream NSIS installer (`/S`); clears and turns off the
-per-user history of opened media.
+per-user history of opened media, or resets all of VLC's per-user data.
 
 ## Actions
 
@@ -9,6 +9,7 @@ per-user history of opened media.
 |---|---|
 | `history-rm` | force-closes `vlc.exe`, then in every local profile removes VLC's record of opened media (below); other programs' recent items and the rest of VLC's settings stay |
 | `history-off` | sets `qt-recentplay=0` in `AppData\Roaming\vlc\vlcrc` of every local profile (and the Default one): VLC stops recording and clears its own list at the next start |
+| `data-rm` | force-closes `vlc.exe`, then in every local profile deletes `AppData\Roaming\vlc` (preferences, media library `ml.xspf`, album art, recent media) and what `history-rm` removes outside it |
 | `history-on` | sets `qt-recentplay=1` where a `vlcrc` exists (VLC's default when there is none) |
 
 `history-off` does not touch what is already recorded outside VLC's list: run
@@ -20,10 +21,10 @@ every program.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `win_workman_vlc_jumplist_ids` | `[faef7def55a1d4b]` | jump lists `history-rm` deletes (see below) |
+| `win_workman_vlc_jumplist_ids` | `[faef7def55a1d4b]` | jump lists `history-rm` and `data-rm` delete (see below) |
 | `win_workman_vlc_history_include_default` | `true` | `history-on/off` also write the Default profile, for users who have not logged on yet |
 
-`history-rm` and `history-on/off` honour `win_workman_profiles_include` /
+`history-rm`, `history-on/off` and `data-rm` honour `win_workman_profiles_include` /
 `win_workman_profiles_exclude` (see `pkg_utils` `profiles`).
 
 ## Where VLC records opened media
@@ -53,14 +54,19 @@ All per user, under `AppData\Roaming`:
 - VLC sets no AppUserModelID: Windows derives the jump list id from the path of
   `vlc.exe`. `faef7def55a1d4b` is the one of `%ProgramFiles%\VideoLAN\VLC\vlc.exe`
   (64-bit install, the role's); a VLC elsewhere needs its id added.
+- `data-rm` keeps one setting: where `qt-recentplay=0` was in `vlcrc` (`history-off`, or
+  the user's choice) it leaves a `vlcrc` with that line alone, since without it VLC
+  records again. The Default profile is not touched.
 - Not touched: Explorer's own recent files (Quick Access jump list) and
-  `HKCU\...\Explorer\RecentDocs`, shared with every program; `ml.xspf` (the media
-  library, only what users added to it) and the album art cache `vlc\art`. A profile
-  whose AppData is redirected is not covered.
+  `HKCU\...\Explorer\RecentDocs`, shared with every program; by `history-rm` alone, also
+  `ml.xspf` (the media library, only what users added to it) and the album art cache
+  `vlc\art`. A profile whose AppData is redirected is not covered.
 - A key left empty or `@Invalid()` (what VLC writes with `qt-recentplay` off) is
   left in place, so a second `history-rm` reports no change.
 - Test: `tests/vlc_history.yaml` of the lab project (two profiles, seeded records that
-  must survive, idempotence, Default profile); passed 2026-12-11 on a Windows test VM,
-  then by hand with VLC itself: a recent list with a space, a comma and an accented
+  must survive, idempotence, Default profile, `data-rm`); passed 2026-12-27 on a Windows
+  test VM. By hand with VLC itself: a recent list with a space, a comma and an accented
   name was removed with VLC running, and after `history-off` a played file left no
-  trace on exit. An in-place upgrade leaves a single uninstall entry (2026-11-17).
+  trace on exit (2026-12-11); `data-rm` with VLC playing closed it and its folder did
+  not come back (2026-12-27). An in-place upgrade leaves a single uninstall entry
+  (2026-11-17).

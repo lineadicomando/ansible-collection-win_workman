@@ -3,7 +3,7 @@
 Backlog index of the collection: one row per entry and its next step; the full entry
 (cause, evidence, change, test) is in the linked `docs/todo/` file: open only that one.
 Closed history: [archive](docs/todo/archive.md). All entries re-checked against the code
-on 2026-12-19 (v0.40.0; not re-run on a host); index reviewed 2026-12-27 (v0.48.0). Done: delete row and section; touched:
+on 2026-12-19 (v0.40.0; not re-run on a host); index reviewed 2026-12-27 (v0.49.0). Done: delete row and section; touched:
 date its **Status** line.
 
 **P1** production or correctness bug, do next · **P2** code never exercised, do before
@@ -14,7 +14,6 @@ the entry's condition changes.
 |---|---|---|---|
 | P2 | `openssh-update`: first run on a production host | [openssh](docs/todo/openssh.md) | Wait for a Win32-OpenSSH release newer than 10.4.0.0p1-Preview; then bump, VM, one PC, the lab |
 | P3 | `file_copy-pull`: no second try on the zip path | [file-copy-pull](docs/todo/file-copy-pull.md) | Only when a lab shows a connection dropped during the zip |
-| P3 | `vlc-data-rm`: full reset of VLC's per-user data | [vlc](docs/todo/vlc.md) | `data` action with the `rm` verb, reusing the Recent and jump list part of `rm_history.yaml` |
 | P3 | Wait mode for the helper uninstall in `pkg_act_off` | [package-workflow](docs/todo/package-workflow.md) | Only when a hang is observed |
 | P3 | `version_file`: a program found only that way cannot be removed | [package-workflow](docs/todo/package-workflow.md) | No fix designed; choose vendor uninstaller fallback or an `info` warning |
 | P3 | `usr`: fewer round trips in `usr-on` | [usr](docs/todo/usr.md) | Fewer remote tasks: agent as a parameter with a hash check, no payload `win_file` (list in the entry) |

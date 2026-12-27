@@ -1,4 +1,10 @@
 ---
+- name: Dispatch action data
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.vlc
+    tasks_from: act_data
+  when: win_workman_action == "data"
+
 - name: Dispatch action history
   ansible.builtin.include_role:
     name: lineadicomando.win_workman.vlc
@@ -11,4 +17,4 @@
     tasks_from: pkg_workflow
   vars:
     win_workman_schema: "{{ win_workman_vlc_schema }}"
-  when: win_workman_action not in ["history"]
+  when: win_workman_action not in ["data", "history"]

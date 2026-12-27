@@ -1,0 +1,54 @@
+---
+# First: closes VLC, reads the profiles, and removes the Recent shortcuts and the
+# jump list, which it finds through the recent list in the folder deleted below.
+- name: Remove VLC history, inside and outside its folder
+  ansible.builtin.include_role:
+    name: lineadicomando.win_workman.vlc
+    tasks_from: rm_history
+
+# Without vlcrc VLC records again: where vlc-history-off (or the user) had turned the
+# recording off, a vlcrc with that setting alone takes the place of the folder.
+- name: Find what VLC keeps in every profile
+  ansible.windows.win_powershell:
+    parameters:
+      ProfilePaths: "{{ win_workman_profiles | map(attribute='LocalPath') | list }}"
+    script: |
+      param([string[]]$ProfilePaths = @())
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $rows = @()
+      foreach ($profilePath in $ProfilePaths) {
+        $dir = Join-Path $profilePath 'AppData\Roaming\vlc'
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        $rc = Join-Path $dir 'vlcrc'
+        $text = if (Test-Path -LiteralPath $rc) { [IO.File]::ReadAllText($rc) } else { '' }
+        $off = $text -match '(?m)^qt-recentplay=0[ \t]*\r?$'
+        # Already what a reset leaves: nothing to do
+        $clean = $off -and $text.Trim() -match '^\[qt\]\r?\nqt-recentplay=0$' -and
+          @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 1
+        if (-not $clean) { $rows += @{ dir = $dir; history_off = $off } }
+      }
+      $Ansible.Result = @($rows)
+  register: win_workman_vlc_data
+
+- name: Remove VLC profile folder
+  ansible.windows.win_file:
+    path: "{{ win_workman_vlc_data_item.dir }}"
+    state: absent
+  loop: "{{ win_workman_vlc_data.result }}"
+  loop_control:
+    label: "{{ win_workman_vlc_data_item.dir }}"
+    loop_var: win_workman_vlc_data_item
+
+- name: Keep the recording of recent media turned off
+  ansible.windows.win_powershell:
+    parameters:
+      Dirs: "{{ win_workman_vlc_data.result | selectattr('history_off') | map(attribute='dir') | list }}"
+    script: |
+      param([string[]]$Dirs = @())
+      $ErrorActionPreference = 'Stop'
+      foreach ($dir in $Dirs) {
+        $null = New-Item -ItemType Directory -Path $dir -Force
+        [IO.File]::WriteAllText((Join-Path $dir 'vlcrc'), "[qt]`nqt-recentplay=0`n", (New-Object System.Text.UTF8Encoding $false))
+      }
+  when: win_workman_vlc_data.result | selectattr('history_off') | list | length > 0

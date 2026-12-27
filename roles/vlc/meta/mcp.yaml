@@ -1,6 +1,13 @@
 ---
 display_name: "VLC Media Player"
 custom_actions:
+  - name: data
+    description: >-
+      Requires the 'rm' argument (vlc-data-rm). Force-closes VLC, then in every local
+      profile deletes AppData\Roaming\vlc (preferences, media library, album art,
+      recent media) and what vlc-history-rm removes outside it. Where the recording of
+      recent media was off (vlc-history-off) it stays off. Affects all local users, not
+      a single one, and cannot be undone.
   - name: history
     description: >-
       Requires an 'on', 'off' or 'rm' argument (vlc-history-off). 'on' and 'off'
@@ -22,7 +29,7 @@ defaults:
     default: [faef7def55a1d4b]
     description: >-
       Jump list ids (Recent\AutomaticDestinations\<id>.automaticDestinations-ms)
-      that vlc-history-rm deletes. Windows derives the id from the path of
+      that vlc-history-rm and vlc-data-rm delete. Windows derives the id from the path of
       vlc.exe; the default is that of %ProgramFiles%\VideoLAN\VLC\vlc.exe, where
       the role installs it.
   - var: win_workman_vlc_history_include_default

@@ -1,8 +1,8 @@
 ---
 # Jump lists (Recent\AutomaticDestinations\<id>.automaticDestinations-ms) that
-# vlc-history-rm deletes. VLC sets no AppUserModelID: Windows derives the id from the
-# path of vlc.exe, and this one is %ProgramFiles%\VideoLAN\VLC\vlc.exe, where the
-# role installs it. Add the id of any other install path.
+# vlc-history-rm and vlc-data-rm delete. VLC sets no AppUserModelID: Windows derives
+# the id from the path of vlc.exe, and this one is %ProgramFiles%\VideoLAN\VLC\vlc.exe,
+# where the role installs it. Add the id of any other install path.
 win_workman_vlc_jumplist_ids:
   - faef7def55a1d4b
 # vlc-history-on/off also write the Default profile, so that users who have never
